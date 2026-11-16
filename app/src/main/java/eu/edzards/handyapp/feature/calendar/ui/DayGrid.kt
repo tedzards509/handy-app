@@ -183,6 +183,8 @@ fun DayGrid(
                 .onSizeChanged {
                     viewport = it.height
                     viewportWidth = it.width
+                    // the viewport grows when the all-day row disappears; keep the grid bottom anchored
+                    if (scrollY > maxScroll()) scrollY = maxScroll()
                 }
                 .verticalPinch { factor, focusY ->
                     val oldPx = hourDp * density.density
