@@ -51,6 +51,8 @@ Calendar heavily inspired by Google Calendar:
 - Vertical zooming on both daily views.
 - Multi day view 3-day in vertical and 7 day in horizontal.
 
+I want configurable notifications for each event and reminder, as well as a configurable daily diary notification.
+
 ## Future plans (Only to keep in mind when designing the existing systems to be adaptable to this.)
 - More widgets (Images, GPS tracks, ...)
 - Create back end to also sync data to a server for multi-device synchronization + Create Linux desktop app

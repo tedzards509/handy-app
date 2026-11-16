@@ -2,5 +2,8 @@
   "enabledPlugins": {
     "context7@claude-plugins-official": true,
     "ponytail@ponytail": true
+  },
+  "env": {
+    "PONYTAIL_HIDE_STATUS": "1"
   }
 }
