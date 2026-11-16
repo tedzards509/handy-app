@@ -32,6 +32,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.di.appViewModel
 import eu.edzards.handyapp.core.ui.AddFab
+import eu.edzards.handyapp.core.ui.ConfirmDialog
 import eu.edzards.handyapp.core.ui.NameDialog
 import eu.edzards.handyapp.core.ui.ScreenScaffold
 import eu.edzards.handyapp.core.ui.rememberHaptics
@@ -66,6 +68,8 @@ private sealed interface NotesDialog {
     data class RenameNote(val note: Note) : NotesDialog
     data class MoveFolder(val folder: Folder) : NotesDialog
     data class MoveNote(val note: Note) : NotesDialog
+    data class DeleteFolder(val folder: Folder) : NotesDialog
+    data class DeleteNote(val note: Note) : NotesDialog
 }
 
 @Composable
@@ -89,7 +93,7 @@ fun NotesScreen(
         onOpenDrawer = onOpenDrawer,
         floatingActionButton = {
             Box {
-                AddFab(stringResource(R.string.add), { fabMenu = true })
+                AddFab(stringResource(R.string.add), { haptics.confirm(); fabMenu = true })
                 DropdownMenu(fabMenu, onDismissRequest = { fabMenu = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.new_note)) },
@@ -113,24 +117,22 @@ fun NotesScreen(
             if (!atRoot) {
                 Breadcrumb(state.path.map { it.name }, onNavigate = { vm.navigateTo(it) })
             }
+            if (atRoot) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    PinnedTile(stringResource(R.string.nav_diary), Icons.AutoMirrored.Outlined.MenuBook, onOpenDiary, Modifier.weight(1f))
+                    PinnedTile(stringResource(R.string.nav_activities), Icons.Outlined.Lightbulb, onOpenActivities, Modifier.weight(1f))
+                }
+                HorizontalDivider(Modifier.padding(top = 16.dp))
+            }
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(150.dp),
                 contentPadding = PaddingValues(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (atRoot) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        FolderRow(
-                            stringResource(R.string.nav_diary),
-                            Icons.AutoMirrored.Outlined.MenuBook,
-                            onClick = onOpenDiary,
-                        )
-                    }
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        FolderRow(stringResource(R.string.nav_activities), Icons.Outlined.Lightbulb, onClick = onOpenActivities)
-                    }
-                }
                 items(state.folders, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) { folder ->
                     var menu by remember { mutableStateOf(false) }
                     Box(Modifier.animateItem()) {
@@ -151,7 +153,7 @@ fun NotesScreen(
                                 vm.startPicker(folder.id)
                                 dialog = NotesDialog.MoveFolder(folder)
                             },
-                            onDelete = { haptics.reject(); vm.deleteFolder(folder) },
+                            onDelete = { dialog = NotesDialog.DeleteFolder(folder) },
                         )
                     }
                 }
@@ -176,7 +178,7 @@ fun NotesScreen(
                                 vm.startPicker(null)
                                 dialog = NotesDialog.MoveNote(note)
                             },
-                            onDelete = { haptics.reject(); vm.deleteNote(note) },
+                            onDelete = { dialog = NotesDialog.DeleteNote(note) },
                         )
                     }
                 }
@@ -207,6 +209,16 @@ fun NotesScreen(
             onDismiss = { dialog = null },
             onConfirm = { vm.renameNote(current.note, it); dialog = null },
         )
+        is NotesDialog.DeleteFolder -> ConfirmDialog(
+            stringResource(R.string.delete_named, current.folder.name),
+            onDismiss = { dialog = null },
+            onConfirm = { vm.deleteFolder(current.folder); dialog = null },
+        )
+        is NotesDialog.DeleteNote -> ConfirmDialog(
+            stringResource(R.string.delete_named, current.note.title.ifBlank { stringResource(R.string.untitled_note) }),
+            onDismiss = { dialog = null },
+            onConfirm = { vm.deleteNote(current.note); dialog = null },
+        )
         is NotesDialog.MoveFolder -> MoveDialog(
             vm,
             onDismiss = { dialog = null },
@@ -236,6 +248,21 @@ private fun Breadcrumb(names: List<String>, onNavigate: (Int) -> Unit) {
             TextButton(onClick = { onNavigate(index) }, enabled = index < all.lastIndex) { Text(name, maxLines = 1) }
         }
     }
+}
+
+/** Preset destinations (diary, activity ideas), visually distinct from user folders. */
+@Composable
+private fun PinnedTile(name: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, modifier: Modifier) {
+    ListItem(
+        headlineContent = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingContent = { Icon(icon, contentDescription = null) },
+        colors = ListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            headlineColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            leadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+        modifier = modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick),
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)
