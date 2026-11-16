@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -67,12 +68,16 @@ fun DiaryScreen(onOpenDrawer: () -> Unit) {
 private fun EntryScreen(onOpenDrawer: () -> Unit, onEditFields: () -> Unit) {
     val vm = appViewModel { DiaryViewModel(diaryRepository, clock) }
     val state by vm.state.collectAsStateWithLifecycle()
+    var notifying by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf(false) }
 
     ScreenScaffold(
         title = stringResource(R.string.nav_diary),
         onOpenDrawer = onOpenDrawer,
         actions = {
+            IconButton(onClick = { notifying = true }) {
+                Icon(Icons.Outlined.NotificationsActive, contentDescription = stringResource(R.string.diary_notification))
+            }
             IconButton(onClick = onEditFields) {
                 Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.diary_edit_fields))
             }
@@ -116,6 +121,16 @@ private fun EntryScreen(onOpenDrawer: () -> Unit, onEditFields: () -> Unit) {
                     }
                 }
             }
+        }
+        if (notifying) {
+            val nvm = appViewModel { DiaryNotificationViewModel(notificationRuleRepository, notificationScheduler) }
+            val rule by nvm.rule.collectAsStateWithLifecycle()
+            DiaryNotificationDialog(
+                enabled = rule?.enabled ?: false,
+                minuteOfDay = rule?.minuteOfDay ?: (21 * 60),
+                onSave = { enabled, minute -> nvm.save(enabled, minute); notifying = false },
+                onDismiss = { notifying = false },
+            )
         }
         if (picking) {
             val pickerState = rememberDatePickerState(

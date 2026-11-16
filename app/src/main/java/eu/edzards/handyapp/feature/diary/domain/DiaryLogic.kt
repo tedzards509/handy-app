@@ -28,3 +28,12 @@ fun moveField(fields: List<DiaryField>, from: Int, to: Int): List<DiaryField> {
     val moved = fields.toMutableList().apply { add(to, removeAt(from)) }
     return moved.mapIndexedNotNull { i, f -> f.takeIf { it.position != i }?.copy(position = i) }
 }
+
+fun DiaryFieldType.hasOptions() = this == DiaryFieldType.CHOICE || this == DiaryFieldType.SINGLE_CHOICE
+
+/** Selection after tapping [id]: single choice keeps one option (tapping it again clears), multiple choice toggles. */
+fun toggleOption(type: DiaryFieldType, selected: List<String>, id: String): List<String> = when {
+    id in selected -> selected - id
+    type == DiaryFieldType.SINGLE_CHOICE -> listOf(id)
+    else -> selected + id
+}

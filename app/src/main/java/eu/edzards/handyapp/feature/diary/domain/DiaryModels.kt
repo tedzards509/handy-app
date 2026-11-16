@@ -4,7 +4,7 @@ import eu.edzards.handyapp.core.newId
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
 
-enum class DiaryFieldType { SCALE, MOOD, YES_NO, CHOICE, TEXT }
+enum class DiaryFieldType { SCALE, MOOD, YES_NO, CHOICE, TEXT, SINGLE_CHOICE }
 
 /**
  * Old entries keep pointing at the field ids they were recorded with, so a field's meaning must never change:
@@ -26,7 +26,7 @@ data class DiaryOption(val id: String = newId(), val label: String)
 
 data class DiaryEntry(val date: LocalDate, val values: List<DiaryValue>)
 
-/** SCALE (1-10), MOOD (1-5) and YES_NO (0/1) use [number]; TEXT uses [text]; CHOICE uses [optionIds]. */
+/** SCALE (1-10), MOOD (1-5) and YES_NO (0/1) use [number]; TEXT uses [text]; CHOICE (multiple) and SINGLE_CHOICE (exactly one) use [optionIds]. New types are appended: enums are stored by name. */
 data class DiaryValue(
     val fieldId: String,
     val number: Int? = null,

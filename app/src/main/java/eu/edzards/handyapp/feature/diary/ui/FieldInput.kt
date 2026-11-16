@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.diary.domain.DiaryFieldType
+import eu.edzards.handyapp.feature.diary.domain.toggleOption
 
 /** Mood values 1..5 map to these faces. */
 val moodEmojis = listOf("😞", "😕", "😐", "🙂", "😄")
@@ -77,14 +79,14 @@ fun FieldInput(
                     ) { Text(stringResource(label)) }
                 }
             }
-            DiaryFieldType.CHOICE -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DiaryFieldType.CHOICE, DiaryFieldType.SINGLE_CHOICE -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val selected = value?.optionIds.orEmpty()
                 field.options.forEach { option ->
                     FilterChip(
                         selected = option.id in selected,
                         onClick = {
                             haptics.tick()
-                            onOptions(if (option.id in selected) selected - option.id else selected + option.id)
+                            onOptions(toggleOption(field.type, selected, option.id))
                         },
                         label = { Text(option.label) },
                     )
@@ -109,7 +111,7 @@ fun FieldInput(
 /** Selectable 1-based labels; tapping the selected one clears it. */
 @Composable
 private fun NumberRow(labels: List<String>, selected: Int?, onSelect: (Int?) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(Modifier.widthIn(max = (labels.size * 56).dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         labels.forEachIndexed { i, label ->
             val n = i + 1
             val isSelected = selected == n

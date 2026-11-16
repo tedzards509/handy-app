@@ -1,4 +1,4 @@
-package eu.edzards.handyapp.core.notification.ui
+package eu.edzards.handyapp.feature.diary.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
