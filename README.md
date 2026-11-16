@@ -43,8 +43,9 @@ feature/
   notes/                 folders, notes, ordered widgets (type + JSON payload)
   diary/                 field definitions, entries per day, field values
   activities/            activity lists (linked to calendar categories), ideas with motivation
-  calendar/              calendars, categories, events, schedule templates, week assignments; reminder UI
-                         (agenda rows, editor, created from the calendar FAB)
+  calendar/              calendars, categories (visibility like calendars), events, schedule templates, week
+                         assignments; a filled category slot is one event carrying its activity (activityTitle);
+                         reminder UI (agenda rows, editor, created from the calendar FAB)
   reminders/             ONCE, FIXED_TIME and COOLDOWN reminders, completion history (domain and data only)
 ```
 
@@ -58,7 +59,7 @@ Each feature has `data/` (entities, DAO, repository impl), `domain/` (models, re
 - `CalendarGraph` (home, bottom of the stack): `ScheduleRoute`, `DailyRoute`, `MultiDayRoute`, `MonthlyRoute`,
   `WeekTemplatesRoute` (drawer, replace each other). Reminders live in the calendar views, not a route.
 - `NotebookGraph`: `NotesRoute` (root), `DiaryRoute`, `ActivitiesRoute`, `NoteEditorRoute(noteId)`,
-  `ActivityListRoute(listId)`, `FillSlotRoute(listId)`.
+  `ActivityListRoute(listId)`. Category slots are filled from the slot's event editor (`SlotFillViewModel`).
 
 Leaving the notebook saves its stack, returning restores it; Notes in the drawer while in the notebook resets to the
 notes root. Logic and guards in `core/navigation/Navigation.kt`, tested in `NavigationTest`.
