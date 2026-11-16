@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Lightbulb
@@ -34,13 +33,11 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,14 +48,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.di.appViewModel
+import eu.edzards.handyapp.core.ui.AddFab
+import eu.edzards.handyapp.core.ui.NameDialog
 import eu.edzards.handyapp.core.ui.ScreenScaffold
+import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.notes.domain.Folder
 import eu.edzards.handyapp.feature.notes.domain.Note
 
@@ -79,7 +77,7 @@ fun NotesScreen(
 ) {
     val vm = appViewModel { NotesViewModel(noteRepository) }
     val state by vm.state.collectAsState()
-    val haptic = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     var dialog by remember { mutableStateOf<NotesDialog?>(null) }
     var fabMenu by remember { mutableStateOf(false) }
     val atRoot = state.path.isEmpty()
@@ -91,9 +89,7 @@ fun NotesScreen(
         onOpenDrawer = onOpenDrawer,
         floatingActionButton = {
             Box {
-                FloatingActionButton(onClick = { fabMenu = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add))
-                }
+                AddFab(stringResource(R.string.add), { fabMenu = true })
                 DropdownMenu(fabMenu, onDismissRequest = { fabMenu = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.new_note)) },
@@ -143,7 +139,7 @@ fun NotesScreen(
                             Icons.Outlined.Folder,
                             onClick = { vm.openFolder(folder) },
                             onLongClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                haptics.longPress()
                                 menu = true
                             },
                         )
@@ -155,7 +151,7 @@ fun NotesScreen(
                                 vm.startPicker(folder.id)
                                 dialog = NotesDialog.MoveFolder(folder)
                             },
-                            onDelete = { vm.deleteFolder(folder) },
+                            onDelete = { haptics.reject(); vm.deleteFolder(folder) },
                         )
                     }
                 }
@@ -168,7 +164,7 @@ fun NotesScreen(
                             preview,
                             onClick = { onOpenNote(note.id) },
                             onLongClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                haptics.longPress()
                                 menu = true
                             },
                         )
@@ -180,7 +176,7 @@ fun NotesScreen(
                                 vm.startPicker(null)
                                 dialog = NotesDialog.MoveNote(note)
                             },
-                            onDelete = { vm.deleteNote(note) },
+                            onDelete = { haptics.reject(); vm.deleteNote(note) },
                         )
                     }
                 }
@@ -191,17 +187,23 @@ fun NotesScreen(
     when (val current = dialog) {
         null -> Unit
         NotesDialog.CreateFolder -> NameDialog(
-            stringResource(R.string.new_folder), stringResource(R.string.folder_name), "", stringResource(R.string.create),
+            stringResource(R.string.new_folder),
+            label = stringResource(R.string.folder_name),
+            confirmLabel = stringResource(R.string.create),
             onDismiss = { dialog = null },
             onConfirm = { vm.createFolder(it); dialog = null },
         )
         is NotesDialog.RenameFolder -> NameDialog(
-            stringResource(R.string.rename), stringResource(R.string.folder_name), current.folder.name, stringResource(R.string.save),
+            stringResource(R.string.rename),
+            label = stringResource(R.string.folder_name),
+            initial = current.folder.name,
             onDismiss = { dialog = null },
             onConfirm = { vm.renameFolder(current.folder, it); dialog = null },
         )
         is NotesDialog.RenameNote -> NameDialog(
-            stringResource(R.string.rename), stringResource(R.string.note_title), current.note.title, stringResource(R.string.save),
+            stringResource(R.string.rename),
+            label = stringResource(R.string.note_title),
+            initial = current.note.title,
             onDismiss = { dialog = null },
             onConfirm = { vm.renameNote(current.note, it); dialog = null },
         )
@@ -289,25 +291,6 @@ private fun ItemMenu(expanded: Boolean, onDismiss: () -> Unit, onRename: () -> U
             DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = { onDismiss(); action() })
         }
     }
-}
-
-@Composable
-private fun NameDialog(
-    title: String,
-    label: String,
-    initial: String,
-    confirmLabel: String,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
-) {
-    var text by remember { mutableStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { OutlinedTextField(text, { text = it }, label = { Text(label) }, singleLine = true) },
-        confirmButton = { TextButton(onClick = { onConfirm(text) }) { Text(confirmLabel) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
 }
 
 @Composable

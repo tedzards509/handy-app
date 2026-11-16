@@ -27,19 +27,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import eu.edzards.handyapp.R
+import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.diary.domain.DiaryFieldType
 
 /** Mood values 1..5 map to these faces. */
 val moodEmojis = listOf("😞", "😕", "😐", "🙂", "😄")
 
-private fun HapticFeedback.tick() = performHapticFeedback(HapticFeedbackType.TextHandleMove)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,7 +50,7 @@ fun FieldInput(
 ) {
     val field = state.field
     val value = state.value
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             if (archived) "${field.label} (${stringResource(R.string.diary_archived_field)})" else field.label,

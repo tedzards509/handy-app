@@ -15,7 +15,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,12 +23,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
+import eu.edzards.handyapp.core.ui.ColorDot
+import eu.edzards.handyapp.core.ui.transparentTextFieldColors
 
 @Composable
 fun SearchDialog(vm: CalendarViewModel, onDismiss: () -> Unit) {
@@ -54,12 +54,7 @@ fun SearchDialog(vm: CalendarViewModel, onDismiss: () -> Unit) {
                         onValueChange = { vm.query.value = it },
                         placeholder = { Text(stringResource(R.string.search_events)) },
                         singleLine = true,
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                        ),
+                        colors = transparentTextFieldColors(),
                         modifier = Modifier.weight(1f).focusRequester(focus),
                     )
                 }

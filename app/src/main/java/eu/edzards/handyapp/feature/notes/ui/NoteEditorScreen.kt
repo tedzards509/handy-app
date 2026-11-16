@@ -28,7 +28,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,8 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -50,6 +47,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.di.appViewModel
+import eu.edzards.handyapp.core.ui.rememberHaptics
+import eu.edzards.handyapp.core.ui.transparentTextFieldColors
 import eu.edzards.handyapp.feature.notes.domain.ChecklistItem
 import eu.edzards.handyapp.feature.notes.domain.NoteWidget
 import eu.edzards.handyapp.feature.notes.domain.WidgetContent
@@ -60,6 +59,7 @@ import eu.edzards.handyapp.feature.notes.domain.moved
 fun NoteEditorScreen(noteId: String, onBack: () -> Unit) {
     val vm = appViewModel(key = noteId) { handle -> NoteEditorViewModel(noteRepository, handle) }
     val state by vm.state.collectAsState()
+    val haptics = rememberHaptics()
     var addMenu by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -72,7 +72,7 @@ fun NoteEditorScreen(noteId: String, onBack: () -> Unit) {
                         placeholder = { Text(stringResource(R.string.untitled_note)) },
                         textStyle = MaterialTheme.typography.titleLarge,
                         singleLine = true,
-                        colors = transparentFieldColors(),
+                        colors = transparentTextFieldColors(),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 },
@@ -86,7 +86,10 @@ fun NoteEditorScreen(noteId: String, onBack: () -> Unit) {
         floatingActionButton = {
             Box {
                 ExtendedFloatingActionButton(
-                    onClick = { addMenu = true },
+                    onClick = {
+                        haptics.confirm()
+                        addMenu = true
+                    },
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                     text = { Text(stringResource(R.string.add_widget)) },
                 )
@@ -137,7 +140,7 @@ private fun WidgetCard(
                     value = content.text,
                     onValueChange = { onChange(content.copy(text = it)) },
                     minLines = 3,
-                    colors = transparentFieldColors(),
+                    colors = transparentTextFieldColors(),
                     modifier = Modifier.fillMaxWidth().padding(end = 40.dp),
                 )
                 is WidgetContent.Checklist -> ChecklistBody(content, onChange, Modifier.padding(end = 40.dp))
@@ -155,7 +158,7 @@ private fun WidgetCard(
 
 @Composable
 private fun ChecklistBody(content: WidgetContent.Checklist, onChange: (WidgetContent) -> Unit, modifier: Modifier) {
-    val haptic = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     fun update(items: List<ChecklistItem>) = onChange(content.copy(items = items))
     var focusId by remember { mutableStateOf<String?>(null) }
     fun add(items: List<ChecklistItem>, new: ChecklistItem) { focusId = new.id; update(items) }
@@ -167,7 +170,7 @@ private fun ChecklistBody(content: WidgetContent.Checklist, onChange: (WidgetCon
                 Checkbox(
                     checked = item.checked,
                     onCheckedChange = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        haptics.toggle(it)
                         update(content.items.map { o -> if (o.id == item.id) o.copy(checked = it) else o })
                     },
                 )
@@ -183,7 +186,7 @@ private fun ChecklistBody(content: WidgetContent.Checklist, onChange: (WidgetCon
                         val new = ChecklistItem()
                         add(content.items.toMutableList().apply { add(index + 1, new) }, new)
                     }),
-                    colors = transparentFieldColors(),
+                    colors = transparentTextFieldColors(),
                     modifier = Modifier.weight(1f).focusRequester(requester),
                 )
                 RowMenu(
@@ -202,24 +205,17 @@ private fun ChecklistBody(content: WidgetContent.Checklist, onChange: (WidgetCon
 
 @Composable
 private fun RowMenu(onMoveUp: () -> Unit, onMoveDown: () -> Unit, onRemove: () -> Unit, modifier: Modifier = Modifier) {
+    val haptics = rememberHaptics()
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         IconButton(onClick = { open = true }) {
             Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.more_options))
         }
         DropdownMenu(open, onDismissRequest = { open = false }) {
-            listOf(R.string.move_up to onMoveUp, R.string.move_down to onMoveDown, R.string.delete to onRemove)
+            listOf(R.string.move_up to onMoveUp, R.string.move_down to onMoveDown, R.string.delete to { haptics.reject(); onRemove() })
                 .forEach { (label, action) ->
                     DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = { open = false; action() })
                 }
         }
     }
 }
-
-@Composable
-private fun transparentFieldColors() = TextFieldDefaults.colors(
-    focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
-    unfocusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
-    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-)

@@ -125,4 +125,17 @@
     <string name="clear">Clear</string>
     <string name="default_calendar">Default calendar</string>
     <string name="week_range">%1$s – %2$s</string>
+    <string name="reorder">Reorder</string>
+    <string name="color_peacock">Peacock</string>
+    <string name="color_lavender">Lavender</string>
+    <string name="color_sage">Sage</string>
+    <string name="color_grape">Grape</string>
+    <string name="color_flamingo">Flamingo</string>
+    <string name="color_banana">Banana</string>
+    <string name="color_tangerine">Tangerine</string>
+    <string name="color_graphite">Graphite</string>
+    <string name="color_custom">Custom color</string>
+    <string name="color_hue">Hue</string>
+    <string name="color_saturation">Saturation</string>
+    <string name="color_brightness">Brightness</string>
 </resources>

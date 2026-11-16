@@ -5,29 +5,18 @@ import androidx.compose.runtime.getValue
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
@@ -37,15 +26,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.notification.ui.DiaryNotificationDialog
 import eu.edzards.handyapp.core.di.appViewModel
+import eu.edzards.handyapp.core.ui.AddFab
+import eu.edzards.handyapp.core.ui.ChoiceChips
+import eu.edzards.handyapp.core.ui.EditorDialog
+import eu.edzards.handyapp.core.ui.NotificationOffsetPicker
 import eu.edzards.handyapp.core.ui.ScreenScaffold
-import eu.edzards.handyapp.core.ui.REMINDER_PRESETS
-import eu.edzards.handyapp.core.ui.TimePickerDialog
-import eu.edzards.handyapp.core.ui.reminderText
+import eu.edzards.handyapp.core.ui.TimePickerButton
+import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.reminders.domain.Reminder
 import eu.edzards.handyapp.feature.reminders.domain.ReminderType
 import java.time.LocalTime
@@ -67,6 +58,7 @@ fun RemindersScreen(onOpenDrawer: () -> Unit) {
     val vm = appViewModel { RemindersViewModel(reminderRepository, notificationRuleRepository, notificationScheduler, clock) }
     val reminders by vm.reminders.collectAsStateWithLifecycle()
     val diaryRule by vm.diaryRule.collectAsStateWithLifecycle()
+    val haptics = rememberHaptics()
     var editing by remember { mutableStateOf<Reminder?>(null) }
     var creating by remember { mutableStateOf(false) }
     var diaryDialog by remember { mutableStateOf(false) }
@@ -83,7 +75,7 @@ fun RemindersScreen(onOpenDrawer: () -> Unit) {
             }
         },
         floatingActionButton = {
-            FloatingActionButton({ creating = true }) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_reminder)) }
+            AddFab(stringResource(R.string.add_reminder), { creating = true })
         },
     ) { padding ->
         LazyColumn(Modifier.padding(padding)) {
@@ -94,7 +86,7 @@ fun RemindersScreen(onOpenDrawer: () -> Unit) {
                         Text(dueFormat.format(reminder.nextDueAt.atZone(ZoneId.systemDefault())))
                     },
                     trailingContent = {
-                        IconButton({ vm.complete(reminder.id) }) {
+                        IconButton({ haptics.confirm(); vm.complete(reminder.id) }) {
                             Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.reminder_done))
                         }
                     },
@@ -126,7 +118,6 @@ fun RemindersScreen(onOpenDrawer: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReminderDialog(
     existing: Reminder?,
@@ -143,52 +134,30 @@ private fun ReminderDialog(
     var unit by remember { mutableStateOf(existing?.intervalUnit ?: ChronoUnit.DAYS) }
     var minute by remember { mutableStateOf(anchorTime.hour * 60 + anchorTime.minute) }
     var offsets by remember { mutableStateOf(initialOffsets) }
-    var picking by remember { mutableStateOf(false) }
     val amountValue = amount.toIntOrNull()?.takeIf { it > 0 }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (existing == null) R.string.add_reminder else R.string.edit_reminder)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.reminder_title)) }, singleLine = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(type == ReminderType.FIXED_TIME, { type = ReminderType.FIXED_TIME }, { Text(stringResource(R.string.type_fixed)) })
-                    FilterChip(type == ReminderType.COOLDOWN, { type = ReminderType.COOLDOWN }, { Text(stringResource(R.string.type_cooldown)) })
-                }
-                OutlinedTextField(
-                    amount, { amount = it }, label = { Text(stringResource(R.string.every)) }, singleLine = true,
-                    isError = amountValue == null, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    units.forEach { (value, label) -> FilterChip(unit == value, { unit = value }, { Text(stringResource(label)) }) }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    REMINDER_PRESETS.forEach { minutes ->
-                        FilterChip(
-                            minutes in offsets,
-                            { offsets = if (minutes in offsets) offsets - minutes else (offsets + minutes).sorted() },
-                            { Text(reminderText(minutes)) },
-                        )
-                    }
-                }
-                if (type == ReminderType.FIXED_TIME) {
-                    OutlinedButton({ picking = true }) { Text(LocalTime.of(minute / 60, minute % 60).toString()) }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onSave(title.trim(), type, amountValue!!, unit, minute, offsets); onDismiss() },
-                enabled = title.isNotBlank() && amountValue != null,
-            ) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = {
-            Row {
-                if (existing != null) TextButton({ onDelete(); onDismiss() }) { Text(stringResource(R.string.delete)) }
-                TextButton(onDismiss) { Text(stringResource(R.string.cancel)) }
-            }
-        },
-    )
-    if (picking) TimePickerDialog(minute, { minute = it; picking = false }, { picking = false })
+    EditorDialog(
+        onDismiss = onDismiss,
+        onSave = { onSave(title.trim(), type, amountValue!!, unit, minute, offsets); onDismiss() },
+        title = stringResource(if (existing == null) R.string.add_reminder else R.string.edit_reminder),
+        saveEnabled = title.isNotBlank() && amountValue != null,
+        onDelete = existing?.let { { onDelete(); onDismiss() } },
+    ) {
+        OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.reminder_title)) }, singleLine = true)
+        ChoiceChips(
+            listOf(ReminderType.FIXED_TIME, ReminderType.COOLDOWN),
+            type,
+            { type = it },
+            { stringResource(if (it == ReminderType.FIXED_TIME) R.string.type_fixed else R.string.type_cooldown) },
+        )
+        OutlinedTextField(
+            amount, { amount = it }, label = { Text(stringResource(R.string.every)) }, singleLine = true,
+            isError = amountValue == null, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        )
+        ChoiceChips(units.map { it.first }, unit, { unit = it }, { stringResource(units.toMap().getValue(it)) })
+        NotificationOffsetPicker(offsets, { offsets = it })
+        if (type == ReminderType.FIXED_TIME) {
+            TimePickerButton(LocalTime.of(minute / 60, minute % 60), { minute = it.hour * 60 + it.minute })
+        }
+    }
 }

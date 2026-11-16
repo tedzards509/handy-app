@@ -14,10 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
+import eu.edzards.handyapp.core.ui.AddFab
 import eu.edzards.handyapp.feature.calendar.domain.Event
 import java.time.LocalDate
 import java.time.LocalTime
@@ -80,12 +77,10 @@ fun ScheduleScreen(onOpenDrawer: () -> Unit) {
         title = vm.date.format(monthFormatter),
         onOpenDrawer = onOpenDrawer,
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    val start = vm.date.atTime(LocalTime.now(vm.zone).withMinute(0).withSecond(0).withNano(0).plusHours(1))
-                    vm.openNew(start.atZone(vm.zone).toInstant(), start.plusHours(1).atZone(vm.zone).toInstant())
-                },
-            ) { Icon(Icons.Outlined.Add, stringResource(R.string.new_event)) }
+            AddFab(stringResource(R.string.new_event), {
+                val start = vm.date.atTime(LocalTime.now(vm.zone).withMinute(0).withSecond(0).withNano(0).plusHours(1))
+                vm.openNew(start.atZone(vm.zone).toInstant(), start.plusHours(1).atZone(vm.zone).toInstant())
+            })
         },
     ) { padding ->
         LazyColumn(state = listState, contentPadding = padding) {

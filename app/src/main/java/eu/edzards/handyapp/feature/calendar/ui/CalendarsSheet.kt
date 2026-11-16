@@ -4,33 +4,21 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Cake
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -42,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -50,6 +37,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
+import eu.edzards.handyapp.core.ui.COLOR_PRESETS
+import eu.edzards.handyapp.core.ui.CheckRow
+import eu.edzards.handyapp.core.ui.ColorDot
+import eu.edzards.handyapp.core.ui.ColorPicker
+import eu.edzards.handyapp.core.ui.ConfirmDialog
+import eu.edzards.handyapp.core.ui.EditorDialog
+import eu.edzards.handyapp.core.ui.SectionHeader
 import eu.edzards.handyapp.feature.calendar.domain.CalendarSource
 
 private enum class AddTarget { CALENDAR, CATEGORY }
@@ -70,21 +64,9 @@ fun CalendarsSheet(vm: CalendarViewModel, onDismiss: () -> Unit) {
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn(Modifier.navigationBarsPadding()) {
-            item { SectionHeader(stringResource(R.string.calendars)) { adding = AddTarget.CALENDAR } }
+            item { SectionHeader(stringResource(R.string.calendars), Modifier.padding(top = 8.dp)) { adding = AddTarget.CALENDAR } }
             items(calendars, key = { it.id }) { calendar ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { vm.setVisible(calendar, !calendar.visible) }
-                        .padding(start = 12.dp, end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(
-                        checked = calendar.visible,
-                        onCheckedChange = { vm.setVisible(calendar, it) },
-                        colors = CheckboxDefaults.colors(checkedColor = Color(calendar.color), uncheckedColor = Color(calendar.color)),
-                    )
-                    Text(calendar.name, Modifier.weight(1f))
+                CheckRow(calendar.name, calendar.visible, { vm.setVisible(calendar, it) }, color = Color(calendar.color)) {
                     if (calendar.source == CalendarSource.LOCAL) {
                         IconButton(onClick = { confirmDelete = calendar.name to { vm.deleteCalendar(calendar.id) } }) {
                             Icon(Icons.Outlined.Delete, stringResource(R.string.delete))
@@ -109,7 +91,7 @@ fun CalendarsSheet(vm: CalendarViewModel, onDismiss: () -> Unit) {
                 }
             }
 
-            item { SectionHeader(stringResource(R.string.categories)) { adding = AddTarget.CATEGORY } }
+            item { SectionHeader(stringResource(R.string.categories), Modifier.padding(top = 8.dp)) { adding = AddTarget.CATEGORY } }
             items(categories, key = { it.id }) { category ->
                 Row(Modifier.padding(start = 24.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     ColorDot(Color(category.color))
@@ -133,27 +115,14 @@ fun CalendarsSheet(vm: CalendarViewModel, onDismiss: () -> Unit) {
         )
     }
     confirmDelete?.let { (name, action) ->
-        AlertDialog(
-            onDismissRequest = { confirmDelete = null },
-            title = { Text(stringResource(R.string.delete_named, name)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        action()
-                        confirmDelete = null
-                    },
-                ) { Text(stringResource(R.string.delete)) }
+        ConfirmDialog(
+            title = stringResource(R.string.delete_named, name),
+            onConfirm = {
+                action()
+                confirmDelete = null
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.cancel)) } },
+            onDismiss = { confirmDelete = null },
         )
-    }
-}
-
-@Composable
-private fun SectionHeader(title: String, onAdd: () -> Unit) {
-    Row(Modifier.padding(start = 24.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-        IconButton(onClick = onAdd) { Icon(Icons.Outlined.Add, stringResource(R.string.add)) }
     }
 }
 
@@ -169,39 +138,14 @@ private fun SourceButton(icon: ImageVector, label: String, onClick: () -> Unit) 
 @Composable
 private fun NameColorDialog(title: String, onDismiss: () -> Unit, onConfirm: (String, Int) -> Unit) {
     var name by remember { mutableStateOf("") }
-    var color by remember { mutableStateOf(CALENDAR_COLORS.first()) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringResource(R.string.name)) },
-                    singleLine = true,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CALENDAR_COLORS.forEach { option ->
-                        Box(
-                            Modifier
-                                .size(28.dp)
-                                .clip(CircleShape)
-                                .clickable { color = option },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            ColorDot(Color(option), Modifier.size(28.dp))
-                            if (option == color) Icon(Icons.Outlined.Check, null, tint = contentColorFor(Color(option)))
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(name.trim(), color) }, enabled = name.isNotBlank()) {
-                Text(stringResource(R.string.save))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
+    var color by remember { mutableStateOf(COLOR_PRESETS.first()) }
+    EditorDialog(
+        onDismiss = onDismiss,
+        onSave = { onConfirm(name.trim(), color) },
+        title = title,
+        saveEnabled = name.isNotBlank(),
+    ) {
+        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true)
+        ColorPicker(color, { color = it })
+    }
 }

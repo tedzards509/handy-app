@@ -9,12 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.di.appViewModel
+import eu.edzards.handyapp.core.ui.AddFab
 import eu.edzards.handyapp.core.ui.ScreenScaffold
 
 @Composable
@@ -48,9 +45,7 @@ fun ActivitiesScreen(onOpenDrawer: () -> Unit, onOpenList: (String) -> Unit) {
         title = stringResource(R.string.nav_activities),
         onOpenDrawer = onOpenDrawer,
         floatingActionButton = {
-            FloatingActionButton({ choosing = true }) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add))
-            }
+            AddFab(stringResource(R.string.add), { choosing = true })
         },
     ) { padding ->
         LazyVerticalGrid(

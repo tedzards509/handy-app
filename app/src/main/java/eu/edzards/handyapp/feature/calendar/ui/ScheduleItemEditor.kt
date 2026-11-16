@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import eu.edzards.handyapp.R
+import eu.edzards.handyapp.core.ui.PlainTextField
+import eu.edzards.handyapp.core.ui.TimePickerFor
 import eu.edzards.handyapp.feature.calendar.domain.Calendar
 import eu.edzards.handyapp.feature.calendar.domain.CalendarSource
 import eu.edzards.handyapp.feature.calendar.domain.Category
@@ -94,11 +96,10 @@ fun ScheduleItemEditor(draft: ItemDraft, calendars: List<Calendar>, categories: 
                     .imePadding()
                     .verticalScroll(rememberScrollState()),
             ) {
-                PlainField(
+                PlainTextField(
                     value = title,
                     onValueChange = { title = it },
                     placeholder = stringResource(R.string.event_title),
-                    readOnly = false,
                     textStyle = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.padding(start = 40.dp),
                 )

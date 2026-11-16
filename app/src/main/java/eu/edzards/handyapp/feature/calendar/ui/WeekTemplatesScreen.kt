@@ -7,16 +7,13 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,7 +25,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.di.appViewModel
+import eu.edzards.handyapp.core.ui.ConfirmDialog
+import eu.edzards.handyapp.core.ui.NameDialog
 import eu.edzards.handyapp.core.ui.ScreenScaffold
+import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.calendar.domain.ApplyScheduleTemplate
 import eu.edzards.handyapp.feature.calendar.domain.toEvent
 import java.time.Instant
@@ -46,6 +46,7 @@ fun WeekTemplatesScreen(onOpenDrawer: () -> Unit) {
     val items by vm.items.collectAsStateWithLifecycle()
     val calendars by vm.calendars.collectAsStateWithLifecycle()
     val categories by vm.categories.collectAsStateWithLifecycle()
+    val haptics = rememberHaptics()
     var menu by remember { mutableStateOf(false) }
     var naming by rememberSaveable { mutableStateOf<NameTarget?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -102,7 +103,10 @@ fun WeekTemplatesScreen(onOpenDrawer: () -> Unit) {
                 ExtendedFloatingActionButton(
                     text = { Text(stringResource(R.string.new_template)) },
                     icon = { Icon(Icons.Outlined.Add, null) },
-                    onClick = { naming = NameTarget.NEW },
+                    onClick = {
+                        haptics.confirm()
+                        naming = NameTarget.NEW
+                    },
                 )
             }
         },
@@ -128,40 +132,22 @@ fun WeekTemplatesScreen(onOpenDrawer: () -> Unit) {
             title = stringResource(if (target == NameTarget.NEW) R.string.new_template else R.string.rename),
             initial = if (target == NameTarget.RENAME) template?.name.orEmpty() else "",
             onDismiss = { naming = null },
-        ) { name ->
-            naming = null
-            if (target == NameTarget.NEW) vm.createTemplate(name) else vm.renameTemplate(name)
-        }
+            onConfirm = { name ->
+                naming = null
+                if (target == NameTarget.NEW) vm.createTemplate(name) else vm.renameTemplate(name)
+            },
+        )
     }
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.delete_named, template?.name.orEmpty())) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    vm.deleteTemplate()
-                }) { Text(stringResource(R.string.delete)) }
+        ConfirmDialog(
+            title = stringResource(R.string.delete_named, template?.name.orEmpty()),
+            onConfirm = {
+                confirmDelete = false
+                vm.deleteTemplate()
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+            onDismiss = { confirmDelete = false },
         )
     }
     if (assigning) AssignWeeksSheet(vm, templates) { assigning = false }
     vm.editor?.let { ScheduleItemEditor(it, calendars, categories, vm) }
-}
-
-@Composable
-private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var name by rememberSaveable { mutableStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true)
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(name.trim()) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
 }

@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.edzards.handyapp.core.time.weekStartOf
 import eu.edzards.handyapp.feature.calendar.domain.ApplyScheduleTemplate
+import eu.edzards.handyapp.core.ui.COLOR_PRESETS
 import eu.edzards.handyapp.feature.calendar.domain.Calendar
 import eu.edzards.handyapp.feature.calendar.domain.CalendarRepository
 import eu.edzards.handyapp.feature.calendar.domain.CalendarSource
@@ -131,7 +132,7 @@ class WeekTemplatesViewModel(
     private suspend fun defaultCalendarId(name: String): String {
         val local = calendar.observeCalendars().first().filter { it.source == CalendarSource.LOCAL }
         return (local.firstOrNull { it.visible } ?: local.firstOrNull())?.id
-            ?: Calendar(name = name, color = CALENDAR_COLORS.first()).also { calendar.saveCalendar(it) }.id
+            ?: Calendar(name = name, color = COLOR_PRESETS.first()).also { calendar.saveCalendar(it) }.id
     }
 
     private fun <T> Flow<T>.stateInScope(initial: T) = stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)

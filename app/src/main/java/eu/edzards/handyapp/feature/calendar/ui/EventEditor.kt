@@ -1,6 +1,5 @@
 package eu.edzards.handyapp.feature.calendar.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,10 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
@@ -36,8 +33,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,14 +44,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
-import eu.edzards.handyapp.core.ui.REMINDER_PRESETS
-import eu.edzards.handyapp.core.ui.reminderText
+import eu.edzards.handyapp.core.ui.ColorDot
+import eu.edzards.handyapp.core.ui.DatePickerFor
+import eu.edzards.handyapp.core.ui.NotificationOffsetPicker
+import eu.edzards.handyapp.core.ui.PlainTextField
+import eu.edzards.handyapp.core.ui.TimePickerFor
 import eu.edzards.handyapp.feature.calendar.domain.CalendarSource
 import eu.edzards.handyapp.feature.calendar.domain.Category
 import eu.edzards.handyapp.feature.calendar.domain.EventKind
@@ -146,7 +143,7 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
                     .imePadding()
                     .verticalScroll(rememberScrollState()),
             ) {
-                PlainField(
+                PlainTextField(
                     value = title,
                     onValueChange = { title = it },
                     placeholder = stringResource(R.string.event_title),
@@ -194,23 +191,9 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
                 HorizontalDivider()
 
                 if (!readOnly) {
-                    reminders.forEachIndexed { index, minutes ->
-                        FormRow(Icons.Outlined.Notifications.takeIf { index == 0 }) {
-                            Text(reminderText(minutes), Modifier.weight(1f))
-                            IconButton(onClick = { reminders = reminders - minutes }) {
-                                Icon(Icons.Outlined.Close, stringResource(R.string.remove))
-                            }
-                        }
+                    FormRow(Icons.Outlined.Notifications) {
+                        NotificationOffsetPicker(reminders, { reminders = it }, Modifier.padding(vertical = 4.dp))
                     }
-                    MenuRow(
-                        icon = Icons.Outlined.Notifications.takeIf { reminders.isEmpty() },
-                        text = stringResource(R.string.add_notification),
-                        color = null,
-                        enabled = true,
-                        textColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        options = REMINDER_PRESETS.filter { it !in reminders }.map { Triple(it, reminderText(it), null) },
-                        onPick = { reminders = (reminders + it).sorted() },
-                    )
                     HorizontalDivider()
                 }
 
@@ -221,7 +204,7 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
                         modifier = Modifier.padding(top = 16.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    PlainField(
+                    PlainTextField(
                         value = description,
                         onValueChange = { description = it },
                         placeholder = stringResource(R.string.description),
@@ -232,34 +215,6 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
             }
         }
     }
-}
-
-@Composable
-fun PlainField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    readOnly: Boolean,
-    modifier: Modifier = Modifier,
-    singleLine: Boolean = true,
-    textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
-) {
-    TextField(
-        value = value,
-        onValueChange = onValueChange,
-        placeholder = { Text(placeholder, style = textStyle) },
-        readOnly = readOnly,
-        singleLine = singleLine,
-        textStyle = textStyle,
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = Color.Transparent,
-            unfocusedContainerColor = Color.Transparent,
-            disabledContainerColor = Color.Transparent,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-        ),
-        modifier = modifier.fillMaxWidth(),
-    )
 }
 
 @Composable
@@ -363,8 +318,3 @@ fun KindRow(kind: EventKind, enabled: Boolean, onPick: (EventKind) -> Unit) {
 /** A slot without its own title is named after its category. */
 fun slotTitle(title: String, kind: EventKind, category: Category?) =
     title.trim().ifEmpty { if (kind == EventKind.SLOT) category?.name.orEmpty() else "" }
-
-@Composable
-fun ColorDot(color: Color, modifier: Modifier = Modifier) {
-    Box(modifier.size(14.dp).background(color, CircleShape))
-}

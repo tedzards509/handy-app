@@ -9,6 +9,7 @@ import eu.edzards.handyapp.core.notification.domain.EventNotifier
 import eu.edzards.handyapp.core.notification.domain.NotificationRule
 import eu.edzards.handyapp.core.notification.domain.NotificationRuleRepository
 import eu.edzards.handyapp.core.notification.domain.NotificationTarget
+import eu.edzards.handyapp.core.ui.COLOR_PRESETS
 import eu.edzards.handyapp.feature.calendar.domain.Calendar
 import eu.edzards.handyapp.feature.calendar.domain.CalendarRepository
 import eu.edzards.handyapp.feature.calendar.domain.CalendarSource
@@ -103,7 +104,7 @@ class CalendarViewModel(
         viewModelScope.launch {
             var event = draft.event
             if (event.calendarId.isEmpty()) {
-                val calendar = Calendar(name = defaultCalendarName, color = CALENDAR_COLORS.first())
+                val calendar = Calendar(name = defaultCalendarName, color = COLOR_PRESETS.first())
                 repository.saveCalendar(calendar)
                 event = event.copy(calendarId = calendar.id)
             }
@@ -161,6 +162,3 @@ class CalendarViewModel(
         stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)
 }
 
-val CALENDAR_COLORS = listOf(
-    0xFF039BE5, 0xFF7986CB, 0xFF33B679, 0xFF8E24AA, 0xFFE67C73, 0xFFF6BF26, 0xFFF4511E, 0xFF616161,
-).map { it.toInt() }
