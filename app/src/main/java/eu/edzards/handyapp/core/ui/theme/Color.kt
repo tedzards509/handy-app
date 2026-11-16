@@ -1,4 +1,4 @@
-package eu.edzards.handyapp.ui.theme
+package eu.edzards.handyapp.core.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
