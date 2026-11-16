@@ -449,7 +449,7 @@ private fun TimeLabels(hourDp: Float) {
     Box(Modifier.width(TimeColumnWidth).fillMaxHeight()) {
         for (h in 1 until 24) {
             Text(
-                LocalTime.of(h, 0).format(timeFormatter),
+                LocalTime.of(h, 0).format(hourFormatter),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.End,

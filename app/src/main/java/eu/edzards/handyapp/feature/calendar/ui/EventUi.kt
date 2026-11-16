@@ -1,5 +1,6 @@
 package eu.edzards.handyapp.feature.calendar.ui
 
+import android.text.format.DateFormat
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -20,8 +21,12 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Locale
 
 val timeFormatter: DateTimeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+/** Locale's hour-only pattern ("3 PM", "15"), short enough for the grid's time column. */
+val hourFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), "j"))
 val dateFormatter: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 val monthFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("LLLL yyyy")
 val weekdayFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE")
