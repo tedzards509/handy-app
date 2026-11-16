@@ -32,6 +32,7 @@ fun ListDialog(
     EditorDialog(
         onDismiss = onDismiss,
         onSave = { onSave((existing ?: ActivityList(name = "")).copy(name = name.trim(), categoryId = categoryId)) },
+        title = stringResource(if (existing == null) R.string.new_activity_list else R.string.edit_activity_list),
         saveEnabled = name.isNotBlank(),
         onDelete = onDelete,
     ) {

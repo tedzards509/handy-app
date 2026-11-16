@@ -10,6 +10,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -32,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.di.appViewModel
 import eu.edzards.handyapp.core.ui.ConfirmDialog
+import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.activities.domain.ActivityIdea
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -46,6 +48,11 @@ fun ActivityListScreen(listId: String, onBack: () -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
     var quick by remember { mutableStateOf("") }
     val current = list
+    val haptics = rememberHaptics()
+    val addQuick = {
+        if (quick.isNotBlank()) vm.saveIdea(ActivityIdea(listId = listId, title = quick.trim()))
+        quick = ""
+    }
 
     Scaffold(
         topBar = {
@@ -67,10 +74,12 @@ fun ActivityListScreen(listId: String, onBack: () -> Unit) {
                 label = { Text(stringResource(R.string.quick_add_idea)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = {
-                    if (quick.isNotBlank()) vm.saveIdea(ActivityIdea(listId = listId, title = quick.trim()))
-                    quick = ""
-                }),
+                keyboardActions = KeyboardActions(onDone = { addQuick() }),
+                trailingIcon = {
+                    IconButton({ haptics.confirm(); addQuick() }, enabled = quick.isNotBlank()) {
+                        Icon(Icons.Outlined.Add, stringResource(R.string.add_idea))
+                    }
+                },
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
             )
             LazyColumn {

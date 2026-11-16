@@ -27,6 +27,8 @@
     <string name="diary_option_label">Option</string>
     <string name="diary_add_option">Add option</string>
     <string name="diary_remove_option">Remove option</string>
+    <string name="diary_new_field">New field</string>
+    <string name="diary_edit_field">Edit field</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
@@ -36,6 +38,9 @@
     <string name="field_type_choice">Multiple choice</string>
     <string name="field_type_single_choice">Single choice</string>
     <string name="field_type_text">Text</string>
+    <string name="field_type_scale_short">Scale</string>
+    <string name="field_type_single_short">Single</string>
+    <string name="field_type_multiple_short">Multiple</string>
     <string name="delete">Delete</string>
     <string name="add_reminder">Add reminder</string>
     <string name="edit_reminder">Edit reminder</string>
@@ -115,6 +120,8 @@
     <string name="amount">Amount</string>
     <string name="more_events">+%1$d</string>
     <string name="new_activity_list">New list</string>
+    <string name="edit_activity_list">Edit list</string>
+    <string name="add_idea">Add idea</string>
         <string name="idea_ideas">Ideas</string>
     <string name="idea_motivation">Motivation %1$d/10</string>
     <string name="delete_list_ideas">Delete %1$s and its %2$d ideas?</string>
