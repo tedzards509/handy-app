@@ -1,12 +1,17 @@
 package eu.edzards.handyapp.core.navigation
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -28,25 +33,27 @@ class NavigationTest {
             nav = rememberNavController()
             NavHost(nav, startDestination = CalendarGraph) {
                 navigation<CalendarGraph>(startDestination = ScheduleRoute) {
-                    composable<ScheduleRoute> { Screen("Schedule") }
-                    composable<DailyRoute> { Screen("Daily") }
-                    composable<MultiDayRoute> { Screen("MultiDay") }
-                    composable<MonthlyRoute> { Screen("Monthly") }
-                    composable<WeekTemplatesRoute> { Screen("WeekTemplates") }
+                    screen<ScheduleRoute>(nav) { Screen("Schedule") }
+                    screen<DailyRoute>(nav) { Screen("Daily") }
+                    screen<MultiDayRoute>(nav) { Screen("MultiDay") }
+                    screen<MonthlyRoute>(nav) { Screen("Monthly") }
+                    screen<WeekTemplatesRoute>(nav) { Screen("WeekTemplates") }
                 }
                 navigation<NotebookGraph>(startDestination = NotesRoute) {
-                    composable<NotesRoute> { Screen("Notes") }
-                    composable<NoteEditorRoute> { Screen("NoteEditor") }
-                    composable<DiaryRoute> { Screen("Diary") }
-                    composable<ActivitiesRoute> { Screen("Activities") }
-                    composable<ActivityListRoute> { Screen("ActivityList") }
+                    screen<NotesRoute>(nav) { Screen("Notes") }
+                    screen<NoteEditorRoute>(nav) { Screen("NoteEditor") }
+                    screen<DiaryRoute>(nav) { Screen("Diary") }
+                    screen<ActivitiesRoute>(nav) { Screen("Activities") }
+                    screen<ActivityListRoute>(nav) { Screen("ActivityList") }
                 }
             }
         }
     }
 
+    private val taps = mutableListOf<String>()
+
     @Composable
-    private fun Screen(name: String) = Text(name)
+    private fun Screen(name: String) = Box(Modifier.fillMaxSize().clickable { taps += name }) { Text(name) }
 
     private fun act(block: NavHostController.() -> Unit) {
         rule.runOnIdle { nav.block() }
@@ -110,6 +117,30 @@ class NavigationTest {
             popFrom(entry)
         }
         assertEquals(listOf("Schedule", "Notes"), stack())
+    }
+
+    @Test
+    fun backWorksWhileEnteringAndPoppedScreenLetsTapsThrough() {
+        act { navigateToDrawerItem(NotesRoute) }
+        rule.mainClock.autoAdvance = false
+        rule.runOnIdle { nav.navigateFrom(nav.currentBackStackEntry!!, NoteEditorRoute("n")) }
+        rule.mainClock.advanceTimeBy(100)
+        rule.runOnIdle { nav.popFrom(nav.currentBackStackEntry!!) }
+        assertEquals(listOf("Schedule", "Notes"), stack())
+        rule.mainClock.advanceTimeBy(100)
+        rule.onNodeWithText("Notes").performClick()
+        rule.runOnIdle { assertEquals(listOf("Notes"), taps) }
+    }
+
+    @Test
+    fun poppedScreenFadingOutLetsTapsThrough() {
+        act { navigateToDrawerItem(NotesRoute) }
+        openNote()
+        rule.mainClock.autoAdvance = false
+        rule.runOnIdle { nav.popFrom(nav.currentBackStackEntry!!) }
+        rule.mainClock.advanceTimeBy(100)
+        rule.onNodeWithText("Notes").performClick()
+        rule.runOnIdle { assertEquals(listOf("Notes"), taps) }
     }
 
     @Test

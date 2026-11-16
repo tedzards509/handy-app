@@ -9,7 +9,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 
 /**
  * Named haptic feedback. [confirm]: save, accept, FAB. [reject]: delete or decline. [tick]: discrete step such as a
- * reorder swap, chip toggle or drawer settle. [toggle]: checkbox or switch. [longPress]: long-press or drag start.
+ * reorder swap or option pick. No haptic on drawer open/close. [toggle]: checkbox or switch. [longPress]: long-press or drag start.
  */
 @Immutable
 class Haptics(private val feedback: HapticFeedback) {

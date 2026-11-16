@@ -1,10 +1,18 @@
 package eu.edzards.handyapp.core.navigation
 
-import androidx.lifecycle.Lifecycle
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 
 val NavController.inNotebook: Boolean
     get() = currentDestination?.hierarchy?.any { it.hasRoute<NotebookGraph>() } == true
@@ -33,14 +41,31 @@ fun NavController.navigateToDrawerItem(route: Any) {
     if (!isCurrent()) navigate(route) { popUpTo<NotesRoute>(); launchSingleTop = true }
 }
 
-/** Pops only while [entry] is resumed, so a second back tap during the exit transition cannot pop twice. */
+/**
+ * Pops only while [entry] is the current entry: works while it is still entering, and a second tap on the exiting
+ * screen cannot pop twice.
+ */
 fun NavController.popFrom(entry: NavBackStackEntry) {
-    if (entry.isResumed) popBackStack()
+    if (currentBackStackEntry?.id == entry.id) popBackStack()
 }
 
-/** Navigates only while [entry] is resumed, so a double tap opens one screen. */
+/** Navigates only while [entry] is the current entry, so a double tap opens one screen. */
 fun NavController.navigateFrom(entry: NavBackStackEntry, route: Any) {
-    if (entry.isResumed) navigate(route)
+    if (currentBackStackEntry?.id == entry.id) navigate(route)
 }
 
-private val NavBackStackEntry.isResumed get() = lifecycle.currentState == Lifecycle.State.RESUMED
+/**
+ * [composable] whose content becomes a plain background once its entry is popped. NavHost draws a popped screen
+ * above its destination while it fades out; without this it would swallow taps meant for the destination.
+ */
+inline fun <reified T : Any> NavGraphBuilder.screen(
+    navController: NavController,
+    noinline content: @Composable (NavBackStackEntry) -> Unit,
+) {
+    composable<T> { entry ->
+        navController.currentBackStackEntryAsState().value // recompose when the back stack changes
+        // A shown entry is current, or previous while a pushed screen enters above it or during predictive back.
+        val popped = entry.id != navController.currentBackStackEntry?.id && entry.id != navController.previousBackStackEntry?.id
+        if (popped) Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) else content(entry)
+    }
+}

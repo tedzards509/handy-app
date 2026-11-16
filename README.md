@@ -31,7 +31,8 @@ core/
   db/                    AppDatabase (all entities), Converters
   di/                    AppContainer, appViewModel() factory helper
   time/                  diary day (06:00 rollover), week start (Monday)
-  navigation/            routes, drawer sections, AppShell (drawer + NavHost), Navigation (area back stacks)
+  navigation/            routes, drawer sections, AppShell (drawer + NavHost), Navigation (area back stacks,
+                         popFrom/navigateFrom guards, screen<Route>() destinations)
   notification/          notification rules for events, reminders and the daily diary prompt
   ui/                    shared UI, check here first:
                            ScreenScaffold, AddFab, ExpandableFab (+ FabAction), SectionHeader, CheckRow, PlainTextField
@@ -68,7 +69,7 @@ notes root. Logic and guards in `core/navigation/Navigation.kt`, tested in `Navi
 
 ## Extending
 
-- **Feature / screen**: add a `@Serializable` route in `core/navigation/Routes.kt`, a `composable<Route>` in
+- **Feature / screen**: add a `@Serializable` route in `core/navigation/Routes.kt`, a `screen<Route>(navController)` in
   the right area graph in `AppShell` (and `NavigationTest`), and the screen in `feature/<name>/ui/`. Top-level screens use `ScreenScaffold`. Get a
   ViewModel with `appViewModel { handle -> XxxViewModel(xxxRepository, handle) }`.
 - **Note widget type**: add a `@Serializable` subclass of `WidgetContent` (`feature/notes/domain/NoteModels.kt`),
