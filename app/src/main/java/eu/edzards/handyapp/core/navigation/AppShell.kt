@@ -25,12 +25,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import eu.edzards.handyapp.feature.activities.ui.ActivitiesScreen
 import eu.edzards.handyapp.feature.calendar.ui.DailyScreen
 import eu.edzards.handyapp.feature.calendar.ui.MonthlyScreen
 import eu.edzards.handyapp.feature.calendar.ui.MultiDayScreen
 import eu.edzards.handyapp.feature.calendar.ui.ScheduleScreen
 import eu.edzards.handyapp.feature.diary.ui.DiaryScreen
+import eu.edzards.handyapp.feature.notes.ui.NoteEditorScreen
 import eu.edzards.handyapp.feature.notes.ui.NotesScreen
 import eu.edzards.handyapp.feature.reminders.ui.RemindersScreen
 import kotlinx.coroutines.launch
@@ -75,7 +77,15 @@ fun AppShell() {
             composable<DailyRoute> { DailyScreen(openDrawer) }
             composable<MultiDayRoute> { MultiDayScreen(openDrawer) }
             composable<MonthlyRoute> { MonthlyScreen(openDrawer) }
-            composable<NotesRoute> { NotesScreen(openDrawer) }
+            composable<NotesRoute> {
+                NotesScreen(
+                    openDrawer,
+                    onOpenNote = { navController.navigate(NoteEditorRoute(it)) },
+                    onOpenDiary = { navController.navigate(DiaryRoute) },
+                    onOpenActivities = { navController.navigate(ActivitiesRoute) },
+                )
+            }
+            composable<NoteEditorRoute> { NoteEditorScreen(it.toRoute<NoteEditorRoute>().noteId) { navController.popBackStack() } }
             composable<DiaryRoute> { DiaryScreen(openDrawer) }
             composable<ActivitiesRoute> { ActivitiesScreen(openDrawer) }
             composable<RemindersRoute> { RemindersScreen(openDrawer) }
