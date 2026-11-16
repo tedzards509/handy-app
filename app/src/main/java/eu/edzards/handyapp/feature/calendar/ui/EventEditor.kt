@@ -55,6 +55,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
+import eu.edzards.handyapp.core.ui.REMINDER_PRESETS
+import eu.edzards.handyapp.core.ui.reminderText
 import eu.edzards.handyapp.feature.calendar.domain.CalendarSource
 import eu.edzards.handyapp.feature.calendar.domain.Category
 import eu.edzards.handyapp.feature.calendar.domain.EventKind

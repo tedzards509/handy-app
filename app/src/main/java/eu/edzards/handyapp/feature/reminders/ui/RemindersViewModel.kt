@@ -3,6 +3,7 @@ package eu.edzards.handyapp.feature.reminders.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.edzards.handyapp.core.notification.NotificationScheduler
+import eu.edzards.handyapp.core.notification.domain.NotificationRule
 import eu.edzards.handyapp.core.notification.domain.NotificationRuleRepository
 import eu.edzards.handyapp.core.notification.domain.NotificationTarget
 import eu.edzards.handyapp.feature.reminders.domain.Reminder
@@ -10,6 +11,7 @@ import eu.edzards.handyapp.feature.reminders.domain.ReminderRepository
 import eu.edzards.handyapp.feature.reminders.domain.ReminderType
 import eu.edzards.handyapp.feature.reminders.domain.nextDueAfterCompletion
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -20,18 +22,18 @@ import java.time.temporal.ChronoUnit
 
 class RemindersViewModel(
     private val repository: ReminderRepository,
-    ruleRepository: NotificationRuleRepository,
+    private val rules: NotificationRuleRepository,
     private val scheduler: NotificationScheduler,
     private val clock: Clock,
 ) : ViewModel() {
     val reminders = repository.observeReminders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val diaryRule = ruleRepository.observeRules(NotificationTarget.DIARY, null)
+    val diaryRule = rules.observeRules(NotificationTarget.DIARY, null)
         .map { it.firstOrNull() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun save(existing: Reminder?, title: String, type: ReminderType, amount: Int, unit: ChronoUnit, minuteOfDay: Int) {
+    fun save(existing: Reminder?, title: String, type: ReminderType, amount: Int, unit: ChronoUnit, minuteOfDay: Int, offsets: List<Int>) {
         viewModelScope.launch {
             val now = clock.instant()
             val zone = ZoneId.systemDefault()
@@ -48,14 +50,25 @@ class RemindersViewModel(
             }
             val reminder = base.copy(nextDueAt = due)
             repository.saveReminder(reminder)
+            val existing = currentRules(reminder.id)
+            existing.filter { it.minutesBefore !in offsets }.forEach { rules.deleteRule(it.id) }
+            val kept = existing.map { it.minutesBefore }.toSet()
+            offsets.distinct().filter { it !in kept }.forEach {
+                rules.saveRule(NotificationRule(target = NotificationTarget.REMINDER, targetId = reminder.id, minutesBefore = it))
+            }
             scheduler.schedule(reminder)
         }
     }
+
+    suspend fun offsets(id: String) = currentRules(id).map { it.minutesBefore }.sorted()
+
+    private suspend fun currentRules(id: String) = rules.observeRules(NotificationTarget.REMINDER, id).first()
 
     fun complete(id: String) = viewModelScope.launch { scheduler.complete(id) }
 
     fun delete(id: String) = viewModelScope.launch {
         repository.deleteReminder(id)
+        currentRules(id).forEach { rules.deleteRule(it.id) }
         scheduler.cancelReminder(id)
     }
 

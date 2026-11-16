@@ -1,5 +1,7 @@
 package eu.edzards.handyapp.feature.reminders.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,10 +30,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -42,7 +43,9 @@ import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.notification.ui.DiaryNotificationDialog
 import eu.edzards.handyapp.core.di.appViewModel
 import eu.edzards.handyapp.core.ui.ScreenScaffold
+import eu.edzards.handyapp.core.ui.REMINDER_PRESETS
 import eu.edzards.handyapp.core.ui.TimePickerDialog
+import eu.edzards.handyapp.core.ui.reminderText
 import eu.edzards.handyapp.feature.reminders.domain.Reminder
 import eu.edzards.handyapp.feature.reminders.domain.ReminderType
 import java.time.LocalTime
@@ -102,12 +105,16 @@ fun RemindersScreen(onOpenDrawer: () -> Unit) {
     }
 
     if (creating || editing != null) {
+        val offsets by produceState<List<Int>?>(null, editing?.id) { value = editing?.let { vm.offsets(it.id) } ?: emptyList() }
+        offsets?.let { initialOffsets ->
         ReminderDialog(
             existing = editing,
-            onSave = { title, type, amount, unit, minute -> vm.save(editing, title, type, amount, unit, minute) },
+            initialOffsets = initialOffsets,
+            onSave = { title, type, amount, unit, minute, offs -> vm.save(editing, title, type, amount, unit, minute, offs) },
             onDelete = { editing?.let { vm.delete(it.id) } },
             onDismiss = { creating = false; editing = null },
         )
+        }
     }
     if (diaryDialog) {
         DiaryNotificationDialog(
@@ -123,7 +130,8 @@ fun RemindersScreen(onOpenDrawer: () -> Unit) {
 @Composable
 private fun ReminderDialog(
     existing: Reminder?,
-    onSave: (String, ReminderType, Int, ChronoUnit, Int) -> Unit,
+    initialOffsets: List<Int>,
+    onSave: (String, ReminderType, Int, ChronoUnit, Int, List<Int>) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -134,6 +142,7 @@ private fun ReminderDialog(
     var amount by remember { mutableStateOf((existing?.intervalAmount ?: 1).toString()) }
     var unit by remember { mutableStateOf(existing?.intervalUnit ?: ChronoUnit.DAYS) }
     var minute by remember { mutableStateOf(anchorTime.hour * 60 + anchorTime.minute) }
+    var offsets by remember { mutableStateOf(initialOffsets) }
     var picking by remember { mutableStateOf(false) }
     val amountValue = amount.toIntOrNull()?.takeIf { it > 0 }
 
@@ -154,6 +163,15 @@ private fun ReminderDialog(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     units.forEach { (value, label) -> FilterChip(unit == value, { unit = value }, { Text(stringResource(label)) }) }
                 }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    REMINDER_PRESETS.forEach { minutes ->
+                        FilterChip(
+                            minutes in offsets,
+                            { offsets = if (minutes in offsets) offsets - minutes else (offsets + minutes).sorted() },
+                            { Text(reminderText(minutes)) },
+                        )
+                    }
+                }
                 if (type == ReminderType.FIXED_TIME) {
                     OutlinedButton({ picking = true }) { Text(LocalTime.of(minute / 60, minute % 60).toString()) }
                 }
@@ -161,7 +179,7 @@ private fun ReminderDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onSave(title.trim(), type, amountValue!!, unit, minute); onDismiss() },
+                onClick = { onSave(title.trim(), type, amountValue!!, unit, minute, offsets); onDismiss() },
                 enabled = title.isNotBlank() && amountValue != null,
             ) { Text(stringResource(R.string.save)) }
         },

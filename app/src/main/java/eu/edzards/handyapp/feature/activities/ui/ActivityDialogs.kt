@@ -1,5 +1,7 @@
 package eu.edzards.handyapp.feature.activities.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,11 +13,9 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import eu.edzards.handyapp.R
@@ -34,11 +34,12 @@ fun ListDialog(
 ) {
     var name by remember { mutableStateOf(existing?.name.orEmpty()) }
     var categoryId by remember { mutableStateOf(existing?.categoryId) }
+    var scratchpad by remember { mutableStateOf(existing?.scratchpad.orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(
-                onClick = { onSave((existing ?: ActivityList(name = "")).copy(name = name.trim(), categoryId = categoryId)) },
+                onClick = { onSave((existing ?: ActivityList(name = "")).copy(name = name.trim(), categoryId = categoryId, scratchpad = scratchpad)) },
                 enabled = name.isNotBlank(),
             ) { Text(stringResource(R.string.save)) }
         },
@@ -60,6 +61,7 @@ fun ListDialog(
                         )
                     }
                 }
+                OutlinedTextField(scratchpad, { scratchpad = it }, label = { Text(stringResource(R.string.scratchpad)) }, minLines = 3)
             }
         },
     )
