@@ -32,6 +32,14 @@ interface CalendarDao {
     )
     fun observeEvents(from: Long, to: Long): Flow<List<EventEntity>>
 
+    @Query(
+        """SELECT e.* FROM events e JOIN calendars c ON c.id = e.calendarId
+        WHERE e.deleted = 0 AND c.deleted = 0 AND c.visible = 1
+        AND (e.title LIKE '%' || :query || '%' OR e.description LIKE '%' || :query || '%')
+        ORDER BY e.startAt DESC LIMIT 200""",
+    )
+    fun searchEvents(query: String): Flow<List<EventEntity>>
+
     @Query("SELECT * FROM events WHERE deleted = 0 AND id = :id")
     suspend fun getEvent(id: String): EventEntity?
 

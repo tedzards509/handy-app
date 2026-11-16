@@ -3,13 +3,21 @@ package eu.edzards.handyapp.feature.calendar.data
 import eu.edzards.handyapp.core.db.AppDatabase
 import eu.edzards.handyapp.feature.calendar.domain.Calendar
 import eu.edzards.handyapp.feature.calendar.domain.CalendarRepository
+import eu.edzards.handyapp.feature.calendar.domain.CalendarSource
 import eu.edzards.handyapp.feature.calendar.domain.Category
 import eu.edzards.handyapp.feature.calendar.domain.Event
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.time.Instant
+import java.time.ZoneId
 
-class CalendarRepositoryImpl(db: AppDatabase, private val clock: Clock) : CalendarRepository {
+class CalendarRepositoryImpl(
+    db: AppDatabase,
+    private val clock: Clock,
+    private val external: ExternalCalendars,
+) : CalendarRepository {
     private val dao = db.calendarDao()
 
     override fun observeCalendars() = dao.observeCalendars().map { list -> list.map { it.toDomain() } }
@@ -20,6 +28,13 @@ class CalendarRepositoryImpl(db: AppDatabase, private val clock: Clock) : Calend
 
     override suspend fun deleteCalendar(id: String) = dao.deleteCalendar(id, clock.millis())
 
+    override suspend fun refreshExternalCalendars() {
+        val existing = dao.observeCalendars().first().filter { it.source != CalendarSource.LOCAL }.associateBy { it.id }
+        val offered = external.calendars()
+        offered.forEach { saveCalendar(it.copy(visible = existing[it.id]?.visible ?: true)) }
+        (existing.keys - offered.map { it.id }.toSet()).forEach { deleteCalendar(it) }
+    }
+
     override fun observeCategories() = dao.observeCategories().map { list -> list.map { it.toDomain() } }
 
     override suspend fun saveCategory(category: Category) =
@@ -28,7 +43,12 @@ class CalendarRepositoryImpl(db: AppDatabase, private val clock: Clock) : Calend
     override suspend fun deleteCategory(id: String) = dao.deleteCategory(id, clock.millis())
 
     override fun observeEvents(from: Instant, to: Instant) =
-        dao.observeEvents(from.toEpochMilli(), to.toEpochMilli()).map { list -> list.map { it.toDomain() } }
+        combine(dao.observeEvents(from.toEpochMilli(), to.toEpochMilli()), dao.observeCalendars()) { local, calendars ->
+            val shown = calendars.filter { it.visible && it.source != CalendarSource.LOCAL }.map { it.toDomain() }
+            (local.map { it.toDomain() } + external.events(from, to, shown, ZoneId.systemDefault())).sortedBy { it.start }
+        }
+
+    override fun searchEvents(query: String) = dao.searchEvents(query).map { list -> list.map { it.toDomain() } }
 
     override suspend fun getEvent(id: String) = dao.getEvent(id)?.toDomain()
 
