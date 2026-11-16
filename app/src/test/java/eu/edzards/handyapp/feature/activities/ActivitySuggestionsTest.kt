@@ -10,7 +10,7 @@ import org.junit.Test
 
 class ActivitySuggestionsTest {
     private fun idea(id: String, m: Int) = ActivityIdea(id = id, listId = "l", title = id, motivation = m)
-    private val ideas = listOf(idea("a", 10), idea("b", 30), idea("c", 60))
+    private val ideas = listOf(idea("a", 1), idea("b", 3), idea("c", 6))
 
     @Test fun weightedByMotivation() {
         assertEquals("a", ideas.suggest(emptySet(), 0.05)?.id)
@@ -25,8 +25,9 @@ class ActivitySuggestionsTest {
     }
 
     @Test fun motivationClamped() {
-        assertEquals(60, idea("x", 50).accepted().motivation)
-        assertEquals(100, idea("x", 95).accepted().motivation)
-        assertEquals(0, idea("x", 5).rejected().motivation)
+        assertEquals(6, idea("x", 5).accepted().motivation)
+        assertEquals(10, idea("x", 10).accepted().motivation)
+        assertEquals(4, idea("x", 5).rejected().motivation)
+        assertEquals(1, idea("x", 1).rejected().motivation)
     }
 }

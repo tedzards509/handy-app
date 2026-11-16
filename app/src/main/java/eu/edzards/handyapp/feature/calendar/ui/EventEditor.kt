@@ -341,7 +341,7 @@ fun FillSlotDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(suggestion?.title ?: stringResource(R.string.no_more_suggestions)) },
-        text = suggestion?.description?.takeIf { it.isNotBlank() }?.let { { Text(it) } },
+        text = suggestion?.ideas?.takeIf { it.isNotBlank() }?.let { { Text(it) } },
         confirmButton = {
             if (suggestion != null) {
                 Button(onClick = { onAccept(suggestion) }) { Text(stringResource(R.string.accept)) }

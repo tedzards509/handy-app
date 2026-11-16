@@ -9,7 +9,6 @@ data class ActivityListEntity(
     @PrimaryKey val id: String,
     val name: String,
     val categoryId: String?,
-    val scratchpad: String,
     val updatedAt: Long,
     val deleted: Boolean = false,
 )
@@ -19,7 +18,7 @@ data class ActivityIdeaEntity(
     @PrimaryKey val id: String,
     val listId: String,
     val title: String,
-    val description: String,
+    val ideas: String,
     val motivation: Int,
     val updatedAt: Long,
     val deleted: Boolean = false,

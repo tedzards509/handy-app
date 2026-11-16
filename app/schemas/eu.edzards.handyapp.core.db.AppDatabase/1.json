@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "696341019352376f7b3440e95326b694",
+    "identityHash": "6192aeaf6d572434ec9f6160b60afc7b",
     "entities": [
       {
         "tableName": "folders",
@@ -359,7 +359,7 @@
       },
       {
         "tableName": "activity_lists",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `categoryId` TEXT, `scratchpad` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, `deleted` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `categoryId` TEXT, `updatedAt` INTEGER NOT NULL, `deleted` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -377,12 +377,6 @@
             "fieldPath": "categoryId",
             "columnName": "categoryId",
             "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "scratchpad",
-            "columnName": "scratchpad",
-            "affinity": "TEXT",
-            "notNull": true
           },
           {
             "fieldPath": "updatedAt",
@@ -417,7 +411,7 @@
       },
       {
         "tableName": "activity_ideas",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `listId` TEXT NOT NULL, `title` TEXT NOT NULL, `description` TEXT NOT NULL, `motivation` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `deleted` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `listId` TEXT NOT NULL, `title` TEXT NOT NULL, `ideas` TEXT NOT NULL, `motivation` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `deleted` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -438,8 +432,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "description",
-            "columnName": "description",
+            "fieldPath": "ideas",
+            "columnName": "ideas",
             "affinity": "TEXT",
             "notNull": true
           },
@@ -1110,7 +1104,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '696341019352376f7b3440e95326b694')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6192aeaf6d572434ec9f6160b60afc7b')"
     ]
   }
 }

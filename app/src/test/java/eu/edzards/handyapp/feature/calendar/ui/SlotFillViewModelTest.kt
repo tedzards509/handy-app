@@ -31,7 +31,7 @@ private class FakeActivities(ideas: List<ActivityIdea>) : ActivityRepository {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SlotFillViewModelTest {
-    private val repo = FakeActivities(listOf(ActivityIdea("a", "l", "A", motivation = 50), ActivityIdea("b", "l", "B", motivation = 50)))
+    private val repo = FakeActivities(listOf(ActivityIdea("a", "l", "A", motivation = 5), ActivityIdea("b", "l", "B", motivation = 5)))
     private val vm = SlotFillViewModel(repo, Random(1))
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -46,7 +46,7 @@ class SlotFillViewModelTest {
         assertEquals(setOf("a", "b"), setOf(first.id, second.id))
         vm.reject(second)
         assertNull(vm.round!!.suggestion)
-        assertEquals(40, repo.ideas.getValue(first.id).motivation)
+        assertEquals(4, repo.ideas.getValue(first.id).motivation)
     }
 
     @Test fun acceptingRaisesMotivationAndEndsRound() {
@@ -54,7 +54,7 @@ class SlotFillViewModelTest {
         val idea = vm.round!!.suggestion!!
         vm.accept(idea)
         assertNull(vm.round)
-        assertEquals(60, repo.ideas.getValue(idea.id).motivation)
+        assertEquals(6, repo.ideas.getValue(idea.id).motivation)
     }
 
     @Test fun categoryWithoutIdeasHasNoSuggestion() {

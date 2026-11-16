@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.di.appViewModel
+import eu.edzards.handyapp.core.ui.ConfirmDialog
 import eu.edzards.handyapp.feature.activities.domain.ActivityIdea
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,6 +43,7 @@ fun ActivityListScreen(listId: String, onBack: () -> Unit) {
     val ideas by vm.ideas.collectAsStateWithLifecycle()
     var editingIdea by remember { mutableStateOf<ActivityIdea?>(null) }
     var editingList by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     var quick by remember { mutableStateOf("") }
     val current = list
 
@@ -75,7 +77,7 @@ fun ActivityListScreen(listId: String, onBack: () -> Unit) {
                 items(ideas.sortedByDescending { it.motivation }, key = { it.id }) { idea ->
                     ListItem(
                         headlineContent = { Text(idea.title) },
-                        supportingContent = idea.description.takeIf { it.isNotBlank() }?.let { { Text(it, maxLines = 2) } },
+                        supportingContent = idea.ideas.takeIf { it.isNotBlank() }?.let { { Text(it, maxLines = 2) } },
                         trailingContent = { Text(idea.motivation.toString()) },
                         modifier = Modifier.clickable { editingIdea = idea },
                     )
@@ -94,7 +96,14 @@ fun ActivityListScreen(listId: String, onBack: () -> Unit) {
     if (editingList && current != null) {
         ListDialog(
             current, categories, onDismiss = { editingList = false },
-            onDelete = { vm.deleteList(current.id); onBack() },
+            onDelete = { confirmDelete = true },
         ) { vm.saveList(it); editingList = false }
+    }
+    if (confirmDelete && current != null) {
+        ConfirmDialog(
+            title = stringResource(R.string.delete_list_ideas, current.name, ideas.size),
+            onConfirm = { vm.deleteList(current.id); onBack() },
+            onDismiss = { confirmDelete = false },
+        )
     }
 }

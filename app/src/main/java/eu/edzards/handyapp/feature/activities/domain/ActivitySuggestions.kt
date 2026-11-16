@@ -1,8 +1,10 @@
 package eu.edzards.handyapp.feature.activities.domain
 
-const val MOTIVATION_STEP = 10
+const val MOTIVATION_STEP = 1
+const val MIN_MOTIVATION = 1
+const val MAX_MOTIVATION = 10
 
-/** Picks an idea with probability proportional to its motivation (floored at 1); [roll] is in [0, 1). */
+/** Picks an idea with probability proportional to its motivation; [roll] is in [0, 1). */
 fun List<ActivityIdea>.suggest(excluded: Set<String>, roll: Double): ActivityIdea? {
     val pool = filter { it.id !in excluded }
     if (pool.isEmpty()) return null
@@ -15,6 +17,6 @@ fun List<ActivityIdea>.suggest(excluded: Set<String>, roll: Double): ActivityIde
     return pool.last()
 }
 
-fun ActivityIdea.accepted() = copy(motivation = (motivation + MOTIVATION_STEP).coerceAtMost(100))
+fun ActivityIdea.accepted() = copy(motivation = (motivation + MOTIVATION_STEP).coerceAtMost(MAX_MOTIVATION))
 
-fun ActivityIdea.rejected() = copy(motivation = (motivation - MOTIVATION_STEP).coerceAtLeast(0))
+fun ActivityIdea.rejected() = copy(motivation = (motivation - MOTIVATION_STEP).coerceAtLeast(MIN_MOTIVATION))

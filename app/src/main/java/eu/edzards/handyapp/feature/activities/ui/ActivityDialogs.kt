@@ -15,6 +15,8 @@ import eu.edzards.handyapp.core.ui.ChoiceChips
 import eu.edzards.handyapp.core.ui.EditorDialog
 import eu.edzards.handyapp.feature.activities.domain.ActivityIdea
 import eu.edzards.handyapp.feature.activities.domain.ActivityList
+import eu.edzards.handyapp.feature.activities.domain.MAX_MOTIVATION
+import eu.edzards.handyapp.feature.activities.domain.MIN_MOTIVATION
 import eu.edzards.handyapp.feature.calendar.domain.Category
 
 @Composable
@@ -27,10 +29,9 @@ fun ListDialog(
 ) {
     var name by remember { mutableStateOf(existing?.name.orEmpty()) }
     var categoryId by remember { mutableStateOf(existing?.categoryId) }
-    var scratchpad by remember { mutableStateOf(existing?.scratchpad.orEmpty()) }
     EditorDialog(
         onDismiss = onDismiss,
-        onSave = { onSave((existing ?: ActivityList(name = "")).copy(name = name.trim(), categoryId = categoryId, scratchpad = scratchpad)) },
+        onSave = { onSave((existing ?: ActivityList(name = "")).copy(name = name.trim(), categoryId = categoryId)) },
         saveEnabled = name.isNotBlank(),
         onDelete = onDelete,
     ) {
@@ -41,7 +42,6 @@ fun ListDialog(
             { categoryId = if (categoryId == it) null else it },
             { id -> categories.first { it.id == id }.name },
         )
-        OutlinedTextField(scratchpad, { scratchpad = it }, label = { Text(stringResource(R.string.scratchpad)) }, minLines = 3)
     }
 }
 
@@ -54,14 +54,14 @@ fun IdeaDialog(
     onDelete: (() -> Unit)? = null,
 ) {
     var title by remember { mutableStateOf(existing?.title.orEmpty()) }
-    var description by remember { mutableStateOf(existing?.description.orEmpty()) }
+    var ideas by remember { mutableStateOf(existing?.ideas.orEmpty()) }
     var motivation by remember { mutableFloatStateOf((existing?.motivation ?: ActivityIdea.DEFAULT_MOTIVATION).toFloat()) }
     var listId by remember { mutableStateOf(existing?.listId ?: lists.singleOrNull()?.id) }
     EditorDialog(
         onDismiss = onDismiss,
         onSave = {
             val base = existing ?: ActivityIdea(listId = listId.orEmpty(), title = "")
-            onSave(base.copy(listId = listId.orEmpty(), title = title.trim(), description = description, motivation = motivation.toInt()))
+            onSave(base.copy(listId = listId.orEmpty(), title = title.trim(), ideas = ideas, motivation = motivation.toInt()))
         },
         saveEnabled = title.isNotBlank() && listId != null,
         onDelete = onDelete,
@@ -70,8 +70,8 @@ fun IdeaDialog(
             ChoiceChips(lists.map { it.id }, listId, { listId = it }, { id -> lists.first { it.id == id }.name })
         }
         OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.note_title)) }, singleLine = true)
-        OutlinedTextField(description, { description = it }, label = { Text(stringResource(R.string.idea_description)) }, minLines = 2)
+        OutlinedTextField(ideas, { ideas = it }, label = { Text(stringResource(R.string.idea_ideas)) }, minLines = 2)
         Text(stringResource(R.string.idea_motivation, motivation.toInt()))
-        Slider(motivation, { motivation = it }, valueRange = 0f..100f)
+        Slider(motivation, { motivation = it }, valueRange = MIN_MOTIVATION.toFloat()..MAX_MOTIVATION.toFloat(), steps = MAX_MOTIVATION - MIN_MOTIVATION - 1)
     }
 }

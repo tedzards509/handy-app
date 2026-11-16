@@ -42,7 +42,7 @@ core/
 feature/
   notes/                 folders, notes, ordered widgets (type + JSON payload)
   diary/                 field definitions, entries per day, field values
-  activities/            activity lists (linked to calendar categories), ideas with motivation
+  activities/            activity lists (linked to calendar categories), ideas with motivation (1-10)
   calendar/              calendars, categories (visibility like calendars), events, schedule templates, week
                          assignments; a filled category slot is one event carrying its activity (activityTitle);
                          reminder UI (agenda rows, editor, created from the calendar FAB)

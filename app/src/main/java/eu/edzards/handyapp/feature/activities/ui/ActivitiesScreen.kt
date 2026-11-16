@@ -4,24 +4,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,16 +31,13 @@ fun ActivitiesScreen(onOpenDrawer: () -> Unit, onOpenList: (String) -> Unit) {
     val vm = appViewModel { ActivitiesViewModel(activityRepository, calendarRepository) }
     val lists by vm.lists.collectAsStateWithLifecycle()
     val categories by vm.categories.collectAsStateWithLifecycle()
-    var choosing by remember { mutableStateOf(false) }
     var newList by remember { mutableStateOf(false) }
-    var newIdea by remember { mutableStateOf(false) }
-    val haptic = LocalHapticFeedback.current
 
     ScreenScaffold(
         title = stringResource(R.string.nav_activities),
         onOpenDrawer = onOpenDrawer,
         floatingActionButton = {
-            AddFab(stringResource(R.string.add), { choosing = true })
+            AddFab(stringResource(R.string.add), { newList = true })
         },
     ) { padding ->
         LazyVerticalGrid(
@@ -70,29 +62,7 @@ fun ActivitiesScreen(onOpenDrawer: () -> Unit, onOpenList: (String) -> Unit) {
         }
     }
 
-    if (choosing) {
-        AlertDialog(
-            onDismissRequest = { choosing = false },
-            confirmButton = {},
-            dismissButton = { TextButton({ choosing = false }) { Text(stringResource(R.string.cancel)) } },
-            text = {
-                Column(Modifier.fillMaxWidth()) {
-                    TextButton({ choosing = false; newList = true }) { Text(stringResource(R.string.new_activity_list)) }
-                    if (lists.isNotEmpty()) {
-                        TextButton({ choosing = false; newIdea = true }) { Text(stringResource(R.string.new_activity_idea)) }
-                    }
-                }
-            },
-        )
-    }
     if (newList) {
         ListDialog(null, categories, onDismiss = { newList = false }) { vm.saveList(it); newList = false }
-    }
-    if (newIdea) {
-        IdeaDialog(null, lists.map { it.list }, onDismiss = { newIdea = false }, onSave = {
-            vm.saveIdea(it)
-            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-            newIdea = false
-        })
     }
 }
