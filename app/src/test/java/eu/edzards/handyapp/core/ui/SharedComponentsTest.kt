@@ -4,10 +4,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -79,6 +85,36 @@ class SharedComponentsTest {
         assertEquals(COLOR_PRESETS[2], color)
         rule.onNodeWithContentDescription("Custom color").performClick()
         rule.onNodeWithContentDescription("Hue").assertIsEnabled()
+    }
+
+    @Test
+    fun singleChoiceButtonGroupSelectsAndExposesRadioState() {
+        var picked by mutableStateOf<String?>("A")
+        rule.setContent { SingleChoiceButtonGroup(listOf("A", "B"), picked, { picked = it }, { it }) }
+        rule.onNodeWithText("A").assertIsSelected()
+        rule.onNodeWithText("B").assertIsNotSelected().performClick()
+        rule.onNodeWithText("B").assertIsSelected()
+        rule.runOnIdle { assertEquals("B", picked) }
+    }
+
+    @Test
+    fun multiChoiceButtonGroupTogglesOptions() {
+        var picked by mutableStateOf(setOf("A"))
+        rule.setContent {
+            MultiChoiceButtonGroup(listOf("A", "B"), picked, { picked = if (it in picked) picked - it else picked + it }, { it }, connected = false)
+        }
+        rule.onNodeWithText("B").performClick()
+        rule.onNodeWithText("A").performClick()
+        rule.onNodeWithText("B").assertIsOn()
+        rule.runOnIdle { assertEquals(setOf("B"), picked) }
+    }
+
+    @Test
+    fun buttonGroupCornersRoundOuterEndsAndMorphOnSelection() {
+        assertEquals(20.dp to 8.dp, groupCorners(selected = false, index = 0, count = 3, connected = true))
+        assertEquals(8.dp to 8.dp, groupCorners(selected = false, index = 1, count = 3, connected = true))
+        assertEquals(20.dp to 20.dp, groupCorners(selected = true, index = 1, count = 3, connected = true))
+        assertEquals(12.dp to 12.dp, groupCorners(selected = true, index = 0, count = 1, connected = false))
     }
 
     @Test

@@ -38,6 +38,9 @@ Read [concept.md](concept.md) (spec) and [README.md](README.md) (architecture, p
 - Subtle animations and haptics only where they aid the interaction.
 - Check `core/ui` before writing any UI and reuse it (README lists the components). UI needed by a second screen
   moves into `core/ui` with generic parameters (no feature types) and gets a Robolectric test.
+- Option groups (type pickers, toggles, choices) use `SingleChoiceButtonGroup`/`MultiChoiceButtonGroup`:
+  `connected = true` (default) for short fixed labels in one row, `connected = false` for user-defined labels that wrap.
+  They carry their own haptics; do not use chips or segmented buttons for this.
 - Haptics only through `rememberHaptics()`: `confirm` save/FAB, `reject` delete, `tick` discrete steps and drags,
   `toggle` checkboxes/switches, `longPress` long-press or drag start.
 - Navigation: drawer items go through `navigateToDrawerItem`; screens navigate with `navigateFrom(entry, route)` and

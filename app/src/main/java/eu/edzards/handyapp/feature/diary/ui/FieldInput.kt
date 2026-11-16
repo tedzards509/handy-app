@@ -1,38 +1,24 @@
 package eu.edzards.handyapp.feature.diary.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import eu.edzards.handyapp.R
-import eu.edzards.handyapp.core.ui.rememberHaptics
+import eu.edzards.handyapp.core.ui.MultiChoiceButtonGroup
+import eu.edzards.handyapp.core.ui.SingleChoiceButtonGroup
 import eu.edzards.handyapp.feature.diary.domain.DiaryFieldType
 import eu.edzards.handyapp.feature.diary.domain.toggleOption
 
@@ -40,7 +26,6 @@ import eu.edzards.handyapp.feature.diary.domain.toggleOption
 val moodEmojis = listOf("😞", "😕", "😐", "🙂", "😄")
 
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FieldInput(
     state: FieldState,
@@ -52,46 +37,45 @@ fun FieldInput(
 ) {
     val field = state.field
     val value = state.value
-    val haptics = rememberHaptics()
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             if (archived) "${field.label} (${stringResource(R.string.diary_archived_field)})" else field.label,
             style = MaterialTheme.typography.titleMedium,
         )
         when (field.type) {
-            DiaryFieldType.SCALE -> NumberRow((1..10).map { "$it" }, value?.number) {
-                haptics.tick()
-                onNumber(it)
+            DiaryFieldType.SCALE, DiaryFieldType.MOOD -> {
+                val labels = if (field.type == DiaryFieldType.MOOD) moodEmojis else (1..10).map { "$it" }
+                SingleChoiceButtonGroup(
+                    labels.indices.map { it + 1 },
+                    value?.number,
+                    { onNumber(if (value?.number == it) null else it) },
+                    { labels[it - 1] },
+                    Modifier.widthIn(max = (labels.size * 56).dp),
+                )
             }
-            DiaryFieldType.MOOD -> NumberRow(moodEmojis, value?.number) {
-                haptics.tick()
-                onNumber(it)
+            DiaryFieldType.YES_NO -> {
+                val labels = mapOf(1 to R.string.diary_yes, 0 to R.string.diary_no)
+                SingleChoiceButtonGroup(
+                    labels.keys.toList(),
+                    value?.number,
+                    { onNumber(if (value?.number == it) null else it) },
+                    { stringResource(labels.getValue(it)) },
+                )
             }
-            DiaryFieldType.YES_NO -> SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf(1 to R.string.diary_yes, 0 to R.string.diary_no).forEachIndexed { i, (n, label) ->
-                    SegmentedButton(
-                        selected = value?.number == n,
-                        onClick = {
-                            haptics.tick()
-                            onNumber(if (value?.number == n) null else n)
-                        },
-                        shape = SegmentedButtonDefaults.itemShape(i, 2),
-                    ) { Text(stringResource(label)) }
-                }
-            }
-            DiaryFieldType.CHOICE, DiaryFieldType.SINGLE_CHOICE -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val selected = value?.optionIds.orEmpty()
-                field.options.forEach { option ->
-                    FilterChip(
-                        selected = option.id in selected,
-                        onClick = {
-                            haptics.tick()
-                            onOptions(toggleOption(field.type, selected, option.id))
-                        },
-                        label = { Text(option.label) },
-                    )
-                }
-            }
+            DiaryFieldType.CHOICE -> MultiChoiceButtonGroup(
+                field.options,
+                field.options.filter { it.id in value?.optionIds.orEmpty() },
+                { onOptions(toggleOption(field.type, value?.optionIds.orEmpty(), it.id)) },
+                { it.label },
+                connected = false,
+            )
+            DiaryFieldType.SINGLE_CHOICE -> SingleChoiceButtonGroup(
+                field.options,
+                field.options.firstOrNull { it.id in value?.optionIds.orEmpty() },
+                { onOptions(toggleOption(field.type, value?.optionIds.orEmpty(), it.id)) },
+                { it.label },
+                connected = false,
+            )
             DiaryFieldType.TEXT -> {
                 var text by remember(field.id, entryKey) { mutableStateOf(value?.text.orEmpty()) }
                 OutlinedTextField(
@@ -103,34 +87,6 @@ fun FieldInput(
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 3,
                 )
-            }
-        }
-    }
-}
-
-/** Selectable 1-based labels; tapping the selected one clears it. */
-@Composable
-private fun NumberRow(labels: List<String>, selected: Int?, onSelect: (Int?) -> Unit) {
-    Row(Modifier.widthIn(max = (labels.size * 56).dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        labels.forEachIndexed { i, label ->
-            val n = i + 1
-            val isSelected = selected == n
-            val color by animateColorAsState(
-                if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                label = "numberBg",
-            )
-            Surface(
-                color = color,
-                contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                shape = CircleShape,
-                modifier = Modifier
-                    .weight(1f)
-                    .aspectRatio(1f)
-                    .selectable(isSelected, role = Role.RadioButton) { onSelect(if (isSelected) null else n) },
-            ) {
-                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(label, style = MaterialTheme.typography.labelLarge)
-                }
             }
         }
     }

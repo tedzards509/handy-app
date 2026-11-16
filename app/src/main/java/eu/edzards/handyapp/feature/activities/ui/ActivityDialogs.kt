@@ -11,7 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import eu.edzards.handyapp.R
-import eu.edzards.handyapp.core.ui.ChoiceChips
+import eu.edzards.handyapp.core.ui.SingleChoiceButtonGroup
 import eu.edzards.handyapp.core.ui.EditorDialog
 import eu.edzards.handyapp.feature.activities.domain.ActivityIdea
 import eu.edzards.handyapp.feature.activities.domain.ActivityList
@@ -36,11 +36,12 @@ fun ListDialog(
         onDelete = onDelete,
     ) {
         OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true)
-        ChoiceChips(
+        SingleChoiceButtonGroup(
             categories.map { it.id },
             categoryId,
             { categoryId = if (categoryId == it) null else it },
             { id -> categories.first { it.id == id }.name },
+            connected = false,
         )
     }
 }
@@ -67,7 +68,7 @@ fun IdeaDialog(
         onDelete = onDelete,
     ) {
         if (existing == null && lists.size > 1) {
-            ChoiceChips(lists.map { it.id }, listId, { listId = it }, { id -> lists.first { it.id == id }.name })
+            SingleChoiceButtonGroup(lists.map { it.id }, listId, { listId = it }, { id -> lists.first { it.id == id }.name }, connected = false)
         }
         OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.note_title)) }, singleLine = true)
         OutlinedTextField(ideas, { ideas = it }, label = { Text(stringResource(R.string.idea_ideas)) }, minLines = 2)

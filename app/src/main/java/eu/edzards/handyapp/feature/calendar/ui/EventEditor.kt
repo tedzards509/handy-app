@@ -24,10 +24,8 @@ import androidx.compose.material.icons.outlined.EmojiObjects
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import eu.edzards.handyapp.core.di.appViewModel
+import eu.edzards.handyapp.core.ui.SingleChoiceButtonGroup
 import eu.edzards.handyapp.core.ui.COLOR_PRESETS
 import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.activities.domain.ActivityIdea
@@ -318,16 +316,8 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
 
 @Composable
 private fun KindToggle(kind: EventKind, modifier: Modifier, onPick: (EventKind) -> Unit) {
-    val options = listOf(EventKind.EVENT to R.string.kind_event, EventKind.SLOT to R.string.kind_slot)
-    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
-        options.forEachIndexed { i, (value, label) ->
-            SegmentedButton(
-                selected = kind == value,
-                onClick = { if (kind != value) onPick(value) },
-                shape = SegmentedButtonDefaults.itemShape(i, options.size),
-            ) { Text(stringResource(label)) }
-        }
-    }
+    val labels = mapOf(EventKind.EVENT to R.string.kind_event, EventKind.SLOT to R.string.kind_slot)
+    SingleChoiceButtonGroup(labels.keys.toList(), kind, { if (kind != it) onPick(it) }, { stringResource(labels.getValue(it)) }, modifier)
 }
 
 /** Accept/reject one activity suggestion for a slot; [suggestion] null means none are left. */
