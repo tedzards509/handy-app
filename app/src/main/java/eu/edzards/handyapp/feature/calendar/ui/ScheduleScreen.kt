@@ -165,6 +165,7 @@ private fun AgendaDay(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
                         .background(color)
+                        .slotRibbon(event, content, 14.dp)
                         .clickable { onClick(event) }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
@@ -177,6 +178,9 @@ private fun AgendaDay(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(eventTimeText(event, zone), style = MaterialTheme.typography.bodySmall, color = content)
+                    if (event.location.isNotBlank()) {
+                        Text(event.location, style = MaterialTheme.typography.bodySmall, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }

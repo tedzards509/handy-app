@@ -40,7 +40,6 @@ class NavigationTest {
                     composable<DiaryRoute> { Screen("Diary") }
                     composable<ActivitiesRoute> { Screen("Activities") }
                     composable<ActivityListRoute> { Screen("ActivityList") }
-                    composable<FillSlotRoute> { Screen("FillSlot") }
                 }
             }
         }

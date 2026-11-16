@@ -113,10 +113,11 @@
     <string name="idea_motivation">Motivation %1$d</string>
     <string name="scratchpad">Spontaneous ideas</string>
     <string name="quick_add_idea">Quick add</string>
-    <string name="fill_slot">Fill a slot</string>
+    <string name="fill_slot">Fill with an idea</string>
+    <string name="clear_activity">Clear activity</string>
+    <string name="location">Location</string>
     <string name="accept">Accept</string>
     <string name="reject">Reject</string>
-    <string name="slot_filled">Slot filled</string>
     <string name="no_more_suggestions">No more suggestions</string>
     <string name="kind_event">Event</string>
     <string name="kind_slot">Category slot</string>

@@ -35,7 +35,6 @@ import androidx.navigation.toRoute
 import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.activities.ui.ActivitiesScreen
 import eu.edzards.handyapp.feature.activities.ui.ActivityListScreen
-import eu.edzards.handyapp.feature.activities.ui.FillSlotScreen
 import eu.edzards.handyapp.feature.calendar.ui.DailyScreen
 import eu.edzards.handyapp.feature.calendar.ui.MonthlyScreen
 import eu.edzards.handyapp.feature.calendar.ui.MultiDayScreen
@@ -113,11 +112,7 @@ fun AppShell() {
                     ActivitiesScreen(openDrawer) { navController.navigateFrom(entry, ActivityListRoute(it)) }
                 }
                 composable<ActivityListRoute> { entry ->
-                    val listId = entry.toRoute<ActivityListRoute>().listId
-                    ActivityListScreen(listId, { navController.popFrom(entry) }) { navController.navigateFrom(entry, FillSlotRoute(listId)) }
-                }
-                composable<FillSlotRoute> { entry ->
-                    FillSlotScreen(entry.toRoute<FillSlotRoute>().listId) { navController.popFrom(entry) }
+                    ActivityListScreen(entry.toRoute<ActivityListRoute>().listId) { navController.popFrom(entry) }
                 }
             }
         }

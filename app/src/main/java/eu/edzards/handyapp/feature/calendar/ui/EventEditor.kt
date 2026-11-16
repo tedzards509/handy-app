@@ -19,6 +19,18 @@ import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.EmojiObjects
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import eu.edzards.handyapp.core.di.appViewModel
+import eu.edzards.handyapp.core.ui.COLOR_PRESETS
+import eu.edzards.handyapp.core.ui.rememberHaptics
+import eu.edzards.handyapp.feature.activities.domain.ActivityIdea
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Schedule
@@ -71,11 +83,14 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
     val calendars by vm.calendars.collectAsStateWithLifecycle()
     val categories by vm.categories.collectAsStateWithLifecycle()
     val defaultCalendarName = stringResource(R.string.calendar_default_name)
+    val filler = appViewModel(key = "slotFill") { SlotFillViewModel(activityRepository) }
+    val haptics = rememberHaptics()
 
     val initialStart = event.start.atZone(zone).toLocalDateTime()
     val initialEnd = event.end.atZone(zone).toLocalDateTime()
     var title by remember(draft) { mutableStateOf(event.title) }
     var description by remember(draft) { mutableStateOf(event.description) }
+    var location by remember(draft) { mutableStateOf(event.location) }
     var allDay by remember(draft) { mutableStateOf(event.allDay) }
     var start by remember(draft) { mutableStateOf(initialStart) }
     var end by remember(draft) {
@@ -84,26 +99,34 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
     var calendarId by remember(draft) { mutableStateOf(event.calendarId) }
     var categoryId by remember(draft) { mutableStateOf(event.categoryId) }
     var kind by remember(draft) { mutableStateOf(event.kind) }
+    var activityIdeaId by remember(draft) { mutableStateOf(event.activityIdeaId) }
+    var activityTitle by remember(draft) { mutableStateOf(event.activityTitle) }
     var reminders by remember(draft) { mutableStateOf(draft.reminders) }
+    var addingCategory by remember { mutableStateOf(false) }
+    val isSlot = kind == EventKind.SLOT
+    val timed = isSlot || !allDay
 
-    val valid = if (allDay) !end.toLocalDate().isBefore(start.toLocalDate()) else end.isAfter(start)
+    val valid = if (timed) end.isAfter(start) && (!isSlot || categoryId != null) else !end.toLocalDate().isBefore(start.toLocalDate())
     fun save() {
-        val (s, e) = if (allDay) {
-            start.toLocalDate().atStartOfDay(zone) to end.toLocalDate().plusDays(1).atStartOfDay(zone)
-        } else {
+        val (s, e) = if (timed) {
             start.atZone(zone) to end.atZone(zone)
+        } else {
+            start.toLocalDate().atStartOfDay(zone) to end.toLocalDate().plusDays(1).atStartOfDay(zone)
         }
         vm.save(
             draft.copy(
                 event = event.copy(
-                    title = slotTitle(title, kind, categories.firstOrNull { it.id == categoryId }),
+                    title = if (isSlot) categories.firstOrNull { it.id == categoryId }?.name.orEmpty() else title.trim(),
                     kind = kind,
-                    description = description.trim(),
-                    allDay = allDay,
+                    description = if (isSlot) "" else description.trim(),
+                    location = if (isSlot) "" else location.trim(),
+                    allDay = !timed,
                     start = s.toInstant(),
                     end = e.toInstant(),
                     calendarId = calendarId,
                     categoryId = categoryId,
+                    activityIdeaId = activityIdeaId.takeIf { isSlot },
+                    activityTitle = activityTitle.takeIf { isSlot },
                 ),
                 reminders = reminders,
             ),
@@ -143,52 +166,92 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
                     .imePadding()
                     .verticalScroll(rememberScrollState()),
             ) {
-                PlainTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    placeholder = stringResource(R.string.event_title),
-                    readOnly = readOnly,
-                    textStyle = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(start = 40.dp),
-                )
+                if (!readOnly) {
+                    KindToggle(kind, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        haptics.tick()
+                        kind = it
+                    }
+                }
+                if (!isSlot) {
+                    PlainTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        placeholder = stringResource(R.string.event_title),
+                        readOnly = readOnly,
+                        textStyle = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.padding(start = 40.dp),
+                    )
+                    HorizontalDivider()
+                }
+
+                if (isSlot || !readOnly || categoryId != null) {
+                    val category = categories.firstOrNull { it.id == categoryId }
+                    val noCategory = stringResource(R.string.no_category)
+                    MenuRow(
+                        icon = Icons.AutoMirrored.Outlined.Label,
+                        text = category?.name ?: noCategory,
+                        color = category?.let { Color(it.color) },
+                        enabled = !readOnly,
+                        options = (if (isSlot) emptyList() else listOf(Triple(null, noCategory, null))) +
+                            categories.map { Triple(it.id, it.name, Color(it.color)) },
+                        onPick = { categoryId = it },
+                        addLabel = stringResource(R.string.add_category),
+                        onAdd = { addingCategory = true },
+                    )
+                }
+                if (isSlot) {
+                    FormRow(Icons.Outlined.EmojiObjects) {
+                        Text(activityTitle ?: "", Modifier.weight(1f))
+                        if (activityTitle != null) {
+                            IconButton(onClick = { activityIdeaId = null; activityTitle = null }) {
+                                Icon(Icons.Outlined.Close, stringResource(R.string.clear_activity))
+                            }
+                        }
+                        TextButton(onClick = { categoryId?.let(filler::start) }, enabled = categoryId != null) {
+                            Text(stringResource(R.string.fill_slot))
+                        }
+                    }
+                }
                 HorizontalDivider()
 
-                FormRow(Icons.Outlined.Schedule) {
-                    Text(stringResource(R.string.all_day), Modifier.weight(1f))
-                    Switch(checked = allDay, onCheckedChange = { allDay = it }, enabled = !readOnly)
+                if (!isSlot) {
+                    FormRow(Icons.Outlined.Schedule) {
+                        Text(stringResource(R.string.all_day), Modifier.weight(1f))
+                        Switch(checked = allDay, onCheckedChange = { allDay = it }, enabled = !readOnly)
+                    }
                 }
-                DateTimeRow(start, allDay, readOnly, onDate = { moveStart(it.atTime(start.toLocalTime())) }, onTime = {
+                DateTimeRow(start, !timed, readOnly, onDate = { moveStart(it.atTime(start.toLocalTime())) }, onTime = {
                     moveStart(start.toLocalDate().atTime(it))
                 })
-                DateTimeRow(end, allDay, readOnly, isError = !valid, onDate = { end = it.atTime(end.toLocalTime()) }, onTime = {
+                DateTimeRow(end, !timed, readOnly, isError = !valid, onDate = { end = it.atTime(end.toLocalTime()) }, onTime = {
                     end = end.toLocalDate().atTime(it)
                 })
                 HorizontalDivider()
 
-                val local = calendars.filter { it.source == CalendarSource.LOCAL }
-                val calendar = calendars.firstOrNull { it.id == calendarId }
-                MenuRow(
-                    icon = Icons.Outlined.Event,
-                    text = calendar?.name ?: defaultCalendarName,
-                    color = calendar?.let { Color(it.color) },
-                    enabled = !readOnly && local.size > 1,
-                    options = local.map { Triple(it.id, it.name, Color(it.color)) },
-                    onPick = { calendarId = it },
-                )
-                KindRow(kind, enabled = !readOnly) { kind = it }
-                if (!readOnly || categoryId != null) {
-                    val category = categories.firstOrNull { it.id == categoryId }
+                if (!isSlot) {
+                    val local = calendars.filter { it.source == CalendarSource.LOCAL }
+                    val calendar = calendars.firstOrNull { it.id == calendarId }
                     MenuRow(
-                        icon = Icons.AutoMirrored.Outlined.Label,
-                        text = category?.name ?: stringResource(R.string.no_category),
-                        color = category?.let { Color(it.color) },
-                        enabled = !readOnly,
-                        options = listOf(Triple(null, stringResource(R.string.no_category), null)) +
-                            categories.map { Triple(it.id, it.name, Color(it.color)) },
-                        onPick = { categoryId = it },
+                        icon = Icons.Outlined.Event,
+                        text = calendar?.name ?: defaultCalendarName,
+                        color = calendar?.let { Color(it.color) },
+                        enabled = !readOnly && local.size > 1,
+                        options = local.map { Triple(it.id, it.name, Color(it.color)) },
+                        onPick = { calendarId = it },
                     )
+                    if (!readOnly || location.isNotBlank()) {
+                        FormRow(Icons.Outlined.LocationOn) {
+                            PlainTextField(
+                                value = location,
+                                onValueChange = { location = it },
+                                placeholder = stringResource(R.string.location),
+                                readOnly = readOnly,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    HorizontalDivider()
                 }
-                HorizontalDivider()
 
                 if (!readOnly) {
                     FormRow(Icons.Outlined.Notifications) {
@@ -197,24 +260,95 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
                     HorizontalDivider()
                 }
 
-                Row(Modifier.padding(start = 16.dp, top = 8.dp), verticalAlignment = Alignment.Top) {
-                    Icon(
-                        Icons.AutoMirrored.Outlined.Notes,
-                        contentDescription = null,
-                        modifier = Modifier.padding(top = 16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    PlainTextField(
-                        value = description,
-                        onValueChange = { description = it },
-                        placeholder = stringResource(R.string.description),
-                        readOnly = readOnly,
-                        singleLine = false,
-                    )
+                if (!isSlot) {
+                    Row(Modifier.padding(start = 16.dp, top = 8.dp), verticalAlignment = Alignment.Top) {
+                        Icon(
+                            Icons.AutoMirrored.Outlined.Notes,
+                            contentDescription = null,
+                            modifier = Modifier.padding(top = 16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        PlainTextField(
+                            value = description,
+                            onValueChange = { description = it },
+                            placeholder = stringResource(R.string.description),
+                            readOnly = readOnly,
+                            singleLine = false,
+                        )
+                    }
                 }
             }
         }
     }
+
+    filler.round?.let { round ->
+        FillSlotDialog(
+            suggestion = round.suggestion,
+            onAccept = { idea ->
+                haptics.confirm()
+                filler.accept(idea)
+                activityIdeaId = idea.id
+                activityTitle = idea.title
+            },
+            onReject = { idea ->
+                haptics.reject()
+                filler.reject(idea)
+            },
+            onDismiss = filler::cancel,
+        )
+    }
+    if (addingCategory) {
+        NameColorDialog(
+            title = stringResource(R.string.add_category),
+            initialName = "",
+            initialColor = COLOR_PRESETS.first(),
+            showName = true,
+            onDismiss = { addingCategory = false },
+            onConfirm = { name, color ->
+                val category = Category(name = name, color = color)
+                vm.saveCategory(category)
+                categoryId = category.id
+                addingCategory = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun KindToggle(kind: EventKind, modifier: Modifier, onPick: (EventKind) -> Unit) {
+    val options = listOf(EventKind.EVENT to R.string.kind_event, EventKind.SLOT to R.string.kind_slot)
+    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+        options.forEachIndexed { i, (value, label) ->
+            SegmentedButton(
+                selected = kind == value,
+                onClick = { if (kind != value) onPick(value) },
+                shape = SegmentedButtonDefaults.itemShape(i, options.size),
+            ) { Text(stringResource(label)) }
+        }
+    }
+}
+
+/** Accept/reject one activity suggestion for a slot; [suggestion] null means none are left. */
+@Composable
+fun FillSlotDialog(
+    suggestion: ActivityIdea?,
+    onAccept: (ActivityIdea) -> Unit,
+    onReject: (ActivityIdea) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(suggestion?.title ?: stringResource(R.string.no_more_suggestions)) },
+        text = suggestion?.description?.takeIf { it.isNotBlank() }?.let { { Text(it) } },
+        confirmButton = {
+            if (suggestion != null) {
+                Button(onClick = { onAccept(suggestion) }) { Text(stringResource(R.string.accept)) }
+            } else {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+            }
+        },
+        dismissButton = suggestion?.let { { TextButton(onClick = { onReject(it) }) { Text(stringResource(R.string.reject)) } } },
+    )
 }
 
 @Composable
@@ -268,6 +402,8 @@ fun <T> MenuRow(
     options: List<Triple<T, String, Color?>>,
     onPick: (T) -> Unit,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
+    addLabel: String? = null,
+    onAdd: (() -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -295,6 +431,17 @@ fun <T> MenuRow(
                     onClick = {
                         open = false
                         onPick(value)
+                    },
+                )
+            }
+            if (onAdd != null && addLabel != null) {
+                if (options.isNotEmpty()) HorizontalDivider()
+                DropdownMenuItem(
+                    text = { Text(addLabel) },
+                    leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        onAdd()
                     },
                 )
             }

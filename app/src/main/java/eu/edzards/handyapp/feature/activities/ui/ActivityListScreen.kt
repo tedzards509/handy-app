@@ -11,7 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,7 +35,7 @@ import eu.edzards.handyapp.feature.activities.domain.ActivityIdea
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ActivityListScreen(listId: String, onBack: () -> Unit, onFillSlot: () -> Unit) {
+fun ActivityListScreen(listId: String, onBack: () -> Unit) {
     val vm = appViewModel(key = listId) { ActivityListViewModel(listId, activityRepository, calendarRepository) }
     val categories by vm.categories.collectAsStateWithLifecycle()
     val list by vm.list.collectAsStateWithLifecycle()
@@ -54,9 +53,6 @@ fun ActivityListScreen(listId: String, onBack: () -> Unit, onFillSlot: () -> Uni
                     IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) }
                 },
                 actions = {
-                    if (current?.categoryId != null) {
-                        IconButton(onFillSlot) { Icon(Icons.Outlined.EventAvailable, stringResource(R.string.fill_slot)) }
-                    }
                     IconButton({ editingList = true }) { Icon(Icons.Outlined.Edit, stringResource(R.string.edit)) }
                 },
             )

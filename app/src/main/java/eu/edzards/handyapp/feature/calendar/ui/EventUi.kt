@@ -5,7 +5,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -15,6 +20,7 @@ import eu.edzards.handyapp.feature.calendar.domain.Category
 import eu.edzards.handyapp.feature.calendar.domain.Event
 import eu.edzards.handyapp.feature.calendar.domain.EventKind
 import eu.edzards.handyapp.feature.calendar.domain.GridSpan
+import eu.edzards.handyapp.feature.calendar.domain.isFilledSlot
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -65,10 +71,32 @@ fun rememberEventColors(calendars: List<Calendar>, categories: List<Category>): 
     }
 }
 
-/** Background and content color of an event block; category slots are translucent. */
+/** Background and content color of an event block; open category slots are translucent. */
 @Composable
 fun eventFill(event: Event, color: Color): Pair<Color, Color> =
-    if (event.kind == EventKind.SLOT) color.copy(alpha = 0.3f) to MaterialTheme.colorScheme.onSurface else color to contentColorFor(color)
+    if (event.kind == EventKind.SLOT && !event.isFilledSlot) {
+        color.copy(alpha = 0.3f) to MaterialTheme.colorScheme.onSurface
+    } else {
+        color to contentColorFor(color)
+    }
+
+/** Marks a filled category slot with a corner ribbon in [content] color; other events are unchanged. */
+fun Modifier.slotRibbon(event: Event, content: Color, size: Dp = 10.dp): Modifier =
+    if (!event.isFilledSlot) {
+        this
+    } else {
+        drawWithContent {
+            drawContent()
+            val s = size.toPx()
+            val path = Path().apply {
+                moveTo(this@drawWithContent.size.width - s, 0f)
+                lineTo(this@drawWithContent.size.width, 0f)
+                lineTo(this@drawWithContent.size.width, s)
+                close()
+            }
+            drawPath(path, content.copy(alpha = 0.7f))
+        }
+    }
 
 @Composable
 fun eventTimeText(event: Event, zone: ZoneId): String =

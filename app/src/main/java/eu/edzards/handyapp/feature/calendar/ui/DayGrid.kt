@@ -452,6 +452,7 @@ private fun AllDayCell(events: List<Event>, colorOf: (Event) -> Color, onClick: 
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(4.dp))
                     .background(color)
+                    .slotRibbon(event, contentColorFor(color), 6.dp)
                     .clickable { onClick(event) }
                     .padding(horizontal = 4.dp, vertical = 2.dp),
             )
@@ -520,6 +521,7 @@ private fun EventBlock(
             .graphicsLayer { alpha = if (dimmed) 0.35f else 1f }
             .clip(RoundedCornerShape(4.dp))
             .background(background)
+            .slotRibbon(event, content)
             .then(if (placement.depth > 0) Modifier.border(1.dp, MaterialTheme.colorScheme.surface, RoundedCornerShape(4.dp)) else Modifier)
             .pointerInput(event.id) {
                 awaitEachGesture {

@@ -196,6 +196,7 @@ private fun DayCell(
                     .padding(top = 1.dp)
                     .fillMaxWidth()
                     .background(color, RoundedCornerShape(3.dp))
+                    .slotRibbon(event, content, 6.dp)
                     .padding(horizontal = 2.dp),
             )
         }
