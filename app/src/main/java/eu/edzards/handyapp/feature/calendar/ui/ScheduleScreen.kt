@@ -65,7 +65,7 @@ fun ScheduleScreen(onOpenDrawer: () -> Unit) {
     val today = LocalDate.now(vm.zone)
     val byDay = remember(events, reminders, vm.date, days, today) { agendaDays(events, reminders, vm.date, days, today, vm.zone) }
     val listState = rememberLazyListState()
-    LaunchedEffect(vm.date) { listState.scrollToItem(0) }
+    LaunchedEffect(vm.date, vm.jumps) { listState.scrollToItem(0) }
     val nearEnd by remember {
         derivedStateOf { (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= listState.layoutInfo.totalItemsCount - 3 }
     }
@@ -164,9 +164,8 @@ private fun AgendaDay(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(color)
-                        .slotRibbon(event, content, 14.dp)
                         .clickable { onClick(event) }
+                        .eventBackground(event, color, RoundedCornerShape(8.dp), 8.dp)
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     Text(

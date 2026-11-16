@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
-import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.Delete
@@ -68,22 +67,58 @@ import eu.edzards.handyapp.core.ui.TimePickerFor
 import eu.edzards.handyapp.feature.calendar.domain.CalendarSource
 import eu.edzards.handyapp.feature.calendar.domain.Category
 import eu.edzards.handyapp.feature.calendar.domain.EventKind
+import eu.edzards.handyapp.feature.calendar.domain.Calendar
+import java.time.DayOfWeek
 import java.time.Duration
+import java.time.ZoneId
+import java.time.format.TextStyle
+import java.util.Locale
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
-    val zone = vm.zone
-    val event = draft.event
-    val readOnly = draft.readOnly
     val calendars by vm.calendars.collectAsStateWithLifecycle()
     val categories by vm.categories.collectAsStateWithLifecycle()
     val defaultCalendarName = stringResource(R.string.calendar_default_name)
     val filler = appViewModel(key = "slotFill") { SlotFillViewModel(activityRepository) }
     DisposableEffect(filler) { onDispose(filler::cancel) }
+    EventEditor(
+        draft = draft,
+        calendars = calendars,
+        categories = categories,
+        zone = vm.zone,
+        onSave = { vm.save(it, defaultCalendarName) },
+        onDelete = vm::delete,
+        onDismiss = vm::closeEditor,
+        onAddCategory = vm::saveCategory,
+        filler = filler,
+    )
+}
+
+/**
+ * Event and slot editor. [template] edits a week template item drawn on the template week: a weekday instead of
+ * dates, at most a day long, never all-day, and the calendar may stay empty for the default one. Slots offer
+ * activity suggestions only with a [filler].
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EventEditor(
+    draft: EventDraft,
+    calendars: List<Calendar>,
+    categories: List<Category>,
+    zone: ZoneId,
+    onSave: (EventDraft) -> Unit,
+    onDelete: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onAddCategory: (Category) -> Unit,
+    template: Boolean = false,
+    filler: SlotFillViewModel? = null,
+) {
+    val event = draft.event
+    val readOnly = draft.readOnly
+    val defaultCalendarName = stringResource(if (template) R.string.default_calendar else R.string.calendar_default_name)
     val haptics = rememberHaptics()
 
     val initialStart = event.start.atZone(zone).toLocalDateTime()
@@ -113,7 +148,7 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
         } else {
             start.toLocalDate().atStartOfDay(zone) to end.toLocalDate().plusDays(1).atStartOfDay(zone)
         }
-        vm.save(
+        onSave(
             draft.copy(
                 event = event.copy(
                     title = if (isSlot) categories.firstOrNull { it.id == categoryId }?.name.orEmpty() else title.trim(),
@@ -130,7 +165,6 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
                 ),
                 reminders = reminders,
             ),
-            defaultCalendarName,
         )
     }
     fun moveStart(newStart: LocalDateTime) {
@@ -138,17 +172,17 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
         start = newStart
     }
 
-    Dialog(onDismissRequest = vm::closeEditor, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Scaffold(
             topBar = {
                 TopAppBar(
                     title = {},
                     navigationIcon = {
-                        IconButton(onClick = vm::closeEditor) { Icon(Icons.Outlined.Close, stringResource(R.string.close)) }
+                        IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, stringResource(R.string.close)) }
                     },
                     actions = {
                         if (!draft.isNew && !readOnly) {
-                            IconButton(onClick = { vm.delete(event.id) }) {
+                            IconButton(onClick = { onDelete(event.id) }) {
                                 Icon(Icons.Outlined.Delete, stringResource(R.string.delete))
                             }
                         }
@@ -199,7 +233,7 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
                         onAdd = { addingCategory = true },
                     )
                 }
-                if (isSlot) {
+                if (isSlot && filler != null) {
                     FormRow(Icons.Outlined.EmojiObjects) {
                         Text(activityTitle ?: "", Modifier.weight(1f))
                         if (activityTitle != null) {
@@ -214,18 +248,22 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
                 }
                 HorizontalDivider()
 
-                if (!isSlot) {
-                    FormRow(Icons.Outlined.Schedule) {
-                        Text(stringResource(R.string.all_day), Modifier.weight(1f))
-                        Switch(checked = allDay, onCheckedChange = { allDay = it }, enabled = !readOnly)
+                if (template) {
+                    TemplateTimeRows(start, end, onStart = ::moveStart, onEnd = { end = it })
+                } else {
+                    if (!isSlot) {
+                        FormRow(Icons.Outlined.Schedule) {
+                            Text(stringResource(R.string.all_day), Modifier.weight(1f))
+                            Switch(checked = allDay, onCheckedChange = { allDay = it }, enabled = !readOnly)
+                        }
                     }
+                    DateTimeRow(start, !timed, readOnly, onDate = { moveStart(it.atTime(start.toLocalTime())) }, onTime = {
+                        moveStart(start.toLocalDate().atTime(it))
+                    })
+                    DateTimeRow(end, !timed, readOnly, isError = !valid, onDate = { end = it.atTime(end.toLocalTime()) }, onTime = {
+                        end = end.toLocalDate().atTime(it)
+                    })
                 }
-                DateTimeRow(start, !timed, readOnly, onDate = { moveStart(it.atTime(start.toLocalTime())) }, onTime = {
-                    moveStart(start.toLocalDate().atTime(it))
-                })
-                DateTimeRow(end, !timed, readOnly, isError = !valid, onDate = { end = it.atTime(end.toLocalTime()) }, onTime = {
-                    end = end.toLocalDate().atTime(it)
-                })
                 HorizontalDivider()
 
                 if (!isSlot) {
@@ -235,8 +273,9 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
                         icon = Icons.Outlined.Event,
                         text = calendar?.name ?: defaultCalendarName,
                         color = calendar?.let { Color(it.color) },
-                        enabled = !readOnly && local.size > 1,
-                        options = local.map { Triple(it.id, it.name, Color(it.color)) },
+                        enabled = !readOnly && local.size > if (template) 0 else 1,
+                        options = (if (template) listOf(Triple("", defaultCalendarName, null)) else emptyList()) +
+                            local.map { Triple(it.id, it.name, Color(it.color)) },
                         onPick = { calendarId = it },
                     )
                     if (!readOnly || location.isNotBlank()) {
@@ -281,7 +320,7 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
         }
     }
 
-    filler.round?.let { round ->
+    filler?.round?.let { round ->
         FillSlotDialog(
             suggestion = round.suggestion,
             onAccept = { idea ->
@@ -306,7 +345,7 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
             onDismiss = { addingCategory = false },
             onConfirm = { name, color ->
                 val category = Category(name = name, color = color)
-                vm.saveCategory(category)
+                onAddCategory(category)
                 categoryId = category.id
                 addingCategory = false
             },
@@ -358,6 +397,36 @@ fun FormRow(icon: ImageVector?, content: @Composable RowScope.() -> Unit) {
         content()
     }
 }
+
+/** Weekday, start and end time of a template item; an end not after the start lies on the next day. */
+@Composable
+private fun TemplateTimeRows(start: LocalDateTime, end: LocalDateTime, onStart: (LocalDateTime) -> Unit, onEnd: (LocalDateTime) -> Unit) {
+    var picking by remember { mutableStateOf<Boolean?>(null) }
+    MenuRow(
+        icon = Icons.Outlined.Schedule,
+        text = start.dayOfWeek.displayName(),
+        color = null,
+        enabled = true,
+        options = DayOfWeek.entries.map { Triple(it, it.displayName(), null) },
+        onPick = { onStart(start.with(it)) },
+    )
+    FormRow(null) {
+        TextButton(onClick = { picking = true }) { Text(start.toLocalTime().format(timeFormatter)) }
+        Text("–")
+        TextButton(onClick = { picking = false }) { Text(end.toLocalTime().format(timeFormatter)) }
+    }
+    picking?.let { isStart ->
+        TimePickerFor(if (isStart) start.toLocalTime() else end.toLocalTime(), { time ->
+            if (isStart) {
+                onStart(start.toLocalDate().atTime(time))
+            } else {
+                onEnd(start.toLocalDate().atTime(time).let { if (it.isAfter(start)) it else it.plusDays(1) })
+            }
+        }) { picking = null }
+    }
+}
+
+private fun DayOfWeek.displayName() = getDisplayName(TextStyle.FULL, Locale.getDefault())
 
 @Composable
 private fun DateTimeRow(
@@ -440,20 +509,3 @@ fun <T> MenuRow(
         }
     }
 }
-
-@Composable
-fun KindRow(kind: EventKind, enabled: Boolean, onPick: (EventKind) -> Unit) {
-    val labels = mapOf(EventKind.EVENT to stringResource(R.string.kind_event), EventKind.SLOT to stringResource(R.string.kind_slot))
-    MenuRow(
-        icon = Icons.Outlined.Category,
-        text = labels.getValue(kind),
-        color = null,
-        enabled = enabled,
-        options = labels.map { (value, label) -> Triple(value, label, null) },
-        onPick = onPick,
-    )
-}
-
-/** A slot without its own title is named after its category. */
-fun slotTitle(title: String, kind: EventKind, category: Category?) =
-    title.trim().ifEmpty { if (kind == EventKind.SLOT) category?.name.orEmpty() else "" }

@@ -1,5 +1,8 @@
 package eu.edzards.handyapp.feature.calendar.domain
 
+import eu.edzards.handyapp.core.notification.domain.NotificationTarget
+import eu.edzards.handyapp.feature.calendar.ui.FakeNotifier
+import eu.edzards.handyapp.feature.calendar.ui.FakeRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -60,7 +63,7 @@ class ApplyScheduleTemplateTest {
         val calendar = FakeCalendar()
         val manual = Event(calendarId = "c", title = "Dentist", start = at(monday, 9), end = at(monday, 10))
         calendar.saveEvent(manual)
-        val apply = ApplyScheduleTemplate(schedules, calendar)
+        val apply = ApplyScheduleTemplate(schedules, calendar, FakeRules(), FakeNotifier())
         val weeks = listOf(monday, monday.plusWeeks(2))
 
         apply.assign("t", weeks, "c", zone)
@@ -76,7 +79,7 @@ class ApplyScheduleTemplateTest {
     fun `copies are independent of the template and cleared with the week`() = runTest {
         val schedules = FakeSchedules(listOf(lecture))
         val calendar = FakeCalendar()
-        val apply = ApplyScheduleTemplate(schedules, calendar)
+        val apply = ApplyScheduleTemplate(schedules, calendar, FakeRules(), FakeNotifier())
         apply.assign("t", listOf(monday, monday.plusWeeks(1)), "c", zone)
 
         val copy = calendar.copies().first()
@@ -87,6 +90,36 @@ class ApplyScheduleTemplateTest {
         apply.clear(listOf(monday), zone)
         assertEquals(listOf("Lecture"), calendar.copies().map { it.title })
         assertEquals(listOf(monday.plusWeeks(1)), schedules.assignments.keys.toList())
+    }
+
+    @Test
+    fun `copies get the item's notifications and lose them when cleared`() = runTest {
+        val rules = FakeRules()
+        val notifier = FakeNotifier()
+        val calendar = FakeCalendar()
+        val apply = ApplyScheduleTemplate(FakeSchedules(listOf(lecture.copy(notificationOffsets = listOf(10, 60)))), calendar, rules, notifier)
+        apply.assign("t", listOf(monday), "c", zone)
+
+        val copy = calendar.copies().single()
+        assertEquals(setOf(copy.id to 10, copy.id to 60), rules.rules.value.values.map { it.targetId to it.minutesBefore }.toSet())
+        assertEquals(NotificationTarget.EVENT, rules.rules.value.values.first().target)
+        assertEquals(listOf(copy.id), notifier.scheduled)
+
+        apply.clear(listOf(monday), zone)
+        assertEquals(emptyMap<String, Any>(), rules.rules.value)
+        assertEquals(listOf(copy.id), notifier.cancelled)
+    }
+
+    @Test
+    fun `item maps to the shared editor's event and back`() {
+        val week = LocalDate.of(2001, 1, 1)
+        val utc = ZoneId.of("UTC")
+        val item = lecture.copy(
+            dayOfWeek = DayOfWeek.SUNDAY, start = LocalTime.of(23, 0), end = LocalTime.of(1, 0),
+            location = "Hall", description = "Bring notes", calendarId = null, notificationOffsets = listOf(5),
+        )
+        val event = item.toEvent(week, utc, item.calendarId.orEmpty()).copy(id = item.id)
+        assertEquals(item, event.toScheduleItem("t", listOf(5), week, utc))
     }
 
     private fun at(date: LocalDate, hour: Int) = date.atTime(hour, 0).atZone(zone).toInstant()
@@ -125,6 +158,7 @@ private class FakeCalendar : CalendarRepository {
     override suspend fun saveCategory(category: Category) = Unit
     override suspend fun deleteCategory(id: String) = Unit
     override fun observeEvents(from: Instant, to: Instant): Flow<List<Event>> = flowOf(events.values.toList())
+    override suspend fun notifiableEvents(from: Instant, to: Instant) = events.values.toList()
     override fun searchEvents(query: String): Flow<List<Event>> = flowOf(emptyList())
     override suspend fun getEvent(id: String) = events[id]
     override suspend fun saveEvent(event: Event) {

@@ -30,7 +30,6 @@ import eu.edzards.handyapp.core.ui.NameDialog
 import eu.edzards.handyapp.core.ui.ScreenScaffold
 import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.calendar.domain.ApplyScheduleTemplate
-import eu.edzards.handyapp.feature.calendar.domain.toEvent
 import java.time.Instant
 
 private enum class NameTarget { NEW, RENAME }
@@ -39,7 +38,11 @@ private enum class NameTarget { NEW, RENAME }
 @Composable
 fun WeekTemplatesScreen(onOpenDrawer: () -> Unit) {
     val vm = appViewModel {
-        WeekTemplatesViewModel(scheduleRepository, calendarRepository, ApplyScheduleTemplate(scheduleRepository, calendarRepository))
+        WeekTemplatesViewModel(
+            scheduleRepository,
+            calendarRepository,
+            ApplyScheduleTemplate(scheduleRepository, calendarRepository, notificationRuleRepository, eventNotifier),
+        )
     }
     val templates by vm.templates.collectAsStateWithLifecycle()
     val template by vm.template.collectAsStateWithLifecycle()
@@ -53,9 +56,7 @@ fun WeekTemplatesScreen(onOpenDrawer: () -> Unit) {
     var assigning by rememberSaveable { mutableStateOf(false) }
 
     val days = remember { List(7) { TEMPLATE_WEEK.plusDays(it.toLong()) } }
-    val events = remember(items) {
-        items.map { it.toEvent(TEMPLATE_WEEK, TEMPLATE_ZONE, it.calendarId.orEmpty()).copy(id = it.id) }
-    }
+    val events = remember(items) { items.map { it.toDraft(isNew = false).event } }
     fun minutes(instant: Instant) = minutesFrom(TEMPLATE_WEEK, instant, TEMPLATE_ZONE)
 
     ScreenScaffold(
@@ -149,5 +150,17 @@ fun WeekTemplatesScreen(onOpenDrawer: () -> Unit) {
         )
     }
     if (assigning) AssignWeeksSheet(vm, templates) { assigning = false }
-    vm.editor?.let { ScheduleItemEditor(it, calendars, categories, vm) }
+    vm.editor?.let {
+        EventEditor(
+            draft = it,
+            calendars = calendars,
+            categories = categories,
+            zone = TEMPLATE_ZONE,
+            onSave = vm::save,
+            onDelete = vm::deleteItem,
+            onDismiss = vm::closeEditor,
+            onAddCategory = vm::saveCategory,
+            template = true,
+        )
+    }
 }

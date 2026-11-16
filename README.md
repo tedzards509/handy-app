@@ -48,7 +48,8 @@ feature/
   activities/            activity lists (linked to calendar categories), ideas with motivation (1-10)
   calendar/              calendars, categories (visibility like calendars), events, schedule templates, week
                          assignments; a filled category slot is one event carrying its activity (activityTitle);
-                         reminder UI (agenda rows, editor, created from the calendar FAB)
+                         EventEditor also edits template items (template = true); reminder UI (agenda rows, grid
+                         markers at the due time, editor, created from the calendar FAB)
   reminders/             ONCE, FIXED_TIME and COOLDOWN reminders, completion history (domain and data only)
 ```
 

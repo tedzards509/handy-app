@@ -18,6 +18,9 @@ interface CalendarRepository {
     /** Events overlapping [from, to) in visible calendars. */
     fun observeEvents(from: Instant, to: Instant): Flow<List<Event>>
 
+    /** Local events overlapping [from, to) including hidden calendars and categories: notifications ignore visibility. */
+    suspend fun notifiableEvents(from: Instant, to: Instant): List<Event>
+
     /** Local events in visible calendars whose title or description contains [query], newest first. */
     fun searchEvents(query: String): Flow<List<Event>>
     suspend fun getEvent(id: String): Event?

@@ -19,7 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import eu.edzards.handyapp.R
-import eu.edzards.handyapp.core.ui.ChoiceChips
+import eu.edzards.handyapp.core.ui.SingleChoiceButtonGroup
 import eu.edzards.handyapp.core.ui.DatePickerFor
 import eu.edzards.handyapp.core.ui.EditorDialog
 import eu.edzards.handyapp.core.ui.NotificationOffsetPicker
@@ -68,7 +68,7 @@ fun ReminderEditor(draft: ReminderDraft, vm: ReminderViewModel) {
         onDelete = existing?.let { { vm.delete(it.id) } },
     ) {
         OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.reminder_title)) }, singleLine = true)
-        ChoiceChips(types.map { it.first }, type, { type = it }, { stringResource(types.toMap().getValue(it)) })
+        SingleChoiceButtonGroup(types.map { it.first }, type, { type = it }, { stringResource(types.toMap().getValue(it)) })
         if (type != ReminderType.COOLDOWN) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { pickingDate = true }) { Text(date.format(dateFormatter)) }
@@ -80,7 +80,7 @@ fun ReminderEditor(draft: ReminderDraft, vm: ReminderViewModel) {
                 amount, { amount = it }, label = { Text(stringResource(R.string.every)) }, singleLine = true,
                 isError = amountValue == null, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
-            ChoiceChips(units.map { it.first }, unit, { unit = it }, { stringResource(units.toMap().getValue(it)) })
+            SingleChoiceButtonGroup(units.map { it.first }, unit, { unit = it }, { stringResource(units.toMap().getValue(it)) })
         }
         NotificationOffsetPicker(offsets, { offsets = it })
     }
