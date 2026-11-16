@@ -6,9 +6,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.luminance
@@ -71,31 +76,33 @@ fun rememberEventColors(calendars: List<Calendar>, categories: List<Category>): 
     }
 }
 
+private const val SLOT_ALPHA = 0.3f
+
 /** Background and content color of an event block; open category slots are translucent. */
 @Composable
 fun eventFill(event: Event, color: Color): Pair<Color, Color> =
     if (event.kind == EventKind.SLOT && !event.isFilledSlot) {
-        color.copy(alpha = 0.3f) to MaterialTheme.colorScheme.onSurface
+        color.copy(alpha = SLOT_ALPHA) to MaterialTheme.colorScheme.onSurface
     } else {
         color to contentColorFor(color)
     }
 
-/** Marks a filled category slot with a corner ribbon in [content] color; other events are unchanged. */
-fun Modifier.slotRibbon(event: Event, content: Color, size: Dp = 10.dp): Modifier =
+/**
+ * Event block background in [color] with [shape]. A filled category slot is drawn as its activity overlaying the open
+ * slot, shifted right by [ribbon] so the slot shows as a band on the left; content after this modifier is shifted too.
+ * Put it after click handling so the band stays tappable.
+ */
+fun Modifier.eventBackground(event: Event, color: Color, shape: Shape, ribbon: Dp = 6.dp): Modifier =
     if (!event.isFilledSlot) {
-        this
+        background(color, shape)
     } else {
-        drawWithContent {
-            drawContent()
-            val s = size.toPx()
-            val path = Path().apply {
-                moveTo(this@drawWithContent.size.width - s, 0f)
-                lineTo(this@drawWithContent.size.width, 0f)
-                lineTo(this@drawWithContent.size.width, s)
-                close()
+        drawBehind {
+            val shift = ribbon.toPx()
+            drawOutline(shape.createOutline(size, layoutDirection, this), color.copy(alpha = SLOT_ALPHA))
+            translate(left = shift) {
+                drawOutline(shape.createOutline(Size(size.width - shift, size.height), layoutDirection, this), color)
             }
-            drawPath(path, content.copy(alpha = 0.7f))
-        }
+        }.padding(start = ribbon)
     }
 
 @Composable

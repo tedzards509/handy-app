@@ -164,9 +164,8 @@ private fun AgendaDay(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(color)
-                        .slotRibbon(event, content, 14.dp)
                         .clickable { onClick(event) }
+                        .eventBackground(event, color, RoundedCornerShape(8.dp), 8.dp)
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     Text(
