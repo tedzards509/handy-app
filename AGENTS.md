@@ -36,6 +36,23 @@ Read [concept.md](concept.md) (spec) and [README.md](README.md) (architecture, p
 - Material 3, colors from `MaterialTheme.colorScheme`, all user-visible strings in `res/values/strings.xml`.
 - No filler text, placeholder copy, emoji or explanatory captions. Show data, not descriptions of it.
 - Subtle animations and haptics only where they aid the interaction.
+- Check `core/ui` before writing any UI and reuse it (README lists the components). UI needed by a second screen
+  moves into `core/ui` with generic parameters (no feature types) and gets a Robolectric test.
+- Haptics only through `rememberHaptics()`: `confirm` save/FAB, `reject` delete, `tick` discrete steps and drags,
+  `toggle` checkboxes/switches, `longPress` long-press or drag start.
+- Navigation: drawer items go through `navigateToDrawerItem`; screens navigate with `navigateFrom(entry, route)` and
+  go back with `popFrom(entry)` (ignores taps while the entry is not resumed). New routes go into `CalendarGraph`
+  or `NotebookGraph` in `AppShell` and its mirror in `NavigationTest`.
+
+## Testing
+
+- Verify with tests only: no manual emulator clicking, never install to a physical device.
+- All tests are JVM tests in `src/test`, run by `testDebugUnitTest`. Pure logic: plain JUnit.
+- Compose UI: Robolectric + compose-ui-test. `@RunWith(AndroidJUnit4::class)`, `@get:Rule val rule =
+  createComposeRule()`, `rule.setContent { }`, find nodes by text or content description, `performClick()`,
+  `performTouchInput { }`, assert in `rule.runOnIdle { }`. Examples: `SharedComponentsTest`, `NavigationTest`.
+- `src/test/resources/robolectric.properties` pins `sdk=36` and a plain `Application`, so `appViewModel` screens
+  cannot run there: test stateless composables and ViewModels with fake repositories instead.
 
 ## Code style
 

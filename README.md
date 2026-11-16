@@ -12,7 +12,7 @@ Kotlin, Jetpack Compose, Material 3, Room, Navigation Compose, WorkManager. Sing
 MVVM + Clean Architecture, package-by-feature, manual DI.
 
 ```
-MainActivity -> AppShell (drawer + NavHost)
+MainActivity -> AppShell (drawer + NavHost: CalendarGraph, NotebookGraph)
                    |
              XxxScreen (Compose)  -- appViewModel { ... } -->  XxxViewModel
                                                                    |
@@ -31,9 +31,14 @@ core/
   db/                    AppDatabase (all entities), Converters
   di/                    AppContainer, appViewModel() factory helper
   time/                  diary day (06:00 rollover), week start (Monday)
-  navigation/            routes, drawer sections, AppShell (drawer + NavHost)
+  navigation/            routes, drawer sections, AppShell (drawer + NavHost), Navigation (area back stacks)
   notification/          notification rules for events, reminders and the daily diary prompt
-  ui/                    ScreenScaffold, pickers, notification offset labels, theme/
+  ui/                    shared UI, check here first:
+                           ScreenScaffold, AddFab, SectionHeader, CheckRow, ChoiceChips, PlainTextField
+                           EditorDialog (Delete left, Cancel, primary Save), ConfirmDialog, NameDialog
+                           ColorPicker (+ COLOR_PRESETS, ColorDot), NotificationOffsetPicker (+ reminderText)
+                           DragReorderColumn (handle drag + a11y moves), DatePickerFor, TimePickerFor,
+                           TimePickerButton, rememberHaptics, theme/
 feature/
   notes/                 folders, notes, ordered widgets (type + JSON payload)
   diary/                 field definitions, entries per day, field values
@@ -47,14 +52,20 @@ Each feature has `data/` (entities, DAO, repository impl), `domain/` (models, re
 
 ## Routes
 
-`core/navigation/Routes.kt`. Drawer sections: Calendar (`ScheduleRoute`, `DailyRoute`, `MultiDayRoute`,
-`MonthlyRoute`), Notebook (`NotesRoute`, `DiaryRoute`, `ActivitiesRoute`), Planning (`WeekTemplatesRoute`,
-`RemindersRoute`). Detail routes: `NoteEditorRoute(noteId)`, `ActivityListRoute(listId)`, `FillSlotRoute(listId)`.
+`core/navigation/Routes.kt`. Two areas, each a nested graph with its own back stack:
+
+- `CalendarGraph` (home, bottom of the stack): `ScheduleRoute`, `DailyRoute`, `MultiDayRoute`, `MonthlyRoute`,
+  `WeekTemplatesRoute` (drawer, replace each other), `RemindersRoute` (no drawer item, to be folded into the calendar).
+- `NotebookGraph`: `NotesRoute` (root), `DiaryRoute`, `ActivitiesRoute`, `NoteEditorRoute(noteId)`,
+  `ActivityListRoute(listId)`, `FillSlotRoute(listId)`.
+
+Leaving the notebook saves its stack, returning restores it; Notes in the drawer while in the notebook resets to the
+notes root. Logic and guards in `core/navigation/Navigation.kt`, tested in `NavigationTest`.
 
 ## Extending
 
 - **Feature / screen**: add a `@Serializable` route in `core/navigation/Routes.kt`, a `composable<Route>` in
-  `AppShell`, and the screen in `feature/<name>/ui/`. Top-level screens use `ScreenScaffold`. Get a
+  the right area graph in `AppShell` (and `NavigationTest`), and the screen in `feature/<name>/ui/`. Top-level screens use `ScreenScaffold`. Get a
   ViewModel with `appViewModel { handle -> XxxViewModel(xxxRepository, handle) }`.
 - **Note widget type**: add a `@Serializable` subclass of `WidgetContent` (`feature/notes/domain/NoteModels.kt`),
   a type key + branch in `WidgetCodec`, and its editor branch in `NoteEditorScreen`.
@@ -69,7 +80,7 @@ Each feature has `data/` (entities, DAO, repository impl), `domain/` (models, re
 ```
 ./gradlew :app:assembleDebug          # build
 ./gradlew :app:installDebug           # install on a connected device
-./gradlew :app:testDebugUnitTest      # JVM tests
+./gradlew :app:testDebugUnitTest      # JVM tests, including Robolectric Compose tests
 ```
 
 ## Status / known gaps
