@@ -1,0 +1,154 @@
+package eu.edzards.handyapp.core.notification
+
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.core.app.NotificationCompat
+import eu.edzards.handyapp.MainActivity
+import eu.edzards.handyapp.R
+import eu.edzards.handyapp.core.notification.domain.NotificationRule
+import eu.edzards.handyapp.core.notification.domain.NotificationRuleRepository
+import eu.edzards.handyapp.core.notification.domain.NotificationTarget
+import eu.edzards.handyapp.core.notification.domain.nextDailyFire
+import eu.edzards.handyapp.core.notification.domain.nextFireTime
+import eu.edzards.handyapp.feature.calendar.domain.CalendarRepository
+import eu.edzards.handyapp.feature.calendar.domain.Event
+import eu.edzards.handyapp.feature.reminders.domain.Reminder
+import eu.edzards.handyapp.feature.reminders.domain.ReminderRepository
+import kotlinx.coroutines.flow.first
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+
+/**
+ * One exact alarm per target (the earliest upcoming offset); [NotificationReceiver] posts it and re-arms the next.
+ * Events and reminders use their [NotificationRule]s; reminders without rules notify at the due time.
+ */
+class NotificationScheduler(
+    context: Context,
+    private val rules: NotificationRuleRepository,
+    private val reminders: ReminderRepository,
+    private val calendar: CalendarRepository,
+    private val clock: Clock,
+) {
+    private val app = context.applicationContext
+    private val alarms = app.getSystemService(AlarmManager::class.java)
+    private val notifications = app.getSystemService(NotificationManager::class.java)
+
+    init {
+        listOf(CHANNEL_EVENTS to R.string.channel_events, CHANNEL_REMINDERS to R.string.channel_reminders, CHANNEL_DIARY to R.string.channel_diary)
+            .forEach { (id, name) ->
+                notifications.createNotificationChannel(NotificationChannel(id, app.getString(name), NotificationManager.IMPORTANCE_DEFAULT))
+            }
+    }
+
+    suspend fun schedule(event: Event) {
+        val offsets = rules.observeRules(NotificationTarget.EVENT, event.id).first().filter { it.enabled }.map { it.minutesBefore }
+        arm(NotificationTarget.EVENT, event.id, nextFireTime(event.start, offsets, now()))
+    }
+
+    fun cancel(eventId: String) = disarm(NotificationTarget.EVENT, eventId)
+
+    suspend fun schedule(reminder: Reminder) {
+        val offsets = rules.observeRules(NotificationTarget.REMINDER, reminder.id).first().filter { it.enabled }.map { it.minutesBefore }
+        val fire = if (reminder.enabled) nextFireTime(reminder.nextDueAt, offsets.ifEmpty { listOf(0) }, now()) else null
+        arm(NotificationTarget.REMINDER, reminder.id, fire)
+    }
+
+    fun cancelReminder(id: String) = disarm(NotificationTarget.REMINDER, id)
+
+    suspend fun scheduleDiary() {
+        val rule = rules.observeRules(NotificationTarget.DIARY, null).first().firstOrNull { it.enabled }
+        arm(NotificationTarget.DIARY, DIARY_ID, rule?.minuteOfDay?.let { nextDailyFire(it, now(), ZoneId.systemDefault()) })
+    }
+
+    suspend fun saveDiary(enabled: Boolean, minuteOfDay: Int) {
+        rules.saveRule(NotificationRule(DIARY_RULE_ID, NotificationTarget.DIARY, minuteOfDay = minuteOfDay, enabled = enabled))
+        scheduleDiary()
+    }
+
+    /** Boot, app update and app start. shortcut: events are armed one year ahead; later ones arm on the next start. */
+    suspend fun rescheduleAll() {
+        scheduleDiary()
+        reminders.observeReminders().first().forEach { schedule(it) }
+        calendar.observeEvents(now(), now().plus(366, ChronoUnit.DAYS)).first().forEach { schedule(it) }
+    }
+
+    /** Called by the receiver when an alarm fires: posts the notification, then re-arms the next offset. */
+    suspend fun onFire(target: NotificationTarget, id: String) {
+        when (target) {
+            NotificationTarget.EVENT -> calendar.getEvent(id)?.let {
+                post(CHANNEL_EVENTS, id, it.title, it.description, null)
+                schedule(it)
+            }
+            NotificationTarget.REMINDER -> reminders.getReminder(id)?.let {
+                post(CHANNEL_REMINDERS, id, it.title, it.notes, completeAction(id))
+                schedule(it)
+            }
+            NotificationTarget.DIARY -> {
+                post(CHANNEL_DIARY, id, app.getString(R.string.nav_diary), "", null)
+                scheduleDiary()
+            }
+        }
+    }
+
+    suspend fun complete(reminderId: String) {
+        reminders.complete(reminderId)
+        notifications.cancel(reminderId.hashCode())
+        reminders.getReminder(reminderId)?.let { schedule(it) }
+    }
+
+    private fun now(): Instant = clock.instant()
+
+    private fun arm(target: NotificationTarget, id: String, at: Instant?) {
+        if (at == null) return disarm(target, id)
+        alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), alarmIntent(target, id))
+    }
+
+    private fun disarm(target: NotificationTarget, id: String) = alarms.cancel(alarmIntent(target, id))
+
+    private fun alarmIntent(target: NotificationTarget, id: String): PendingIntent {
+        val intent = Intent(app, NotificationReceiver::class.java)
+            .setAction(NotificationReceiver.ACTION_FIRE)
+            .setData(Uri.parse("handyapp://alarm/${target.name}/$id"))
+            .putExtra(NotificationReceiver.EXTRA_TARGET, target.name)
+            .putExtra(NotificationReceiver.EXTRA_ID, id)
+        return PendingIntent.getBroadcast(app, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    private fun completeAction(reminderId: String): NotificationCompat.Action {
+        val intent = Intent(app, NotificationReceiver::class.java)
+            .setAction(NotificationReceiver.ACTION_COMPLETE)
+            .setData(Uri.parse("handyapp://complete/$reminderId"))
+            .putExtra(NotificationReceiver.EXTRA_ID, reminderId)
+        val pending = PendingIntent.getBroadcast(app, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        return NotificationCompat.Action(0, app.getString(R.string.reminder_done), pending)
+    }
+
+    private fun post(channel: String, id: String, title: String, text: String, action: NotificationCompat.Action?) {
+        val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(app, channel)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(title)
+            .apply { if (text.isNotBlank()) setContentText(text) }
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .apply { if (action != null) addAction(action) }
+            .build()
+        // Silently dropped by the system when POST_NOTIFICATIONS is denied.
+        notifications.notify(id.hashCode(), notification)
+    }
+
+    companion object {
+        const val CHANNEL_EVENTS = "events"
+        const val CHANNEL_REMINDERS = "reminders"
+        const val CHANNEL_DIARY = "diary"
+        private const val DIARY_ID = "diary"
+        private const val DIARY_RULE_ID = "diary-daily"
+    }
+}

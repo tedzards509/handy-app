@@ -2,6 +2,7 @@ package eu.edzards.handyapp.core.di
 
 import android.content.Context
 import eu.edzards.handyapp.core.db.AppDatabase
+import eu.edzards.handyapp.core.notification.NotificationScheduler
 import eu.edzards.handyapp.core.notification.data.NotificationRuleRepositoryImpl
 import eu.edzards.handyapp.core.notification.domain.NotificationRuleRepository
 import eu.edzards.handyapp.feature.activities.data.ActivityRepositoryImpl
@@ -18,7 +19,7 @@ import eu.edzards.handyapp.feature.reminders.data.ReminderRepositoryImpl
 import eu.edzards.handyapp.feature.reminders.domain.ReminderRepository
 import java.time.Clock
 
-class AppContainer(context: Context) {
+class AppContainer(private val context: Context) {
     val clock: Clock = Clock.systemUTC()
     val database: AppDatabase by lazy { AppDatabase.create(context) }
 
@@ -29,4 +30,7 @@ class AppContainer(context: Context) {
     val scheduleRepository: ScheduleRepository by lazy { ScheduleRepositoryImpl(database, clock) }
     val reminderRepository: ReminderRepository by lazy { ReminderRepositoryImpl(database, clock) }
     val notificationRuleRepository: NotificationRuleRepository by lazy { NotificationRuleRepositoryImpl(database, clock) }
+    val notificationScheduler: NotificationScheduler by lazy {
+        NotificationScheduler(context, notificationRuleRepository, reminderRepository, calendarRepository, clock)
+    }
 }
