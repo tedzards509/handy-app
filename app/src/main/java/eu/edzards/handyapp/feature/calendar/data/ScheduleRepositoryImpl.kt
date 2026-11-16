@@ -37,6 +37,9 @@ class ScheduleRepositoryImpl(db: AppDatabase, private val clock: Clock) : Schedu
                 title = title,
                 categoryId = categoryId,
                 calendarId = calendarId,
+                description = description,
+                location = location,
+                notificationOffsets = notificationOffsets.joinToString(","),
                 updatedAt = clock.millis(),
             ),
         )
@@ -69,4 +72,7 @@ private fun ScheduleItemEntity.toDomain() = ScheduleItem(
     title = title,
     categoryId = categoryId,
     calendarId = calendarId,
+    description = description,
+    location = location,
+    notificationOffsets = notificationOffsets.split(",").mapNotNull { it.toIntOrNull() },
 )

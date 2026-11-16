@@ -1,9 +1,11 @@
 package eu.edzards.handyapp.feature.calendar.domain
 
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 const val MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY
 
@@ -20,6 +22,8 @@ fun ScheduleItem.toEvent(weekStart: LocalDate, zone: ZoneId, calendarId: String)
     return Event(
         calendarId = calendarId,
         title = title,
+        description = description,
+        location = location,
         start = start.atZone(zone).toInstant(),
         end = start.plusMinutes(durationMinutes.toLong()).atZone(zone).toInstant(),
         kind = kind,
@@ -40,3 +44,22 @@ fun ScheduleItem.retimed(startMinute: Int, endMinute: Int): ScheduleItem {
 }
 
 private fun minuteOfDay(minuteOfWeek: Int) = LocalTime.ofSecondOfDay(minuteOfWeek % MINUTES_PER_DAY * 60L)
+
+/** Reverse of [ScheduleItem.toEvent] for an event drawn on the template week from [weekStart]; keeps [Event.id]. */
+fun Event.toScheduleItem(templateId: String, notificationOffsets: List<Int>, weekStart: LocalDate, zone: ZoneId): ScheduleItem {
+    fun minutes(instant: Instant) = ChronoUnit.MINUTES.between(weekStart.atStartOfDay(zone), instant.atZone(zone)).toInt()
+    return ScheduleItem(
+        id = id,
+        templateId = templateId,
+        dayOfWeek = DayOfWeek.MONDAY,
+        start = LocalTime.MIDNIGHT,
+        end = LocalTime.MIDNIGHT,
+        kind = kind,
+        title = title,
+        categoryId = categoryId,
+        calendarId = calendarId.ifEmpty { null },
+        description = description,
+        location = location,
+        notificationOffsets = notificationOffsets,
+    ).retimed(minutes(start), minutes(end))
+}

@@ -16,6 +16,8 @@ import eu.edzards.handyapp.feature.calendar.domain.ScheduleItem
 import eu.edzards.handyapp.feature.calendar.domain.ScheduleRepository
 import eu.edzards.handyapp.feature.calendar.domain.ScheduleTemplate
 import eu.edzards.handyapp.feature.calendar.domain.retimed
+import eu.edzards.handyapp.feature.calendar.domain.toEvent
+import eu.edzards.handyapp.feature.calendar.domain.toScheduleItem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,7 +43,13 @@ val TEMPLATE_ZONE: ZoneId = ZoneOffset.UTC
 private const val WEEKS_BACK = 4L
 private const val WEEKS_AHEAD = 78L
 
-data class ItemDraft(val item: ScheduleItem, val isNew: Boolean)
+/** The item as an event on [TEMPLATE_WEEK], so it is edited in the shared [EventEditor]. */
+fun ScheduleItem.toDraft(isNew: Boolean) = EventDraft(
+    event = toEvent(TEMPLATE_WEEK, TEMPLATE_ZONE, calendarId.orEmpty()).copy(id = id),
+    reminders = notificationOffsets,
+    isNew = isNew,
+    readOnly = false,
+)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WeekTemplatesViewModel(
@@ -66,7 +74,7 @@ class WeekTemplatesViewModel(
     val calendars: StateFlow<List<Calendar>> = calendar.observeCalendars().stateInScope(emptyList())
     val categories: StateFlow<List<Category>> = calendar.observeCategories().stateInScope(emptyList())
 
-    var editor by mutableStateOf<ItemDraft?>(null)
+    var editor by mutableStateOf<EventDraft?>(null)
         private set
 
     fun select(id: String) {
@@ -93,20 +101,26 @@ class WeekTemplatesViewModel(
     fun openNew(startMinute: Int, endMinute: Int) {
         val templateId = template.value?.id ?: return
         val blank = ScheduleItem(templateId = templateId, dayOfWeek = DayOfWeek.MONDAY, start = LocalTime.MIDNIGHT, end = LocalTime.MIDNIGHT)
-        editor = ItemDraft(blank.retimed(startMinute, endMinute), isNew = true)
+        editor = blank.retimed(startMinute, endMinute).toDraft(isNew = true).copy(reminders = listOf(10))
     }
 
     fun open(itemId: String) {
-        editor = items.value.firstOrNull { it.id == itemId }?.let { ItemDraft(it, isNew = false) }
+        editor = items.value.firstOrNull { it.id == itemId }?.toDraft(isNew = false)
     }
 
     fun closeEditor() {
         editor = null
     }
 
-    fun saveItem(item: ScheduleItem) {
+    fun save(draft: EventDraft) {
         editor = null
+        val templateId = template.value?.id ?: return
+        val item = draft.event.toScheduleItem(templateId, draft.reminders.distinct().sorted(), TEMPLATE_WEEK, TEMPLATE_ZONE)
         viewModelScope.launch { schedules.saveItem(item) }
+    }
+
+    fun saveCategory(category: Category) {
+        viewModelScope.launch { calendar.saveCategory(category) }
     }
 
     fun deleteItem(id: String) {

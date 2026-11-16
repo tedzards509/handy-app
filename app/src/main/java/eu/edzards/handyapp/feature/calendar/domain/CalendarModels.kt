@@ -77,6 +77,10 @@ data class ScheduleItem(
     val title: String = "",
     val categoryId: String? = null,
     val calendarId: String? = null,
+    val description: String = "",
+    val location: String = "",
+    /** Notification offsets in minutes before the start, copied to each event made from this item. */
+    val notificationOffsets: List<Int> = emptyList(),
 )
 
 /** Applying a template copies its items into independent events (Event.templateItemId records the origin). */

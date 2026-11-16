@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "6192aeaf6d572434ec9f6160b60afc7b",
+    "identityHash": "18c4f3677d9931d03f0a8069211c1648",
     "entities": [
       {
         "tableName": "folders",
@@ -746,7 +746,7 @@
       },
       {
         "tableName": "schedule_items",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `templateId` TEXT NOT NULL, `dayOfWeek` INTEGER NOT NULL, `startMinute` INTEGER NOT NULL, `endMinute` INTEGER NOT NULL, `kind` TEXT NOT NULL, `title` TEXT NOT NULL, `categoryId` TEXT, `calendarId` TEXT, `updatedAt` INTEGER NOT NULL, `deleted` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `templateId` TEXT NOT NULL, `dayOfWeek` INTEGER NOT NULL, `startMinute` INTEGER NOT NULL, `endMinute` INTEGER NOT NULL, `kind` TEXT NOT NULL, `title` TEXT NOT NULL, `categoryId` TEXT, `calendarId` TEXT, `description` TEXT NOT NULL, `location` TEXT NOT NULL, `notificationOffsets` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, `deleted` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -799,6 +799,24 @@
             "fieldPath": "calendarId",
             "columnName": "calendarId",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "location",
+            "columnName": "location",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notificationOffsets",
+            "columnName": "notificationOffsets",
+            "affinity": "TEXT",
+            "notNull": true
           },
           {
             "fieldPath": "updatedAt",
@@ -1104,7 +1122,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6192aeaf6d572434ec9f6160b60afc7b')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '18c4f3677d9931d03f0a8069211c1648')"
     ]
   }
 }

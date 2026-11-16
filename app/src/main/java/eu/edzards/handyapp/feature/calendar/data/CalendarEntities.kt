@@ -69,6 +69,10 @@ data class ScheduleItemEntity(
     val title: String,
     val categoryId: String?,
     val calendarId: String?,
+    val description: String,
+    val location: String,
+    /** Comma-separated minutes before the start. */
+    val notificationOffsets: String,
     val updatedAt: Long,
     val deleted: Boolean = false,
 )
