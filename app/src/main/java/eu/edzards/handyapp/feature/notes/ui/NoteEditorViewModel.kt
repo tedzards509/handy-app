@@ -79,8 +79,7 @@ class NoteEditorViewModel(
     fun setContent(widgetId: String, content: WidgetContent) =
         updateWidgets { list -> list.map { if (it.id == widgetId) it.copy(content = content) else it } }
 
-    fun moveWidget(widgetId: String, delta: Int) =
-        updateWidgets { list -> list.moved(list.indexOfFirst { it.id == widgetId }, delta) }
+    fun moveWidget(from: Int, to: Int) = updateWidgets { it.moved(from, to - from) }
 
     fun removeWidget(widgetId: String) = updateWidgets { list -> list.filter { it.id != widgetId } }
 

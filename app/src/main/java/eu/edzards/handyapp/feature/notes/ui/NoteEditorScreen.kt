@@ -6,13 +6,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -47,6 +48,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.di.appViewModel
+import eu.edzards.handyapp.core.ui.DragReorderColumn
 import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.core.ui.transparentTextFieldColors
 import eu.edzards.handyapp.feature.notes.domain.ChecklistItem
@@ -106,53 +108,49 @@ fun NoteEditorScreen(noteId: String, onBack: () -> Unit) {
             }
         },
     ) { padding ->
-        LazyColumn(
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 96.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            items(state.widgets, key = { it.id }) { widget ->
-                WidgetCard(
-                    widget,
-                    onChange = { vm.setContent(widget.id, it) },
-                    onMove = { vm.moveWidget(widget.id, it) },
-                    onRemove = { vm.removeWidget(widget.id) },
-                    modifier = Modifier.animateItem(),
-                )
-            }
+        DragReorderColumn(
+            items = state.widgets,
+            key = { it.id },
+            onMove = vm::moveWidget,
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 8.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 96.dp),
+        ) { widget ->
+            WidgetBody(widget, onChange = { vm.setContent(widget.id, it) }, onRemove = { vm.removeWidget(widget.id) })
         }
     }
 }
 
+/** Text flows without chrome; list widgets keep a card. */
 @Composable
-private fun WidgetCard(
-    widget: NoteWidget,
-    onChange: (WidgetContent) -> Unit,
-    onMove: (Int) -> Unit,
-    onRemove: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Card(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-        Box {
-            when (val content = widget.content) {
-                is WidgetContent.Text -> TextField(
-                    value = content.text,
-                    onValueChange = { onChange(content.copy(text = it)) },
-                    minLines = 3,
-                    colors = transparentTextFieldColors(),
-                    modifier = Modifier.fillMaxWidth().padding(end = 40.dp),
-                )
-                is WidgetContent.Checklist -> ChecklistBody(content, onChange, Modifier.padding(end = 40.dp))
-                is WidgetContent.Unknown -> Unit
-            }
-            RowMenu(
-                onMoveUp = { onMove(-1) },
-                onMoveDown = { onMove(1) },
-                onRemove = onRemove,
-                modifier = Modifier.align(Alignment.TopEnd),
-            )
+private fun WidgetBody(widget: NoteWidget, onChange: (WidgetContent) -> Unit, onRemove: () -> Unit) {
+    val haptics = rememberHaptics()
+    val remove: @Composable () -> Unit = {
+        IconButton(onClick = { haptics.reject(); onRemove() }) {
+            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+    when (val content = widget.content) {
+        is WidgetContent.Text -> Row(verticalAlignment = Alignment.Top) {
+            TextField(
+                value = content.text,
+                onValueChange = { onChange(content.copy(text = it)) },
+                textStyle = MaterialTheme.typography.bodyLarge,
+                colors = transparentTextFieldColors(),
+                modifier = Modifier.weight(1f),
+            )
+            remove()
+        }
+        is WidgetContent.Checklist -> Card(
+            Modifier.padding(vertical = 6.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        ) {
+            Row {
+                ChecklistBody(content, onChange, Modifier.weight(1f))
+                remove()
+            }
+        }
+        is WidgetContent.Unknown -> Unit
     }
 }
 
