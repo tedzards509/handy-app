@@ -47,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,6 +85,7 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
     val categories by vm.categories.collectAsStateWithLifecycle()
     val defaultCalendarName = stringResource(R.string.calendar_default_name)
     val filler = appViewModel(key = "slotFill") { SlotFillViewModel(activityRepository) }
+    DisposableEffect(filler) { onDispose(filler::cancel) }
     val haptics = rememberHaptics()
 
     val initialStart = event.start.atZone(zone).toLocalDateTime()
