@@ -20,6 +20,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object NotesRoute
 @Serializable data object DiaryRoute
 @Serializable data object ActivitiesRoute
+@Serializable data class NoteEditorRoute(val noteId: String)
 
 data class TopLevelDestination(val route: Any, @StringRes val label: Int, val icon: ImageVector)
 
