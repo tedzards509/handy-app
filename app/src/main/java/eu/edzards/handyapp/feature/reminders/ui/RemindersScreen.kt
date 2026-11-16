@@ -28,7 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
-import eu.edzards.handyapp.core.notification.ui.DiaryNotificationDialog
+import eu.edzards.handyapp.feature.diary.ui.DiaryNotificationDialog
 import eu.edzards.handyapp.core.di.appViewModel
 import eu.edzards.handyapp.core.ui.AddFab
 import eu.edzards.handyapp.core.ui.ChoiceChips

@@ -9,6 +9,7 @@ import eu.edzards.handyapp.feature.diary.domain.applyFieldEdit
 import eu.edzards.handyapp.feature.diary.domain.fieldsForEntry
 import eu.edzards.handyapp.feature.diary.domain.followToday
 import eu.edzards.handyapp.feature.diary.domain.moveField
+import eu.edzards.handyapp.feature.diary.domain.toggleOption
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -64,5 +65,22 @@ class DiaryLogicTest {
         val d = LocalDate.of(2026, 11, 16)
         assertEquals(d.plusDays(1), followToday(d, d, d.plusDays(1)))
         assertEquals(d.minusDays(3), followToday(d.minusDays(3), d, d.plusDays(1)))
+    }
+
+    @Test
+    fun singleChoiceKeepsOneOptionMultipleChoiceToggles() {
+        assertEquals(listOf("b"), toggleOption(DiaryFieldType.SINGLE_CHOICE, listOf("a"), "b"))
+        assertEquals(emptyList<String>(), toggleOption(DiaryFieldType.SINGLE_CHOICE, listOf("a"), "a"))
+        assertEquals(listOf("a", "b"), toggleOption(DiaryFieldType.CHOICE, listOf("a"), "b"))
+        assertEquals(listOf("a"), toggleOption(DiaryFieldType.CHOICE, listOf("a", "b"), "b"))
+    }
+
+    @Test
+    fun switchingBetweenChoiceTypesArchivesAndReplaces() {
+        val o = DiaryOption(label = "x")
+        val old = DiaryField(label = "c", type = DiaryFieldType.CHOICE, options = listOf(o))
+        val result = applyFieldEdit(old, "c", DiaryFieldType.SINGLE_CHOICE, old.options)
+        assertEquals(2, result.size)
+        assertEquals(old.id, result[1].replacesFieldId)
     }
 }
