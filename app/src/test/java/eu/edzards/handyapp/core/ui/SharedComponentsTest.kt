@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -79,13 +80,16 @@ class SharedComponentsTest {
     }
 
     @Test
-    fun colorPickerSelectsPresetsAndRevealsCustomSliders() {
+    fun colorPickerSelectsPresetsAndSavesCustomColorFromDialog() {
         var color = COLOR_PRESETS.first()
         rule.setContent { ColorPicker(color, { color = it }) }
         rule.onNodeWithContentDescription("Sage").performClick()
         assertEquals(COLOR_PRESETS[2], color)
         rule.onNodeWithContentDescription("Custom color").performClick()
         rule.onNodeWithContentDescription("Hue").assertIsEnabled()
+        rule.onNodeWithText("Hex").performTextReplacement("#12abEF")
+        rule.onNodeWithText("Save").performClick()
+        rule.runOnIdle { assertEquals(0xFF12ABEF.toInt(), color) }
     }
 
     @Test
