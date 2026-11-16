@@ -6,6 +6,8 @@ import eu.edzards.handyapp.feature.calendar.domain.CalendarRepository
 import eu.edzards.handyapp.feature.calendar.domain.CalendarSource
 import eu.edzards.handyapp.feature.calendar.domain.Category
 import eu.edzards.handyapp.feature.calendar.domain.Event
+import eu.edzards.handyapp.feature.calendar.domain.forDisplay
+import eu.edzards.handyapp.feature.calendar.domain.resolveTitle
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -42,19 +44,26 @@ class CalendarRepositoryImpl(
     override fun observeCategories() = dao.observeCategories().map { list -> list.map { it.toDomain() } }
 
     override suspend fun saveCategory(category: Category) =
-        dao.upsertCategory(CategoryEntity(category.id, category.name, category.color, clock.millis()))
+        with(category) { dao.upsertCategory(CategoryEntity(id, name, color, visible, clock.millis())) }
 
     override suspend fun deleteCategory(id: String) = dao.deleteCategory(id, clock.millis())
 
-    override fun observeEvents(from: Instant, to: Instant) =
-        combine(dao.observeEvents(from.toEpochMilli(), to.toEpochMilli()), dao.observeCalendars()) { local, calendars ->
-            val shown = calendars.filter { it.visible && it.source != CalendarSource.LOCAL }.map { it.toDomain() }
-            (local.map { it.toDomain() } + external.events(from, to, shown, ZoneId.systemDefault())).sortedBy { it.start }
-        }
+    override fun observeEvents(from: Instant, to: Instant) = combine(
+        dao.observeEvents(from.toEpochMilli(), to.toEpochMilli()),
+        dao.observeCalendars(),
+        observeCategories(),
+    ) { local, calendars, categories ->
+        val shown = calendars.filter { it.visible && it.source != CalendarSource.LOCAL }.map { it.toDomain() }
+        (local.map { it.toDomain() }.forDisplay(categories) + external.events(from, to, shown, ZoneId.systemDefault()))
+            .sortedBy { it.start }
+    }
 
-    override fun searchEvents(query: String) = dao.searchEvents(query).map { list -> list.map { it.toDomain() } }
+    override fun searchEvents(query: String) =
+        combine(dao.searchEvents(query), observeCategories()) { list, categories -> list.map { it.toDomain() }.forDisplay(categories) }
 
-    override suspend fun getEvent(id: String) = dao.getEvent(id)?.toDomain()
+    override suspend fun getEvent(id: String) = dao.getEvent(id)?.toDomain()?.let { event ->
+        event.resolveTitle(observeCategories().first().firstOrNull { it.id == event.categoryId })
+    }
 
     override suspend fun templateCopies(from: Instant, to: Instant) =
         dao.getTemplateCopies(from.toEpochMilli(), to.toEpochMilli()).map { it.toDomain() }
@@ -66,12 +75,14 @@ class CalendarRepositoryImpl(
                 calendarId = calendarId,
                 title = title,
                 description = description,
+                location = location,
                 startAt = start.toEpochMilli(),
                 endAt = end.toEpochMilli(),
                 allDay = allDay,
                 kind = kind,
                 categoryId = categoryId,
                 activityIdeaId = activityIdeaId,
+                activityTitle = activityTitle,
                 templateItemId = templateItemId,
                 updatedAt = clock.millis(),
             ),
@@ -83,18 +94,20 @@ class CalendarRepositoryImpl(
 
 private fun CalendarEntity.toDomain() = Calendar(id, name, color, source, externalId, visible)
 
-private fun CategoryEntity.toDomain() = Category(id, name, color)
+private fun CategoryEntity.toDomain() = Category(id, name, color, visible)
 
 private fun EventEntity.toDomain() = Event(
     id = id,
     calendarId = calendarId,
     title = title,
     description = description,
+    location = location,
     start = Instant.ofEpochMilli(startAt),
     end = Instant.ofEpochMilli(endAt),
     allDay = allDay,
     kind = kind,
     categoryId = categoryId,
     activityIdeaId = activityIdeaId,
+    activityTitle = activityTitle,
     templateItemId = templateItemId,
 )

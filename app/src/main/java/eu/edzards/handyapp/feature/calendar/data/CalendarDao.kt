@@ -35,7 +35,8 @@ interface CalendarDao {
     @Query(
         """SELECT e.* FROM events e JOIN calendars c ON c.id = e.calendarId
         WHERE e.deleted = 0 AND c.deleted = 0 AND c.visible = 1
-        AND (e.title LIKE '%' || :query || '%' OR e.description LIKE '%' || :query || '%')
+        AND (e.title LIKE '%' || :query || '%' OR e.description LIKE '%' || :query || '%'
+        OR e.location LIKE '%' || :query || '%' OR e.activityTitle LIKE '%' || :query || '%')
         ORDER BY e.startAt DESC LIMIT 200""",
     )
     fun searchEvents(query: String): Flow<List<EventEntity>>

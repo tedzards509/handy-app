@@ -22,9 +22,13 @@ data class Category(
     val id: String = newId(),
     val name: String,
     val color: Int,
+    val visible: Boolean = true,
 )
 
-/** SLOT is a time block reserved for a category, to be filled with an activity suggestion. */
+/**
+ * SLOT is a time block reserved for a category. Filling it writes the accepted activity idea onto the slot
+ * ([activityIdeaId], [activityTitle]) instead of creating a second event.
+ */
 enum class EventKind { EVENT, SLOT }
 
 data class Event(
@@ -32,14 +36,31 @@ data class Event(
     val calendarId: String,
     val title: String,
     val description: String = "",
+    val location: String = "",
     val start: Instant,
     val end: Instant,
     val allDay: Boolean = false,
     val kind: EventKind = EventKind.EVENT,
     val categoryId: String? = null,
     val activityIdeaId: String? = null,
+    val activityTitle: String? = null,
     val templateItemId: String? = null,
 )
+
+val Event.isFilledSlot get() = kind == EventKind.SLOT && activityTitle != null
+
+/** A slot is titled by its activity once filled, else by its category's current name (kept if the category is gone). */
+fun Event.resolveTitle(category: Category?) =
+    if (kind == EventKind.SLOT) copy(title = activityTitle ?: category?.name ?: title) else this
+
+/** Resolves slot titles and drops events whose category is hidden. */
+fun List<Event>.forDisplay(categories: List<Category>): List<Event> {
+    val byId = categories.associateBy { it.id }
+    return mapNotNull { event ->
+        val category = event.categoryId?.let(byId::get)
+        if (category?.visible == false) null else event.resolveTitle(category)
+    }
+}
 
 data class ScheduleTemplate(
     val id: String = newId(),
