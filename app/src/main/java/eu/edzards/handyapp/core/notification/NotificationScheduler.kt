@@ -77,7 +77,7 @@ class NotificationScheduler(
     suspend fun rescheduleAll() {
         scheduleDiary()
         reminders.observeReminders().first().forEach { schedule(it) }
-        calendar.observeEvents(now(), now().plus(366, ChronoUnit.DAYS)).first().forEach { schedule(it) }
+        calendar.notifiableEvents(now(), now().plus(366, ChronoUnit.DAYS)).forEach { schedule(it) }
     }
 
     /** Called by the receiver when an alarm fires: posts the notification, then re-arms the next offset. */

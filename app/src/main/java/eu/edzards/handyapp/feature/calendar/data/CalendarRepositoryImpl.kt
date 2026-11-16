@@ -58,6 +58,12 @@ class CalendarRepositoryImpl(
             .sortedBy { it.start }
     }
 
+    override suspend fun notifiableEvents(from: Instant, to: Instant): List<Event> {
+        val categories = observeCategories().first().associateBy { it.id }
+        return dao.getEventsIgnoringVisibility(from.toEpochMilli(), to.toEpochMilli())
+            .map { it.toDomain().let { event -> event.resolveTitle(event.categoryId?.let(categories::get)) } }
+    }
+
     override fun searchEvents(query: String) =
         combine(dao.searchEvents(query), observeCategories()) { list, categories -> list.map { it.toDomain() }.forDisplay(categories) }
 

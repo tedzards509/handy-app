@@ -125,6 +125,7 @@ private class FakeCalendar : CalendarRepository {
     override suspend fun saveCategory(category: Category) = Unit
     override suspend fun deleteCategory(id: String) = Unit
     override fun observeEvents(from: Instant, to: Instant): Flow<List<Event>> = flowOf(events.values.toList())
+    override suspend fun notifiableEvents(from: Instant, to: Instant) = events.values.toList()
     override fun searchEvents(query: String): Flow<List<Event>> = flowOf(emptyList())
     override suspend fun getEvent(id: String) = events[id]
     override suspend fun saveEvent(event: Event) {

@@ -41,6 +41,12 @@ interface CalendarDao {
     )
     fun searchEvents(query: String): Flow<List<EventEntity>>
 
+    @Query(
+        """SELECT e.* FROM events e JOIN calendars c ON c.id = e.calendarId
+        WHERE e.deleted = 0 AND c.deleted = 0 AND e.startAt < :to AND e.endAt > :from""",
+    )
+    suspend fun getEventsIgnoringVisibility(from: Long, to: Long): List<EventEntity>
+
     @Query("SELECT * FROM events WHERE deleted = 0 AND templateItemId IS NOT NULL AND startAt >= :from AND startAt < :to")
     suspend fun getTemplateCopies(from: Long, to: Long): List<EventEntity>
 
