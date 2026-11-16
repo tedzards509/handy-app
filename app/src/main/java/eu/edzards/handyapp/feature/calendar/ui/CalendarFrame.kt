@@ -25,6 +25,7 @@ import eu.edzards.handyapp.core.ui.DatePickerFor
 import eu.edzards.handyapp.core.ui.ExpandableFab
 import eu.edzards.handyapp.core.ui.FabAction
 import eu.edzards.handyapp.core.ui.ScreenScaffold
+import eu.edzards.handyapp.core.ui.rememberHaptics
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -98,6 +99,9 @@ fun CalendarDayGrid(
     onSwipe: ((Int) -> Unit)? = null,
 ) {
     val events by vm.events.collectAsStateWithLifecycle()
+    val reminderVm = reminderViewModel()
+    val reminders by reminderVm.reminders.collectAsStateWithLifecycle()
+    val haptics = rememberHaptics()
     DayGrid(
         days = days,
         events = events,
@@ -109,5 +113,11 @@ fun CalendarDayGrid(
         onRetime = vm::retime,
         modifier = modifier,
         onSwipe = onSwipe,
+        reminders = reminders,
+        onReminderClick = reminderVm::open,
+        onReminderDone = {
+            haptics.confirm()
+            reminderVm.complete(it.id)
+        },
     )
 }

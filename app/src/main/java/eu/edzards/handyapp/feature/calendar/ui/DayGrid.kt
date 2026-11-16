@@ -33,6 +33,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,6 +84,7 @@ import eu.edzards.handyapp.feature.calendar.domain.layoutOverlaps
 import eu.edzards.handyapp.feature.calendar.domain.minutesToPx
 import eu.edzards.handyapp.feature.calendar.domain.pxToMinutes
 import eu.edzards.handyapp.feature.calendar.domain.snapDays
+import eu.edzards.handyapp.feature.reminders.domain.Reminder
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
@@ -107,7 +112,7 @@ private data class PlacedEvent(val event: Event, val day: Int, val segment: Grid
  * Time grid for consecutive [days] with vertical pinch zoom, overlap layout, tap-to-create outline,
  * long-press retiming and horizontal swipe. With [onSwipe], `days.size` days on each side are composed off screen so
  * they slide in during the swipe; the release snaps to whole days and [onSwipe] gets the days moved (negative: back).
- * Load events for that wider range.
+ * Load events for that wider range. [reminders] are drawn as compact markers at their due time.
  */
 @Composable
 fun DayGrid(
@@ -122,6 +127,9 @@ fun DayGrid(
     modifier: Modifier = Modifier,
     onSwipe: ((Int) -> Unit)? = null,
     showDates: Boolean = true,
+    reminders: List<Reminder> = emptyList(),
+    onReminderClick: (Reminder) -> Unit = {},
+    onReminderDone: (Reminder) -> Unit = {},
 ) {
     val buffer = if (onSwipe != null) days.size else 0
     val rendered = remember(days.first(), days.size, buffer) { List(days.size + 2 * buffer) { days.first().plusDays((it - buffer).toLong()) } }
@@ -318,6 +326,23 @@ fun DayGrid(
                                         }
                                     },
                                 )
+                            }
+                        }
+
+                        reminders.forEach { reminder ->
+                            val minutes = minutesFrom(origin, reminder.nextDueAt, zone)
+                            val day = Math.floorDiv(minutes, MINUTES_PER_DAY)
+                            if (day in rendered.indices) {
+                                key("r" + reminder.id) {
+                                    ReminderMarker(
+                                        title = reminder.title,
+                                        x = day * columnPx,
+                                        y = minutesToPx((minutes - day * MINUTES_PER_DAY).toFloat(), hourPx),
+                                        width = columnPx,
+                                        onClick = { onReminderClick(reminder) },
+                                        onDone = { onReminderDone(reminder) },
+                                    )
+                                }
                             }
                         }
 
@@ -576,6 +601,42 @@ private fun EventBlock(
                 )
             }
         }
+    }
+}
+
+/** Compact reminder at its due time, top edge on [y]: tap edits, the check completes it. */
+@Composable
+private fun ReminderMarker(title: String, x: Float, y: Float, width: Float, onClick: () -> Unit, onDone: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        Modifier
+            .zIndex(5f)
+            .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+            .width(with(LocalDensity.current) { width.toDp() } - 1.dp)
+            .height(20.dp)
+            .clip(shape)
+            .background(colors.surfaceContainerHigh)
+            .border(1.dp, colors.outline, shape)
+            .clickable(onClick = onClick)
+            .padding(start = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.NotificationsActive, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(12.dp))
+        Text(
+            title,
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(horizontal = 2.dp),
+        )
+        Icon(
+            Icons.Outlined.Check,
+            contentDescription = stringResource(R.string.reminder_done),
+            tint = colors.primary,
+            modifier = Modifier.fillMaxHeight().clickable(onClick = onDone).padding(horizontal = 4.dp).size(14.dp),
+        )
     }
 }
 
