@@ -1,5 +1,6 @@
 package eu.edzards.handyapp.core.notification
 
+import eu.edzards.handyapp.core.notification.domain.EventNotifier
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -35,7 +36,7 @@ class NotificationScheduler(
     private val reminders: ReminderRepository,
     private val calendar: CalendarRepository,
     private val clock: Clock,
-) {
+) : EventNotifier {
     private val app = context.applicationContext
     private val alarms = app.getSystemService(AlarmManager::class.java)
     private val notifications = app.getSystemService(NotificationManager::class.java)
@@ -47,12 +48,12 @@ class NotificationScheduler(
             }
     }
 
-    suspend fun schedule(event: Event) {
+    override suspend fun schedule(event: Event) {
         val offsets = rules.observeRules(NotificationTarget.EVENT, event.id).first().filter { it.enabled }.map { it.minutesBefore }
         arm(NotificationTarget.EVENT, event.id, nextFireTime(event.start, offsets, now()))
     }
 
-    fun cancel(eventId: String) = disarm(NotificationTarget.EVENT, eventId)
+    override suspend fun cancel(eventId: String) = disarm(NotificationTarget.EVENT, eventId)
 
     suspend fun schedule(reminder: Reminder) {
         val offsets = rules.observeRules(NotificationTarget.REMINDER, reminder.id).first().filter { it.enabled }.map { it.minutesBefore }

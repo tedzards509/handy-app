@@ -19,3 +19,4 @@ captures/
 /.idea/studiobot.xml
 /.idea/other.xml
 /.idea/markdown.xml
+.claude/worktrees/

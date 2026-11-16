@@ -70,4 +70,39 @@
     <string name="widget_shopping_list">Shopping list</string>
     <string name="add_item">Add item</string>
     <string name="item">Item</string>
+    <string name="delete_named">Delete %1$s?</string>
+    <string name="close">Close</string>
+    <string name="remove">Remove</string>
+    <string name="name">Name</string>
+    <string name="today">Today</string>
+    <string name="select_date">Select date</string>
+    <string name="search_events">Search</string>
+    <string name="calendars">Calendars</string>
+    <string name="categories">Categories</string>
+    <string name="add_calendar">New calendar</string>
+    <string name="add_category">New category</string>
+    <string name="calendar_default_name">Personal</string>
+    <string name="calendar_birthdays">Birthdays</string>
+    <string name="show_device_calendars">Device calendars</string>
+    <string name="show_birthdays">Contact birthdays</string>
+    <string name="new_event">New event</string>
+    <string name="event_title">Title</string>
+    <string name="description">Description</string>
+    <string name="all_day">All day</string>
+    <string name="no_category">No category</string>
+    <string name="add_notification">Add notification</string>
+    <string name="reminder_at_start">At start</string>
+    <plurals name="reminder_minutes">
+        <item quantity="one">%1$d minute before</item>
+        <item quantity="other">%1$d minutes before</item>
+    </plurals>
+    <plurals name="reminder_hours">
+        <item quantity="one">%1$d hour before</item>
+        <item quantity="other">%1$d hours before</item>
+    </plurals>
+    <plurals name="reminder_days">
+        <item quantity="one">%1$d day before</item>
+        <item quantity="other">%1$d days before</item>
+    </plurals>
+    <string name="more_events">+%1$d</string>
 </resources>
