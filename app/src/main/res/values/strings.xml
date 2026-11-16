@@ -105,4 +105,14 @@
         <item quantity="other">%1$d days before</item>
     </plurals>
     <string name="more_events">+%1$d</string>
+    <string name="new_activity_list">New list</string>
+    <string name="new_activity_idea">New idea</string>
+    <string name="idea_description">Description</string>
+    <string name="idea_motivation">Motivation %1$d</string>
+    <string name="quick_add_idea">Quick add</string>
+    <string name="fill_slot">Fill a slot</string>
+    <string name="accept">Accept</string>
+    <string name="reject">Reject</string>
+    <string name="slot_filled">Slot filled</string>
+    <string name="no_more_suggestions">No more suggestions</string>
 </resources>

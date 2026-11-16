@@ -1,0 +1,104 @@
+package eu.edzards.handyapp.feature.activities.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import eu.edzards.handyapp.R
+import eu.edzards.handyapp.core.di.appViewModel
+import eu.edzards.handyapp.feature.activities.domain.ActivityIdea
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ActivityListScreen(listId: String, onBack: () -> Unit, onFillSlot: () -> Unit) {
+    val vm = appViewModel(key = listId) { ActivityListViewModel(listId, activityRepository, calendarRepository) }
+    val categories by vm.categories.collectAsStateWithLifecycle()
+    val list by vm.list.collectAsStateWithLifecycle()
+    val ideas by vm.ideas.collectAsStateWithLifecycle()
+    var editingIdea by remember { mutableStateOf<ActivityIdea?>(null) }
+    var editingList by remember { mutableStateOf(false) }
+    var quick by remember { mutableStateOf("") }
+    val current = list
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(current?.name.orEmpty()) },
+                navigationIcon = {
+                    IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) }
+                },
+                actions = {
+                    if (current?.categoryId != null) {
+                        IconButton(onFillSlot) { Icon(Icons.Outlined.EventAvailable, stringResource(R.string.fill_slot)) }
+                    }
+                    IconButton({ editingList = true }) { Icon(Icons.Outlined.Edit, stringResource(R.string.edit)) }
+                },
+            )
+        },
+    ) { padding ->
+        Column(Modifier.padding(padding)) {
+            OutlinedTextField(
+                value = quick,
+                onValueChange = { quick = it },
+                label = { Text(stringResource(R.string.quick_add_idea)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = {
+                    if (quick.isNotBlank()) vm.saveIdea(ActivityIdea(listId = listId, title = quick.trim()))
+                    quick = ""
+                }),
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+            )
+            LazyColumn {
+                items(ideas.sortedByDescending { it.motivation }, key = { it.id }) { idea ->
+                    ListItem(
+                        headlineContent = { Text(idea.title) },
+                        supportingContent = idea.description.takeIf { it.isNotBlank() }?.let { { Text(it, maxLines = 2) } },
+                        trailingContent = { Text(idea.motivation.toString()) },
+                        modifier = Modifier.clickable { editingIdea = idea },
+                    )
+                }
+            }
+        }
+    }
+
+    editingIdea?.let { idea ->
+        IdeaDialog(
+            idea, emptyList(), onDismiss = { editingIdea = null },
+            onSave = { vm.saveIdea(it); editingIdea = null },
+            onDelete = { vm.deleteIdea(idea.id); editingIdea = null },
+        )
+    }
+    if (editingList && current != null) {
+        ListDialog(
+            current, categories, onDismiss = { editingList = false },
+            onDelete = { vm.deleteList(current.id); onBack() },
+        ) { vm.saveList(it); editingList = false }
+    }
+}

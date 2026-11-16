@@ -27,6 +27,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import eu.edzards.handyapp.feature.activities.ui.ActivitiesScreen
+import eu.edzards.handyapp.feature.activities.ui.ActivityListScreen
+import eu.edzards.handyapp.feature.activities.ui.FillSlotScreen
 import eu.edzards.handyapp.feature.calendar.ui.DailyScreen
 import eu.edzards.handyapp.feature.calendar.ui.MonthlyScreen
 import eu.edzards.handyapp.feature.calendar.ui.MultiDayScreen
@@ -87,7 +89,12 @@ fun AppShell() {
             }
             composable<NoteEditorRoute> { NoteEditorScreen(it.toRoute<NoteEditorRoute>().noteId) { navController.popBackStack() } }
             composable<DiaryRoute> { DiaryScreen(openDrawer) }
-            composable<ActivitiesRoute> { ActivitiesScreen(openDrawer) }
+            composable<ActivitiesRoute> { ActivitiesScreen(openDrawer) { navController.navigate(ActivityListRoute(it)) } }
+            composable<ActivityListRoute> {
+                val listId = it.toRoute<ActivityListRoute>().listId
+                ActivityListScreen(listId, { navController.popBackStack() }) { navController.navigate(FillSlotRoute(listId)) }
+            }
+            composable<FillSlotRoute> { FillSlotScreen(it.toRoute<FillSlotRoute>().listId) { navController.popBackStack() } }
             composable<RemindersRoute> { RemindersScreen(openDrawer) }
         }
     }
