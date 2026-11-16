@@ -40,6 +40,9 @@ interface CalendarDao {
     )
     fun searchEvents(query: String): Flow<List<EventEntity>>
 
+    @Query("SELECT * FROM events WHERE deleted = 0 AND templateItemId IS NOT NULL AND startAt >= :from AND startAt < :to")
+    suspend fun getTemplateCopies(from: Long, to: Long): List<EventEntity>
+
     @Query("SELECT * FROM events WHERE deleted = 0 AND id = :id")
     suspend fun getEvent(id: String): EventEntity?
 

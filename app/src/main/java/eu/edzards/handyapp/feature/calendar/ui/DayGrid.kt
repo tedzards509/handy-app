@@ -71,7 +71,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.feature.calendar.domain.Event
-import eu.edzards.handyapp.feature.calendar.domain.EventKind
 import eu.edzards.handyapp.feature.calendar.domain.GridSpan
 import eu.edzards.handyapp.feature.calendar.domain.MINUTES_PER_DAY
 import eu.edzards.handyapp.feature.calendar.domain.Placement
@@ -117,6 +116,7 @@ fun DayGrid(
     onRetime: (event: Event, start: Instant, end: Instant) -> Unit,
     modifier: Modifier = Modifier,
     onSwipe: ((Int) -> Unit)? = null,
+    showDates: Boolean = true,
 ) {
     val origin = days.first()
     val density = LocalDensity.current
@@ -165,7 +165,7 @@ fun DayGrid(
     Column(modifier) {
         Row(Modifier.graphicsLayer { translationX = swipeOffset }) {
             Spacer(Modifier.width(TimeColumnWidth))
-            days.forEach { DayHeader(it, it == now.toLocalDate(), Modifier.weight(1f)) }
+            days.forEach { DayHeader(it, it == now.toLocalDate(), showDates, Modifier.weight(1f)) }
         }
         if (allDay.isNotEmpty()) {
             Row(Modifier.graphicsLayer { translationX = swipeOffset }.padding(vertical = 2.dp)) {
@@ -278,6 +278,7 @@ fun DayGrid(
                             EventBlock(
                                 item = item,
                                 color = colorOf(item.event),
+                                zone = zone,
                                 dimmed = draft?.event?.id == item.event.id,
                                 columnPx = columnPx,
                                 hourPx = hourPx,
@@ -388,7 +389,7 @@ private fun Modifier.verticalPinch(onZoom: (factor: Float, focusY: Float) -> Uni
 }
 
 @Composable
-private fun DayHeader(date: LocalDate, isToday: Boolean, modifier: Modifier) {
+private fun DayHeader(date: LocalDate, isToday: Boolean, showDate: Boolean, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     Column(modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
@@ -396,7 +397,7 @@ private fun DayHeader(date: LocalDate, isToday: Boolean, modifier: Modifier) {
             style = MaterialTheme.typography.labelSmall,
             color = if (isToday) colors.primary else colors.onSurfaceVariant,
         )
-        Box(
+        if (showDate) Box(
             Modifier
                 .size(32.dp)
                 .clip(CircleShape)
@@ -466,6 +467,7 @@ private fun TimeLabels(hourDp: Float) {
 private fun EventBlock(
     item: PlacedEvent,
     color: Color,
+    zone: ZoneId,
     dimmed: Boolean,
     columnPx: Float,
     hourPx: Float,
@@ -481,9 +483,7 @@ private fun EventBlock(
     val currentRelease by rememberUpdatedState(onRelease)
     val (event, day, segment, placement) = item
     val height = minutesToPx(maxOf(segment.duration, MIN_VISUAL_MINUTES).toFloat(), hourPx)
-    val slot = event.kind == EventKind.SLOT
-    val background = if (slot) color.copy(alpha = 0.3f) else color
-    val content = if (slot) MaterialTheme.colorScheme.onSurface else contentColorFor(color)
+    val (background, content) = eventFill(event, color)
     Box(
         Modifier
             .zIndex(placement.depth.toFloat())
@@ -546,7 +546,7 @@ private fun EventBlock(
             )
             if (segment.duration >= 45) {
                 Text(
-                    eventTimeText(event, ZoneId.systemDefault()),
+                    eventTimeText(event, zone),
                     style = MaterialTheme.typography.labelSmall,
                     color = content,
                     maxLines = 1,

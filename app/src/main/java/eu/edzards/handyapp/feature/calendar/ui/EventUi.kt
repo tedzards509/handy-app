@@ -10,7 +10,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
+import eu.edzards.handyapp.feature.calendar.domain.Calendar
+import eu.edzards.handyapp.feature.calendar.domain.Category
 import eu.edzards.handyapp.feature.calendar.domain.Event
+import eu.edzards.handyapp.feature.calendar.domain.EventKind
 import eu.edzards.handyapp.feature.calendar.domain.GridSpan
 import java.time.Duration
 import java.time.Instant
@@ -43,6 +46,11 @@ fun contentColorFor(background: Color) = if (background.luminance() > 0.5f) Colo
 fun rememberEventColors(vm: CalendarViewModel): (Event) -> Color {
     val calendars by vm.calendars.collectAsStateWithLifecycle()
     val categories by vm.categories.collectAsStateWithLifecycle()
+    return rememberEventColors(calendars, categories)
+}
+
+@Composable
+fun rememberEventColors(calendars: List<Calendar>, categories: List<Category>): (Event) -> Color {
     val fallback = MaterialTheme.colorScheme.primary
     return remember(calendars, categories, fallback) {
         val calendarColors = calendars.associate { it.id to it.color }
@@ -51,6 +59,11 @@ fun rememberEventColors(vm: CalendarViewModel): (Event) -> Color {
         colorOf
     }
 }
+
+/** Background and content color of an event block; category slots are translucent. */
+@Composable
+fun eventFill(event: Event, color: Color): Pair<Color, Color> =
+    if (event.kind == EventKind.SLOT) color.copy(alpha = 0.3f) to MaterialTheme.colorScheme.onSurface else color to contentColorFor(color)
 
 @Composable
 fun eventTimeText(event: Event, zone: ZoneId): String =

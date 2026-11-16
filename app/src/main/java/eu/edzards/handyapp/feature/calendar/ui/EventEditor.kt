@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
+import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.Delete
@@ -55,6 +56,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.feature.calendar.domain.CalendarSource
+import eu.edzards.handyapp.feature.calendar.domain.Category
+import eu.edzards.handyapp.feature.calendar.domain.EventKind
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -81,6 +84,7 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
     }
     var calendarId by remember(draft) { mutableStateOf(event.calendarId) }
     var categoryId by remember(draft) { mutableStateOf(event.categoryId) }
+    var kind by remember(draft) { mutableStateOf(event.kind) }
     var reminders by remember(draft) { mutableStateOf(draft.reminders) }
 
     val valid = if (allDay) !end.toLocalDate().isBefore(start.toLocalDate()) else end.isAfter(start)
@@ -93,7 +97,8 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
         vm.save(
             draft.copy(
                 event = event.copy(
-                    title = title.trim(),
+                    title = slotTitle(title, kind, categories.firstOrNull { it.id == categoryId }),
+                    kind = kind,
                     description = description.trim(),
                     allDay = allDay,
                     start = s.toInstant(),
@@ -171,6 +176,7 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
                     options = local.map { Triple(it.id, it.name, Color(it.color)) },
                     onPick = { calendarId = it },
                 )
+                KindRow(kind, enabled = !readOnly) { kind = it }
                 if (!readOnly || categoryId != null) {
                     val category = categories.firstOrNull { it.id == categoryId }
                     MenuRow(
@@ -227,7 +233,7 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
 }
 
 @Composable
-private fun PlainField(
+fun PlainField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
@@ -255,7 +261,7 @@ private fun PlainField(
 }
 
 @Composable
-private fun FormRow(icon: ImageVector?, content: @Composable RowScope.() -> Unit) {
+fun FormRow(icon: ImageVector?, content: @Composable RowScope.() -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -297,7 +303,7 @@ private fun DateTimeRow(
 }
 
 @Composable
-private fun <T> MenuRow(
+fun <T> MenuRow(
     icon: ImageVector?,
     text: String,
     color: Color?,
@@ -338,6 +344,23 @@ private fun <T> MenuRow(
         }
     }
 }
+
+@Composable
+fun KindRow(kind: EventKind, enabled: Boolean, onPick: (EventKind) -> Unit) {
+    val labels = mapOf(EventKind.EVENT to stringResource(R.string.kind_event), EventKind.SLOT to stringResource(R.string.kind_slot))
+    MenuRow(
+        icon = Icons.Outlined.Category,
+        text = labels.getValue(kind),
+        color = null,
+        enabled = enabled,
+        options = labels.map { (value, label) -> Triple(value, label, null) },
+        onPick = onPick,
+    )
+}
+
+/** A slot without its own title is named after its category. */
+fun slotTitle(title: String, kind: EventKind, category: Category?) =
+    title.trim().ifEmpty { if (kind == EventKind.SLOT) category?.name.orEmpty() else "" }
 
 @Composable
 fun ColorDot(color: Color, modifier: Modifier = Modifier) {

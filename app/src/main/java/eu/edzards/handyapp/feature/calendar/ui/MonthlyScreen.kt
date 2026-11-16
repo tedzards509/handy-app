@@ -201,11 +201,11 @@ private fun DayCell(
             )
         }
         events.take(3).forEach { event ->
-            val color = colorOf(event)
+            val (color, content) = eventFill(event, colorOf(event))
             Text(
                 event.title,
                 style = MaterialTheme.typography.labelSmall,
-                color = contentColorFor(color),
+                color = content,
                 maxLines = 1,
                 overflow = TextOverflow.Clip,
                 modifier = Modifier

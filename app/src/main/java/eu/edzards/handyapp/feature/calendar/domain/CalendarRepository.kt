@@ -21,6 +21,9 @@ interface CalendarRepository {
     /** Local events in visible calendars whose title or description contains [query], newest first. */
     fun searchEvents(query: String): Flow<List<Event>>
     suspend fun getEvent(id: String): Event?
+
+    /** Events copied from a schedule template starting in [from, to), in any calendar. */
+    suspend fun templateCopies(from: Instant, to: Instant): List<Event>
     suspend fun saveEvent(event: Event)
     suspend fun deleteEvent(id: String)
 }
