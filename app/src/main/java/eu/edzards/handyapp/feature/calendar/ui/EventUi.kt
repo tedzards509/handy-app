@@ -28,6 +28,7 @@ val timeFormatter: DateTimeFormatter = DateTimeFormatter.ofLocalizedTime(FormatS
 val hourFormatter: DateTimeFormatter =
     DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), "j"))
 val dateFormatter: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+val dateTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
 val monthFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("LLLL yyyy")
 val weekdayFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE")
 

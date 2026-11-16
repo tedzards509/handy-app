@@ -6,17 +6,20 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
-/** FIXED_TIME repeats on a grid anchored at [Reminder.anchorAt]; COOLDOWN restarts the interval on completion. */
-enum class ReminderType { FIXED_TIME, COOLDOWN }
+/**
+ * ONCE is due at [Reminder.anchorAt] and is disabled when completed; FIXED_TIME repeats on a grid anchored at
+ * [Reminder.anchorAt]; COOLDOWN restarts the interval on completion.
+ */
+enum class ReminderType { FIXED_TIME, COOLDOWN, ONCE }
 
-/** [intervalUnit] is one of HOURS, DAYS, WEEKS, MONTHS. */
+/** [intervalUnit] is one of HOURS, DAYS, WEEKS, MONTHS; the interval is ignored for ONCE. */
 data class Reminder(
     val id: String = newId(),
     val title: String,
     val notes: String = "",
-    val type: ReminderType,
-    val intervalAmount: Int,
-    val intervalUnit: ChronoUnit,
+    val type: ReminderType = ReminderType.ONCE,
+    val intervalAmount: Int = 1,
+    val intervalUnit: ChronoUnit = ChronoUnit.DAYS,
     val anchorAt: Instant,
     val nextDueAt: Instant = anchorAt,
     val lastCompletedAt: Instant? = null,
@@ -24,9 +27,20 @@ data class Reminder(
 )
 
 fun Reminder.completedAt(time: Instant, zone: ZoneId): Reminder =
-    copy(lastCompletedAt = time, nextDueAt = nextDueAfterCompletion(time, zone))
+    copy(lastCompletedAt = time, nextDueAt = nextDueAfterCompletion(time, zone), enabled = enabled && type != ReminderType.ONCE)
+
+/** Due time after creating or editing; an edit that keeps the schedule of [previous] keeps its due time. */
+fun Reminder.dueAfterEdit(previous: Reminder?, now: Instant, zone: ZoneId): Instant = when {
+    previous != null && type == previous.type && anchorAt == previous.anchorAt &&
+        intervalAmount == previous.intervalAmount && intervalUnit == previous.intervalUnit -> previous.nextDueAt
+    type == ReminderType.ONCE -> anchorAt
+    type == ReminderType.COOLDOWN -> nextDueAfterCompletion(lastCompletedAt ?: now, zone)
+    anchorAt.isAfter(now) -> anchorAt
+    else -> copy(nextDueAt = anchorAt).nextDueAfterCompletion(now, zone)
+}
 
 fun Reminder.nextDueAfterCompletion(completedAt: Instant, zone: ZoneId): Instant = when (type) {
+    ReminderType.ONCE -> nextDueAt
     ReminderType.COOLDOWN -> completedAt.atZone(zone).plus(intervalAmount.toLong(), intervalUnit).toInstant()
     ReminderType.FIXED_TIME -> {
         // Completing an occurrence (even early) moves past it; computed from the anchor so months don't drift.

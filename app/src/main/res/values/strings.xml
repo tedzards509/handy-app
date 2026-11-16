@@ -36,12 +36,12 @@
     <string name="field_type_choice">Multiple choice</string>
     <string name="field_type_single_choice">Single choice</string>
     <string name="field_type_text">Text</string>
-    <string name="nav_reminders">Reminders</string>
     <string name="delete">Delete</string>
     <string name="add_reminder">Add reminder</string>
     <string name="edit_reminder">Edit reminder</string>
     <string name="reminder_title">Title</string>
     <string name="reminder_done">Done</string>
+    <string name="type_once">Once</string>
     <string name="type_fixed">Fixed time</string>
     <string name="type_cooldown">Cooldown</string>
     <string name="every">Every</string>
@@ -86,6 +86,8 @@
     <string name="show_device_calendars">Device calendars</string>
     <string name="show_birthdays">Contact birthdays</string>
     <string name="new_event">New event</string>
+    <string name="fab_event">Event</string>
+    <string name="fab_reminder">Reminder</string>
     <string name="event_title">Title</string>
     <string name="description">Description</string>
     <string name="all_day">All day</string>

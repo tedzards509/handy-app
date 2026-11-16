@@ -1,7 +1,7 @@
 # Handy app
 
 Personal Android assistant: widget-based notes, a daily diary with self-defined fields, activity idea lists,
-a Google-Calendar-style calendar with weekly schedule templates, and recurring reminders. All features share
+a Google-Calendar-style calendar with weekly schedule templates, and one-shot or recurring reminders. All features share
 one Room database so they can cross-reference each other (activity lists fill calendar category slots, etc.).
 Full product spec: [concept.md](concept.md).
 
@@ -34,7 +34,7 @@ core/
   navigation/            routes, drawer sections, AppShell (drawer + NavHost), Navigation (area back stacks)
   notification/          notification rules for events, reminders and the daily diary prompt
   ui/                    shared UI, check here first:
-                           ScreenScaffold, AddFab, SectionHeader, CheckRow, ChoiceChips, PlainTextField
+                           ScreenScaffold, AddFab, ExpandableFab (+ FabAction), SectionHeader, CheckRow, ChoiceChips, PlainTextField
                            EditorDialog (Delete left, Cancel, primary Save), ConfirmDialog, NameDialog
                            ColorPicker (+ COLOR_PRESETS, ColorDot), NotificationOffsetPicker (+ reminderText)
                            DragReorderColumn (handle drag + a11y moves), DatePickerFor, TimePickerFor,
@@ -43,8 +43,9 @@ feature/
   notes/                 folders, notes, ordered widgets (type + JSON payload)
   diary/                 field definitions, entries per day, field values
   activities/            activity lists (linked to calendar categories), ideas with motivation
-  calendar/              calendars, categories, events, schedule templates, week assignments
-  reminders/             FIXED_TIME and COOLDOWN reminders, completion history
+  calendar/              calendars, categories, events, schedule templates, week assignments; reminder UI
+                         (agenda rows, editor, created from the calendar FAB)
+  reminders/             ONCE, FIXED_TIME and COOLDOWN reminders, completion history (domain and data only)
 ```
 
 Each feature has `data/` (entities, DAO, repository impl), `domain/` (models, repository interface) and
@@ -55,7 +56,7 @@ Each feature has `data/` (entities, DAO, repository impl), `domain/` (models, re
 `core/navigation/Routes.kt`. Two areas, each a nested graph with its own back stack:
 
 - `CalendarGraph` (home, bottom of the stack): `ScheduleRoute`, `DailyRoute`, `MultiDayRoute`, `MonthlyRoute`,
-  `WeekTemplatesRoute` (drawer, replace each other), `RemindersRoute` (no drawer item, to be folded into the calendar).
+  `WeekTemplatesRoute` (drawer, replace each other). Reminders live in the calendar views, not a route.
 - `NotebookGraph`: `NotesRoute` (root), `DiaryRoute`, `ActivitiesRoute`, `NoteEditorRoute(noteId)`,
   `ActivityListRoute(listId)`, `FillSlotRoute(listId)`.
 

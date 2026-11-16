@@ -1,6 +1,8 @@
 package eu.edzards.handyapp.core.ui
 
 import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -77,5 +79,21 @@ class SharedComponentsTest {
         assertEquals(COLOR_PRESETS[2], color)
         rule.onNodeWithContentDescription("Custom color").performClick()
         rule.onNodeWithContentDescription("Hue").assertIsEnabled()
+    }
+
+    @Test
+    fun expandableFabRevealsActionsAndFoldsAfterOne() {
+        val picked = mutableListOf<String>()
+        rule.setContent {
+            ExpandableFab(
+                "Create",
+                listOf(FabAction("Event", Icons.Filled.Add) { picked += "event" }, FabAction("Reminder", Icons.Filled.Add) { picked += "reminder" }),
+            )
+        }
+        rule.onNodeWithContentDescription("Reminder").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Create").performClick()
+        rule.onNodeWithContentDescription("Reminder").performClick()
+        rule.runOnIdle { assertEquals(listOf("reminder"), picked) }
+        rule.onNodeWithContentDescription("Event").assertDoesNotExist()
     }
 }

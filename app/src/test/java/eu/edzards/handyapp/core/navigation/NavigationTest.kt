@@ -33,7 +33,6 @@ class NavigationTest {
                     composable<MultiDayRoute> { Screen("MultiDay") }
                     composable<MonthlyRoute> { Screen("Monthly") }
                     composable<WeekTemplatesRoute> { Screen("WeekTemplates") }
-                    composable<RemindersRoute> { Screen("Reminders") }
                 }
                 navigation<NotebookGraph>(startDestination = NotesRoute) {
                     composable<NotesRoute> { Screen("Notes") }

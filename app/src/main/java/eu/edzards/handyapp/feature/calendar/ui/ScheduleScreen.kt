@@ -1,6 +1,7 @@
 package eu.edzards.handyapp.feature.calendar.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,10 +40,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
-import eu.edzards.handyapp.core.ui.AddFab
+import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.calendar.domain.Event
+import eu.edzards.handyapp.feature.reminders.domain.Reminder
+import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 
@@ -51,20 +58,12 @@ fun ScheduleScreen(onOpenDrawer: () -> Unit) {
     var days by rememberSaveable { mutableIntStateOf(PAGE_DAYS) }
     LaunchedEffect(vm.date, days) { vm.showRange(vm.date, days) }
     val events by vm.events.collectAsStateWithLifecycle()
+    val reminderVm = reminderViewModel()
+    val reminders by reminderVm.reminders.collectAsStateWithLifecycle()
+    val haptics = rememberHaptics()
     val colorOf = rememberEventColors(vm)
     val today = LocalDate.now(vm.zone)
-    val byDay = remember(events, vm.date, days) {
-        val end = vm.date.plusDays(days.toLong())
-        val map = sortedMapOf<LocalDate, MutableList<Event>>()
-        events.forEach { event ->
-            var date = maxOf(event.start.atZone(vm.zone).toLocalDate(), vm.date)
-            while (date < end && event.occursOn(date, vm.zone)) {
-                map.getOrPut(date) { mutableListOf() } += event
-                date = date.plusDays(1)
-            }
-        }
-        map.toList()
-    }
+    val byDay = remember(events, reminders, vm.date, days, today) { agendaDays(events, reminders, vm.date, days, today, vm.zone) }
     val listState = rememberLazyListState()
     LaunchedEffect(vm.date) { listState.scrollToItem(0) }
     val nearEnd by remember {
@@ -72,21 +71,12 @@ fun ScheduleScreen(onOpenDrawer: () -> Unit) {
     }
     LaunchedEffect(nearEnd, days) { if (nearEnd && days < MAX_DAYS) days += PAGE_DAYS }
 
-    CalendarFrame(
-        vm = vm,
-        title = vm.date.format(monthFormatter),
-        onOpenDrawer = onOpenDrawer,
-        floatingActionButton = {
-            AddFab(stringResource(R.string.new_event), {
-                val start = vm.date.atTime(LocalTime.now(vm.zone).withMinute(0).withSecond(0).withNano(0).plusHours(1))
-                vm.openNew(start.atZone(vm.zone).toInstant(), start.plusHours(1).atZone(vm.zone).toInstant())
-            })
-        },
-    ) { padding ->
+    CalendarFrame(vm = vm, title = vm.date.format(monthFormatter), onOpenDrawer = onOpenDrawer) { padding ->
         LazyColumn(state = listState, contentPadding = padding) {
-            byDay.forEachIndexed { index, (date, dayEvents) ->
+            byDay.forEachIndexed { index, day ->
+                val date = day.date
                 val month = YearMonth.from(date)
-                if (index == 0 || YearMonth.from(byDay[index - 1].first) != month) {
+                if (index == 0 || YearMonth.from(byDay[index - 1].date) != month) {
                     item(key = "m$month") {
                         Text(
                             month.atDay(1).format(monthFormatter),
@@ -96,23 +86,55 @@ fun ScheduleScreen(onOpenDrawer: () -> Unit) {
                     }
                 }
                 item(key = date.toString()) {
-                    AgendaDay(date, date == today, dayEvents, vm.zone, colorOf, vm::open, Modifier.animateItem())
+                    AgendaDay(
+                        day = day,
+                        isToday = date == today,
+                        now = Instant.now(),
+                        zone = vm.zone,
+                        colorOf = colorOf,
+                        onClick = vm::open,
+                        onReminderClick = reminderVm::open,
+                        onReminderDone = { haptics.confirm(); reminderVm.complete(it.id) },
+                        modifier = Modifier.animateItem(),
+                    )
                 }
             }
         }
     }
 }
 
+/** One agenda row: the events covering [date] and the open reminders due on it. */
+data class AgendaDayItems(val date: LocalDate, val events: List<Event>, val reminders: List<Reminder>)
+
+/** Days from [from] on with events or reminders; overdue reminders are listed today, so only when today is shown. */
+fun agendaDays(events: List<Event>, reminders: List<Reminder>, from: LocalDate, days: Int, today: LocalDate, zone: ZoneId): List<AgendaDayItems> {
+    val end = from.plusDays(days.toLong())
+    val byEvents = mutableMapOf<LocalDate, MutableList<Event>>()
+    events.forEach { event ->
+        var date = maxOf(event.start.atZone(zone).toLocalDate(), from)
+        while (date < end && event.occursOn(date, zone)) {
+            byEvents.getOrPut(date) { mutableListOf() } += event
+            date = date.plusDays(1)
+        }
+    }
+    val byReminders = reminders.groupBy { maxOf(it.nextDueAt.atZone(zone).toLocalDate(), today) }.filterKeys { it >= from && it < end }
+    return (byEvents.keys + byReminders.keys).sorted()
+        .map { AgendaDayItems(it, byEvents[it].orEmpty(), byReminders[it].orEmpty().sortedBy(Reminder::nextDueAt)) }
+}
+
 @Composable
 private fun AgendaDay(
-    date: LocalDate,
+    day: AgendaDayItems,
     isToday: Boolean,
-    events: List<Event>,
+    now: Instant,
     zone: ZoneId,
     colorOf: (Event) -> Color,
     onClick: (Event) -> Unit,
+    onReminderClick: (Reminder) -> Unit,
+    onReminderDone: (Reminder) -> Unit,
     modifier: Modifier,
 ) {
+    val (date, events, reminders) = day
     val colors = MaterialTheme.colorScheme
     Row(modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
         Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -133,6 +155,9 @@ private fun AgendaDay(
             }
         }
         Column(Modifier.weight(1f).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            reminders.forEach { reminder ->
+                ReminderRow(reminder, overdue = reminder.nextDueAt < now, zone, { onReminderClick(reminder) }, { onReminderDone(reminder) })
+            }
             events.forEach { event ->
                 val (color, content) = eventFill(event, colorOf(event))
                 Column(
@@ -155,5 +180,34 @@ private fun AgendaDay(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ReminderRow(reminder: Reminder, overdue: Boolean, zone: ZoneId, onClick: () -> Unit, onDone: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(start = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.NotificationsActive, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Text(
+            reminder.title,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = 12.dp),
+        )
+        Text(
+            reminder.nextDueAt.atZone(zone).format(if (overdue) dateTimeFormatter else timeFormatter),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (overdue) colors.error else colors.onSurfaceVariant,
+        )
+        IconButton(onClick = onDone) { Icon(Icons.Outlined.Check, stringResource(R.string.reminder_done)) }
     }
 }

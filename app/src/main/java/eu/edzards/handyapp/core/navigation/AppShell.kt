@@ -44,7 +44,6 @@ import eu.edzards.handyapp.feature.calendar.ui.WeekTemplatesScreen
 import eu.edzards.handyapp.feature.diary.ui.DiaryScreen
 import eu.edzards.handyapp.feature.notes.ui.NoteEditorScreen
 import eu.edzards.handyapp.feature.notes.ui.NotesScreen
-import eu.edzards.handyapp.feature.reminders.ui.RemindersScreen
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
@@ -96,7 +95,6 @@ fun AppShell() {
                 composable<MultiDayRoute> { MultiDayScreen(openDrawer) }
                 composable<MonthlyRoute> { MonthlyScreen(openDrawer) }
                 composable<WeekTemplatesRoute> { WeekTemplatesScreen(openDrawer) }
-                composable<RemindersRoute> { RemindersScreen(openDrawer) }
             }
             navigation<NotebookGraph>(startDestination = NotesRoute) {
                 composable<NotesRoute> { entry ->
