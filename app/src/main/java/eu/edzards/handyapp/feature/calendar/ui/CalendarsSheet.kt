@@ -4,8 +4,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -30,7 +28,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -41,7 +38,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.ui.COLOR_PRESETS
 import eu.edzards.handyapp.core.ui.CheckRow
-import eu.edzards.handyapp.core.ui.ColorDot
 import eu.edzards.handyapp.core.ui.ColorPicker
 import eu.edzards.handyapp.core.ui.ConfirmDialog
 import eu.edzards.handyapp.core.ui.EditorDialog
@@ -58,7 +54,7 @@ private data class ColorEdit(
     val showName: Boolean = true,
 )
 
-/** Calendar visibility toggles, device sources and categories. */
+/** Calendar and category visibility toggles, device sources, and editing of both. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarsSheet(vm: CalendarViewModel, onDismiss: () -> Unit) {
@@ -107,12 +103,10 @@ fun CalendarsSheet(vm: CalendarViewModel, onDismiss: () -> Unit) {
 
             item { SectionHeader(stringResource(R.string.categories), Modifier.padding(top = 8.dp)) { editing = ColorEdit(isCalendar = false) } }
             items(categories, key = { it.id }) { category ->
-                Row(
-                    Modifier.clickable { editing = ColorEdit(isCalendar = false, category = category) }.padding(start = 24.dp, end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ColorDot(Color(category.color))
-                    Text(category.name, Modifier.weight(1f).padding(start = 20.dp))
+                CheckRow(category.name, category.visible, { vm.saveCategory(category.copy(visible = it)) }, color = Color(category.color)) {
+                    IconButton(onClick = { editing = ColorEdit(isCalendar = false, category = category) }) {
+                        Icon(Icons.Outlined.Edit, stringResource(R.string.edit))
+                    }
                     IconButton(onClick = { confirmDelete = category.name to { vm.deleteCategory(category.id) } }) {
                         Icon(Icons.Outlined.Delete, stringResource(R.string.delete))
                     }
@@ -168,7 +162,7 @@ private fun SourceButton(icon: ImageVector, label: String, onClick: () -> Unit) 
 }
 
 @Composable
-private fun NameColorDialog(
+fun NameColorDialog(
     title: String,
     initialName: String,
     initialColor: Int,
