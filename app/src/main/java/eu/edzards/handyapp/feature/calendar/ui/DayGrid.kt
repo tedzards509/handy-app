@@ -603,11 +603,16 @@ private fun DraftOutline(
                 var base: GridSpan? = null
                 var total = Offset.Zero
                 detectDragGestures(
-                    onDragStart = { offset ->
+                    orientationLock = null,
+                    // classify by the down position: the post-slop position drifts into the neighbouring zone
+                    onDragStart = { down, _, _ ->
+                        val y = down.position.y
                         val (top, bottom) = handles
+                        // handle zones reach at most a quarter into the outline so short events keep a move area
+                        val inner = minOf(touchPx, (size.height - 2 * touchPx) / 4)
                         mode = when {
-                            top && offset.y < 2 * touchPx -> DragMode.START
-                            bottom && offset.y > size.height - 2 * touchPx -> DragMode.END
+                            top && y < touchPx + inner -> DragMode.START
+                            bottom && y > size.height - touchPx - inner -> DragMode.END
                             else -> DragMode.MOVE
                         }
                         base = currentStart()
