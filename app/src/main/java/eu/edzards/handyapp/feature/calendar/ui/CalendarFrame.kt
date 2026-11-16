@@ -54,7 +54,7 @@ fun CalendarFrame(
         title = title,
         onOpenDrawer = onOpenDrawer,
         actions = {
-            IconButton(onClick = { vm.date = LocalDate.now(vm.zone) }) {
+            IconButton(onClick = { vm.jumpTo(LocalDate.now(vm.zone)) }) {
                 Icon(Icons.Outlined.Today, stringResource(R.string.today))
             }
             IconButton(onClick = { picking = true }) {
@@ -82,7 +82,7 @@ fun CalendarFrame(
         content = content,
     )
 
-    if (picking) DatePickerFor(vm.date, { vm.date = it }, { picking = false })
+    if (picking) DatePickerFor(vm.date, vm::jumpTo, { picking = false })
     if (searching) SearchDialog(vm) { searching = false }
     if (managing) CalendarsSheet(vm) { managing = false }
     vm.editor?.let { EventEditor(it, vm) }

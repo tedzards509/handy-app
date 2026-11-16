@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -67,8 +68,16 @@ private fun shownMonth(firstIndex: Int): YearMonth = YearMonth.from(weekAt(first
 @Composable
 fun MonthlyScreen(onOpenDrawer: () -> Unit) {
     val vm = calendarViewModel()
-    var dayOpen by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState(weekIndex(YearMonth.from(vm.date).atDay(1)))
+    val month by remember { derivedStateOf { shownMonth(listState.firstVisibleItemIndex) } }
+    CalendarFrame(vm, month.atDay(1).format(monthFormatter), onOpenDrawer) { padding ->
+        MonthView(vm, listState, Modifier.padding(padding))
+    }
+}
+
+@Composable
+internal fun MonthView(vm: CalendarViewModel, listState: LazyListState, modifier: Modifier = Modifier) {
+    var dayOpen by rememberSaveable { mutableStateOf(false) }
     val month by remember { derivedStateOf { shownMonth(listState.firstVisibleItemIndex) } }
     val events by vm.events.collectAsStateWithLifecycle()
     val colorOf = rememberEventColors(vm)
@@ -81,53 +90,51 @@ fun MonthlyScreen(onOpenDrawer: () -> Unit) {
         }
     }
     // Today, the date picker and day swipes may select a date outside the shown weeks.
-    LaunchedEffect(vm.date) {
+    LaunchedEffect(vm.date, vm.jumps) {
         val index = weekIndex(vm.date)
         val first = listState.firstVisibleItemIndex
         if (index !in first until first + VISIBLE_WEEKS) listState.scrollToItem(weekIndex(YearMonth.from(vm.date).atDay(1)))
     }
 
-    CalendarFrame(vm, month.atDay(1).format(monthFormatter), onOpenDrawer) { padding ->
-        Column(Modifier.padding(padding)) {
-            WeekdayHeader(weekAt(0))
-            BoxWithConstraints(Modifier.weight(1f)) {
-                val rowHeight = maxHeight / VISIBLE_WEEKS
-                LazyColumn(state = listState, flingBehavior = rememberSnapFlingBehavior(listState)) {
-                    items(WEEK_COUNT, key = { it }) { index ->
-                        val start = weekAt(index)
-                        Column(Modifier.height(rowHeight)) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            Row(Modifier.weight(1f)) {
-                                (0 until 7).forEach { weekday ->
-                                    val date = start.plusDays(weekday.toLong())
-                                    DayCell(
-                                        date = date,
-                                        inMonth = YearMonth.from(date) == month,
-                                        isToday = date == today,
-                                        isSelected = dayOpen && date == vm.date,
-                                        events = events.filter { it.occursOn(date, vm.zone) },
-                                        colorOf = colorOf,
-                                        onClick = {
-                                            if (dayOpen && date == vm.date) {
-                                                dayOpen = false
-                                            } else {
-                                                vm.date = date
-                                                dayOpen = true
-                                            }
-                                        },
-                                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                                    )
-                                }
+    Column(modifier) {
+        WeekdayHeader(weekAt(0))
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val rowHeight = maxHeight / VISIBLE_WEEKS
+            LazyColumn(state = listState, flingBehavior = rememberSnapFlingBehavior(listState)) {
+                items(WEEK_COUNT, key = { it }) { index ->
+                    val start = weekAt(index)
+                    Column(Modifier.height(rowHeight)) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(Modifier.weight(1f)) {
+                            (0 until 7).forEach { weekday ->
+                                val date = start.plusDays(weekday.toLong())
+                                DayCell(
+                                    date = date,
+                                    inMonth = YearMonth.from(date) == month,
+                                    isToday = date == today,
+                                    isSelected = dayOpen && date == vm.date,
+                                    events = events.filter { it.occursOn(date, vm.zone) },
+                                    colorOf = colorOf,
+                                    onClick = {
+                                        if (dayOpen && date == vm.date) {
+                                            dayOpen = false
+                                        } else {
+                                            vm.date = date
+                                            dayOpen = true
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                                )
                             }
                         }
                     }
                 }
             }
-            AnimatedVisibility(dayOpen, enter = expandVertically(), exit = shrinkVertically()) {
-                Column(Modifier.fillMaxHeight(0.55f)) {
-                    HorizontalDivider()
-                    CalendarDayGrid(vm, listOf(vm.date), Modifier.fillMaxSize()) { vm.date = vm.date.plusDays(it.toLong()) }
-                }
+        }
+        AnimatedVisibility(dayOpen, enter = expandVertically(), exit = shrinkVertically()) {
+            Column(Modifier.fillMaxHeight(0.55f)) {
+                HorizontalDivider()
+                CalendarDayGrid(vm, listOf(vm.date), Modifier.fillMaxSize()) { vm.date = vm.date.plusDays(it.toLong()) }
             }
         }
     }

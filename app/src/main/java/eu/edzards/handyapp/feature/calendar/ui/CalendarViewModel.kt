@@ -1,6 +1,7 @@
 package eu.edzards.handyapp.feature.calendar.ui
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -49,6 +50,15 @@ class CalendarViewModel(
     val zone: ZoneId = ZoneId.systemDefault()
 
     var date by mutableStateOf(LocalDate.now(zone))
+
+    /** Bumped by [jumpTo], so views scroll back to [date] even when it did not change. */
+    var jumps by mutableIntStateOf(0)
+        private set
+
+    fun jumpTo(target: LocalDate) {
+        date = target
+        jumps++
+    }
 
     var editor by mutableStateOf<EventDraft?>(null)
         private set
