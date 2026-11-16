@@ -1,25 +1,24 @@
 package eu.edzards.handyapp.feature.calendar.ui
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -27,17 +26,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,48 +49,79 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
-import kotlin.math.abs
 
-/** Month grid; tapping a day opens its time grid below for creating and retiming events. */
+private const val VISIBLE_WEEKS = 6
+private val firstWeek = weekStartOf(LocalDate.of(1900, 1, 1))
+private const val WEEK_COUNT = 400 * 53
+
+private fun weekIndex(date: LocalDate) = ChronoUnit.WEEKS.between(firstWeek, weekStartOf(date)).toInt()
+private fun weekAt(index: Int): LocalDate = firstWeek.plusWeeks(index.toLong())
+
+/** Month of the six weeks shown from [firstIndex]: the one holding their middle. */
+private fun shownMonth(firstIndex: Int): YearMonth = YearMonth.from(weekAt(firstIndex + 2).plusDays(3))
+
+/**
+ * Weeks scrolling vertically and snapping to whole weeks, six to a screen; tapping a day opens its time grid below
+ * for creating and retiming events.
+ */
 @Composable
 fun MonthlyScreen(onOpenDrawer: () -> Unit) {
     val vm = calendarViewModel()
-    val month = YearMonth.from(vm.date)
-    val gridStart = weekStartOf(month.atDay(1))
-    val weeks = ((ChronoUnit.DAYS.between(gridStart, month.atEndOfMonth()) + 7) / 7).toInt()
     var dayOpen by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(gridStart, weeks) { vm.showRange(gridStart, weeks * 7) }
+    val listState = rememberLazyListState(weekIndex(YearMonth.from(vm.date).atDay(1)))
+    val month by remember { derivedStateOf { shownMonth(listState.firstVisibleItemIndex) } }
     val events by vm.events.collectAsStateWithLifecycle()
     val colorOf = rememberEventColors(vm)
+    val today = LocalDate.now(vm.zone)
+
+    // Loads whole blocks of weeks around the visible ones, so scrolling within a block does not query again.
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.firstVisibleItemIndex / VISIBLE_WEEKS }.collect { block ->
+            vm.showRange(weekAt((block - 1) * VISIBLE_WEEKS), 4 * VISIBLE_WEEKS * 7)
+        }
+    }
+    // Today, the date picker and day swipes may select a date outside the shown weeks.
+    LaunchedEffect(vm.date) {
+        val index = weekIndex(vm.date)
+        val first = listState.firstVisibleItemIndex
+        if (index !in first until first + VISIBLE_WEEKS) listState.scrollToItem(weekIndex(YearMonth.from(vm.date).atDay(1)))
+    }
 
     CalendarFrame(vm, month.atDay(1).format(monthFormatter), onOpenDrawer) { padding ->
         Column(Modifier.padding(padding)) {
-            AnimatedContent(
-                targetState = month,
-                transitionSpec = {
-                    val direction = if (targetState > initialState) 1 else -1
-                    (slideInHorizontally { it * direction / 5 } + fadeIn()) togetherWith fadeOut()
-                },
-                modifier = Modifier.weight(1f).clipToBounds(),
-                label = "month",
-            ) { shown ->
-                MonthGrid(
-                    month = shown,
-                    weeks = ((ChronoUnit.DAYS.between(weekStartOf(shown.atDay(1)), shown.atEndOfMonth()) + 7) / 7).toInt(),
-                    events = events,
-                    zone = vm.zone,
-                    selected = vm.date.takeIf { dayOpen },
-                    colorOf = colorOf,
-                    onDayClick = { date ->
-                        if (dayOpen && date == vm.date) {
-                            dayOpen = false
-                        } else {
-                            vm.date = date
-                            dayOpen = true
+            WeekdayHeader(weekAt(0))
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val rowHeight = maxHeight / VISIBLE_WEEKS
+                LazyColumn(state = listState, flingBehavior = rememberSnapFlingBehavior(listState)) {
+                    items(WEEK_COUNT, key = { it }) { index ->
+                        val start = weekAt(index)
+                        Column(Modifier.height(rowHeight)) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Row(Modifier.weight(1f)) {
+                                (0 until 7).forEach { weekday ->
+                                    val date = start.plusDays(weekday.toLong())
+                                    DayCell(
+                                        date = date,
+                                        inMonth = YearMonth.from(date) == month,
+                                        isToday = date == today,
+                                        isSelected = dayOpen && date == vm.date,
+                                        events = events.filter { it.occursOn(date, vm.zone) },
+                                        colorOf = colorOf,
+                                        onClick = {
+                                            if (dayOpen && date == vm.date) {
+                                                dayOpen = false
+                                            } else {
+                                                vm.date = date
+                                                dayOpen = true
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                                    )
+                                }
+                            }
                         }
-                    },
-                    onSwipe = { vm.date = vm.date.plusMonths(it.toLong()).withDayOfMonth(1) },
-                )
+                    }
+                }
             }
             AnimatedVisibility(dayOpen, enter = expandVertically(), exit = shrinkVertically()) {
                 Column(Modifier.fillMaxHeight(0.55f)) {
@@ -104,62 +134,16 @@ fun MonthlyScreen(onOpenDrawer: () -> Unit) {
 }
 
 @Composable
-private fun MonthGrid(
-    month: YearMonth,
-    weeks: Int,
-    events: List<Event>,
-    zone: ZoneId,
-    selected: LocalDate?,
-    colorOf: (Event) -> Color,
-    onDayClick: (LocalDate) -> Unit,
-    onSwipe: (Int) -> Unit,
-) {
-    val currentSwipe by rememberUpdatedState(onSwipe)
-    val start = weekStartOf(month.atDay(1))
-    val today = LocalDate.now(zone)
-    Column(
-        Modifier
-            .fillMaxSize()
-            .pointerInput(Unit) {
-                var total = 0f
-                detectHorizontalDragGestures(
-                    onDragStart = { total = 0f },
-                    onDragEnd = { if (abs(total) > 80.dp.toPx()) currentSwipe(if (total < 0) 1 else -1) },
-                    onHorizontalDrag = { change, amount ->
-                        change.consume()
-                        total += amount
-                    },
-                )
-            },
-    ) {
-        Row {
-            (0 until 7).forEach {
-                Text(
-                    start.plusDays(it.toLong()).format(weekdayFormatter),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f).padding(vertical = 4.dp),
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-        (0 until weeks).forEach { week ->
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(Modifier.weight(1f)) {
-                (0 until 7).forEach { weekday ->
-                    val date = start.plusDays(week * 7L + weekday)
-                    DayCell(
-                        date = date,
-                        inMonth = YearMonth.from(date) == month,
-                        isToday = date == today,
-                        isSelected = date == selected,
-                        events = events.filter { it.occursOn(date, zone) },
-                        colorOf = colorOf,
-                        onClick = { onDayClick(date) },
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    )
-                }
-            }
+private fun WeekdayHeader(weekStart: LocalDate) {
+    Row {
+        (0 until 7).forEach {
+            Text(
+                weekStart.plusDays(it.toLong()).format(weekdayFormatter),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
