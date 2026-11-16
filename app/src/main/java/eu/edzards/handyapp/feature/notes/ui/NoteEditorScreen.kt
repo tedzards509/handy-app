@@ -31,6 +31,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +44,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import eu.edzards.handyapp.R
@@ -154,8 +157,12 @@ private fun WidgetCard(
 private fun ChecklistBody(content: WidgetContent.Checklist, onChange: (WidgetContent) -> Unit, modifier: Modifier) {
     val haptic = LocalHapticFeedback.current
     fun update(items: List<ChecklistItem>) = onChange(content.copy(items = items))
+    var focusId by remember { mutableStateOf<String?>(null) }
+    fun add(items: List<ChecklistItem>, new: ChecklistItem) { focusId = new.id; update(items) }
     Column(modifier) {
         content.items.forEachIndexed { index, item ->
+            val requester = remember { FocusRequester() }
+            LaunchedEffect(focusId) { if (focusId == item.id) { requester.requestFocus(); focusId = null } }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(
                     checked = item.checked,
@@ -172,9 +179,12 @@ private fun ChecklistBody(content: WidgetContent.Checklist, onChange: (WidgetCon
                     textStyle = TextStyle(textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None)
                         .merge(MaterialTheme.typography.bodyLarge),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    keyboardActions = KeyboardActions(onNext = { update(content.items.addAfter(index)) }),
+                    keyboardActions = KeyboardActions(onNext = {
+                        val new = ChecklistItem()
+                        add(content.items.toMutableList().apply { add(index + 1, new) }, new)
+                    }),
                     colors = transparentFieldColors(),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).focusRequester(requester),
                 )
                 RowMenu(
                     onMoveUp = { update(content.items.moved(index, -1)) },
@@ -183,15 +193,12 @@ private fun ChecklistBody(content: WidgetContent.Checklist, onChange: (WidgetCon
                 )
             }
         }
-        TextButton(onClick = { update(content.items + ChecklistItem()) }) {
+        TextButton(onClick = { val new = ChecklistItem(); add(content.items + new, new) }) {
             Icon(Icons.Filled.Add, contentDescription = null)
             Text(stringResource(R.string.add_item), modifier = Modifier.padding(start = 8.dp))
         }
     }
 }
-
-private fun List<ChecklistItem>.addAfter(index: Int) =
-    toMutableList().apply { add(index + 1, ChecklistItem()) }
 
 @Composable
 private fun RowMenu(onMoveUp: () -> Unit, onMoveDown: () -> Unit, onRemove: () -> Unit, modifier: Modifier = Modifier) {
