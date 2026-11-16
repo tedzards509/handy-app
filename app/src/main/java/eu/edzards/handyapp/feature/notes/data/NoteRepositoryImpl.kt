@@ -1,0 +1,58 @@
+package eu.edzards.handyapp.feature.notes.data
+
+import androidx.room.withTransaction
+import eu.edzards.handyapp.core.db.AppDatabase
+import eu.edzards.handyapp.feature.notes.domain.Folder
+import eu.edzards.handyapp.feature.notes.domain.Note
+import eu.edzards.handyapp.feature.notes.domain.NoteRepository
+import eu.edzards.handyapp.feature.notes.domain.NoteWidget
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.time.Clock
+import java.time.Instant
+
+class NoteRepositoryImpl(private val db: AppDatabase, private val clock: Clock) : NoteRepository {
+    private val dao = db.noteDao()
+
+    override fun observeFolders(parentId: String?) =
+        dao.observeFolders(parentId).map { list -> list.map { it.toDomain() } }
+
+    override fun observeNotes(folderId: String?) =
+        dao.observeNotes(folderId).map { list -> list.map { it.toDomain() } }
+
+    override fun observeNote(id: String): Flow<Note?> = dao.observeNote(id).map { it?.toDomain() }
+
+    override fun observeWidgets(noteId: String) =
+        dao.observeWidgets(noteId).map { list -> list.map { it.toDomain() } }
+
+    override suspend fun saveFolder(folder: Folder) =
+        dao.upsertFolder(FolderEntity(folder.id, folder.parentId, folder.name, clock.millis()))
+
+    override suspend fun deleteFolder(id: String) = dao.deleteFolder(id, clock.millis())
+
+    override suspend fun saveNote(note: Note) = dao.upsertNote(
+        NoteEntity(note.id, note.folderId, note.title, note.createdAt.toEpochMilli(), clock.millis()),
+    )
+
+    override suspend fun deleteNote(id: String) = dao.deleteNote(id, clock.millis())
+
+    override suspend fun saveWidgets(noteId: String, widgets: List<NoteWidget>) {
+        val now = clock.millis()
+        db.withTransaction {
+            dao.deleteWidgetsExcept(noteId, widgets.map { it.id }, now)
+            dao.upsertWidgets(
+                widgets.mapIndexed { index, widget ->
+                    val (type, payload) = WidgetCodec.encode(widget.content)
+                    NoteWidgetEntity(widget.id, noteId, index, type, payload, now)
+                },
+            )
+        }
+    }
+}
+
+private fun FolderEntity.toDomain() = Folder(id, parentId, name)
+
+private fun NoteEntity.toDomain() =
+    Note(id, folderId, title, Instant.ofEpochMilli(createdAt), Instant.ofEpochMilli(updatedAt))
+
+private fun NoteWidgetEntity.toDomain() = NoteWidget(id, noteId, position, WidgetCodec.decode(type, payload))
