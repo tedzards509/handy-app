@@ -45,6 +45,7 @@
     <string name="type_fixed">Fixed time</string>
     <string name="type_cooldown">Cooldown</string>
     <string name="every">Every</string>
+    <string name="unit_minutes">Minutes</string>
     <string name="unit_hours">Hours</string>
     <string name="unit_days">Days</string>
     <string name="unit_weeks">Weeks</string>
@@ -106,6 +107,12 @@
         <item quantity="one">%1$d day before</item>
         <item quantity="other">%1$d days before</item>
     </plurals>
+    <plurals name="reminder_weeks">
+        <item quantity="one">%1$d week before</item>
+        <item quantity="other">%1$d weeks before</item>
+    </plurals>
+    <string name="custom_time">Custom time</string>
+    <string name="amount">Amount</string>
     <string name="more_events">+%1$d</string>
     <string name="new_activity_list">New list</string>
         <string name="idea_ideas">Ideas</string>

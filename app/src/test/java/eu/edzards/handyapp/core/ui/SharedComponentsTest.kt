@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -115,6 +116,22 @@ class SharedComponentsTest {
         assertEquals(8.dp to 8.dp, groupCorners(selected = false, index = 1, count = 3, connected = true))
         assertEquals(20.dp to 20.dp, groupCorners(selected = true, index = 1, count = 3, connected = true))
         assertEquals(12.dp to 12.dp, groupCorners(selected = true, index = 0, count = 1, connected = false))
+    }
+
+    @Test
+    fun notificationOffsetPickerRemovesAddsPresetsAndCustomTimes() {
+        var offsets by mutableStateOf(listOf(15))
+        rule.setContent { NotificationOffsetPicker(offsets, { offsets = it }) }
+        rule.onNodeWithText("15 minutes before").assertExists()
+        rule.onNodeWithContentDescription("Remove").performClick()
+        rule.onNodeWithText("Add notification").performClick()
+        rule.onNodeWithText("1 hour before").performClick()
+        rule.onNodeWithText("Add notification").performClick()
+        rule.onNodeWithText("Custom time").performClick()
+        rule.onNodeWithText("Amount").performTextInput("30")
+        rule.onNodeWithText("Save").performClick()
+        rule.onNodeWithText("30 hours before").assertExists()
+        rule.runOnIdle { assertEquals(listOf(60, 1800), offsets) }
     }
 
     @Test
