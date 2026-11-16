@@ -32,6 +32,7 @@ import eu.edzards.handyapp.feature.calendar.ui.MultiDayScreen
 import eu.edzards.handyapp.feature.calendar.ui.ScheduleScreen
 import eu.edzards.handyapp.feature.diary.ui.DiaryScreen
 import eu.edzards.handyapp.feature.notes.ui.NotesScreen
+import eu.edzards.handyapp.feature.reminders.ui.RemindersScreen
 import kotlinx.coroutines.launch
 
 @Composable
@@ -77,6 +78,7 @@ fun AppShell() {
             composable<NotesRoute> { NotesScreen(openDrawer) }
             composable<DiaryRoute> { DiaryScreen(openDrawer) }
             composable<ActivitiesRoute> { ActivitiesScreen(openDrawer) }
+            composable<RemindersRoute> { RemindersScreen(openDrawer) }
         }
     }
 }

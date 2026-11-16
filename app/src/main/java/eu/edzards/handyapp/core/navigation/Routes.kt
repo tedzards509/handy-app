@@ -2,6 +2,7 @@ package eu.edzards.handyapp.core.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AlarmOn
 import androidx.compose.material.icons.outlined.CalendarViewMonth
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Lightbulb
@@ -20,6 +21,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object NotesRoute
 @Serializable data object DiaryRoute
 @Serializable data object ActivitiesRoute
+@Serializable data object RemindersRoute
 
 data class TopLevelDestination(val route: Any, @StringRes val label: Int, val icon: ImageVector)
 
@@ -33,6 +35,7 @@ val drawerSections = listOf(
             TopLevelDestination(DailyRoute, R.string.nav_daily, Icons.Outlined.ViewDay),
             TopLevelDestination(MultiDayRoute, R.string.nav_multi_day, Icons.Outlined.ViewWeek),
             TopLevelDestination(MonthlyRoute, R.string.nav_monthly, Icons.Outlined.CalendarViewMonth),
+            TopLevelDestination(RemindersRoute, R.string.nav_reminders, Icons.Outlined.AlarmOn),
         ),
     ),
     DrawerSection(
