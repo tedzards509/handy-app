@@ -105,4 +105,13 @@
         <item quantity="other">%1$d days before</item>
     </plurals>
     <string name="more_events">+%1$d</string>
+    <string name="kind_event">Event</string>
+    <string name="kind_slot">Category slot</string>
+    <string name="nav_week_templates">Week templates</string>
+    <string name="new_template">New template</string>
+    <string name="assign_weeks">Assign to weeks</string>
+    <string name="assign">Assign</string>
+    <string name="clear">Clear</string>
+    <string name="default_calendar">Default calendar</string>
+    <string name="week_range">%1$s – %2$s</string>
 </resources>

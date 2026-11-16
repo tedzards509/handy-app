@@ -139,8 +139,7 @@ private fun AgendaDay(
         }
         Column(Modifier.weight(1f).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             events.forEach { event ->
-                val color = colorOf(event)
-                val content = contentColorFor(color)
+                val (color, content) = eventFill(event, colorOf(event))
                 Column(
                     Modifier
                         .fillMaxWidth()

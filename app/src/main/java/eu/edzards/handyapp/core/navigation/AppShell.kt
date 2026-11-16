@@ -31,6 +31,7 @@ import eu.edzards.handyapp.feature.calendar.ui.DailyScreen
 import eu.edzards.handyapp.feature.calendar.ui.MonthlyScreen
 import eu.edzards.handyapp.feature.calendar.ui.MultiDayScreen
 import eu.edzards.handyapp.feature.calendar.ui.ScheduleScreen
+import eu.edzards.handyapp.feature.calendar.ui.WeekTemplatesScreen
 import eu.edzards.handyapp.feature.diary.ui.DiaryScreen
 import eu.edzards.handyapp.feature.notes.ui.NoteEditorScreen
 import eu.edzards.handyapp.feature.notes.ui.NotesScreen
@@ -77,6 +78,7 @@ fun AppShell() {
             composable<DailyRoute> { DailyScreen(openDrawer) }
             composable<MultiDayRoute> { MultiDayScreen(openDrawer) }
             composable<MonthlyRoute> { MonthlyScreen(openDrawer) }
+            composable<WeekTemplatesRoute> { WeekTemplatesScreen(openDrawer) }
             composable<NotesRoute> {
                 NotesScreen(
                     openDrawer,
