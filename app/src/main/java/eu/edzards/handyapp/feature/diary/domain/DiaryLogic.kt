@@ -1,5 +1,11 @@
 package eu.edzards.handyapp.feature.diary.domain
 
+import java.time.LocalDate
+
+/** The viewed day moves along when it was the old today; browsing history stays put. */
+fun followToday(viewed: LocalDate, oldToday: LocalDate, newToday: LocalDate): LocalDate =
+    if (viewed == oldToday) newToday else viewed
+
 /** Active fields plus archived ones that the entry has a value for, so old entries show what was recorded. */
 fun fieldsForEntry(fields: List<DiaryField>, entry: DiaryEntry?): List<DiaryField> {
     val recorded = entry?.values?.map { it.fieldId }?.toSet().orEmpty()

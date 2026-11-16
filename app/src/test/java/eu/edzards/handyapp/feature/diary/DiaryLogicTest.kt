@@ -7,6 +7,7 @@ import eu.edzards.handyapp.feature.diary.domain.DiaryOption
 import eu.edzards.handyapp.feature.diary.domain.DiaryValue
 import eu.edzards.handyapp.feature.diary.domain.applyFieldEdit
 import eu.edzards.handyapp.feature.diary.domain.fieldsForEntry
+import eu.edzards.handyapp.feature.diary.domain.followToday
 import eu.edzards.handyapp.feature.diary.domain.moveField
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -56,5 +57,12 @@ class DiaryLogicTest {
         val changed = moveField(fields, 2, 0)
         assertEquals(mapOf("c" to 0, "a" to 1, "b" to 2), changed.associate { it.id to it.position })
         assertTrue(moveField(fields, 0, 0).isEmpty())
+    }
+
+    @Test
+    fun viewedDayFollowsTodayOnlyWhenItWasToday() {
+        val d = LocalDate.of(2026, 11, 16)
+        assertEquals(d.plusDays(1), followToday(d, d, d.plusDays(1)))
+        assertEquals(d.minusDays(3), followToday(d.minusDays(3), d, d.plusDays(1)))
     }
 }
