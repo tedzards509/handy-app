@@ -52,6 +52,9 @@ class CalendarRepositoryImpl(
 
     override suspend fun getEvent(id: String) = dao.getEvent(id)?.toDomain()
 
+    override suspend fun templateCopies(from: Instant, to: Instant) =
+        dao.getTemplateCopies(from.toEpochMilli(), to.toEpochMilli()).map { it.toDomain() }
+
     override suspend fun saveEvent(event: Event) = with(event) {
         dao.upsertEvent(
             EventEntity(
