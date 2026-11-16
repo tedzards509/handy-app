@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cake
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -44,9 +46,17 @@ import eu.edzards.handyapp.core.ui.ColorPicker
 import eu.edzards.handyapp.core.ui.ConfirmDialog
 import eu.edzards.handyapp.core.ui.EditorDialog
 import eu.edzards.handyapp.core.ui.SectionHeader
+import eu.edzards.handyapp.feature.calendar.domain.Calendar
 import eu.edzards.handyapp.feature.calendar.domain.CalendarSource
+import eu.edzards.handyapp.feature.calendar.domain.Category
 
-private enum class AddTarget { CALENDAR, CATEGORY }
+/** Name and color being edited; [calendar] and [category] are null when adding, [showName] is false for device calendars. */
+private data class ColorEdit(
+    val isCalendar: Boolean,
+    val calendar: Calendar? = null,
+    val category: Category? = null,
+    val showName: Boolean = true,
+)
 
 /** Calendar visibility toggles, device sources and categories. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,7 +65,7 @@ fun CalendarsSheet(vm: CalendarViewModel, onDismiss: () -> Unit) {
     val calendars by vm.calendars.collectAsStateWithLifecycle()
     val categories by vm.categories.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var adding by remember { mutableStateOf<AddTarget?>(null) }
+    var editing by remember { mutableStateOf<ColorEdit?>(null) }
     var confirmDelete by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) vm.refreshExternalCalendars()
@@ -64,9 +74,13 @@ fun CalendarsSheet(vm: CalendarViewModel, onDismiss: () -> Unit) {
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn(Modifier.navigationBarsPadding()) {
-            item { SectionHeader(stringResource(R.string.calendars), Modifier.padding(top = 8.dp)) { adding = AddTarget.CALENDAR } }
+            item { SectionHeader(stringResource(R.string.calendars), Modifier.padding(top = 8.dp)) { editing = ColorEdit(isCalendar = true) } }
             items(calendars, key = { it.id }) { calendar ->
                 CheckRow(calendar.name, calendar.visible, { vm.setVisible(calendar, it) }, color = Color(calendar.color)) {
+                    val local = calendar.source == CalendarSource.LOCAL
+                    IconButton(onClick = { editing = ColorEdit(isCalendar = true, calendar = calendar, showName = local) }) {
+                        Icon(Icons.Outlined.Edit, stringResource(R.string.edit))
+                    }
                     if (calendar.source == CalendarSource.LOCAL) {
                         IconButton(onClick = { confirmDelete = calendar.name to { vm.deleteCalendar(calendar.id) } }) {
                             Icon(Icons.Outlined.Delete, stringResource(R.string.delete))
@@ -91,9 +105,12 @@ fun CalendarsSheet(vm: CalendarViewModel, onDismiss: () -> Unit) {
                 }
             }
 
-            item { SectionHeader(stringResource(R.string.categories), Modifier.padding(top = 8.dp)) { adding = AddTarget.CATEGORY } }
+            item { SectionHeader(stringResource(R.string.categories), Modifier.padding(top = 8.dp)) { editing = ColorEdit(isCalendar = false) } }
             items(categories, key = { it.id }) { category ->
-                Row(Modifier.padding(start = 24.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.clickable { editing = ColorEdit(isCalendar = false, category = category) }.padding(start = 24.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     ColorDot(Color(category.color))
                     Text(category.name, Modifier.weight(1f).padding(start = 20.dp))
                     IconButton(onClick = { confirmDelete = category.name to { vm.deleteCategory(category.id) } }) {
@@ -104,13 +121,28 @@ fun CalendarsSheet(vm: CalendarViewModel, onDismiss: () -> Unit) {
         }
     }
 
-    adding?.let { target ->
+    editing?.let { edit ->
+        val adding = edit.calendar == null && edit.category == null
         NameColorDialog(
-            title = stringResource(if (target == AddTarget.CALENDAR) R.string.add_calendar else R.string.add_category),
-            onDismiss = { adding = null },
+            title = stringResource(
+                when {
+                    !adding -> R.string.edit
+                    edit.isCalendar -> R.string.add_calendar
+                    else -> R.string.add_category
+                },
+            ),
+            initialName = edit.calendar?.name ?: edit.category?.name.orEmpty(),
+            initialColor = edit.calendar?.color ?: edit.category?.color ?: COLOR_PRESETS.first(),
+            showName = edit.showName,
+            onDismiss = { editing = null },
             onConfirm = { name, color ->
-                if (target == AddTarget.CALENDAR) vm.addCalendar(name, color) else vm.addCategory(name, color)
-                adding = null
+                when {
+                    edit.calendar != null -> vm.saveCalendar(edit.calendar.copy(name = name, color = color))
+                    edit.category != null -> vm.saveCategory(edit.category.copy(name = name, color = color))
+                    edit.isCalendar -> vm.saveCalendar(Calendar(name = name, color = color))
+                    else -> vm.saveCategory(Category(name = name, color = color))
+                }
+                editing = null
             },
         )
     }
@@ -136,16 +168,25 @@ private fun SourceButton(icon: ImageVector, label: String, onClick: () -> Unit) 
 }
 
 @Composable
-private fun NameColorDialog(title: String, onDismiss: () -> Unit, onConfirm: (String, Int) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var color by remember { mutableStateOf(COLOR_PRESETS.first()) }
+private fun NameColorDialog(
+    title: String,
+    initialName: String,
+    initialColor: Int,
+    showName: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (String, Int) -> Unit,
+) {
+    var name by remember { mutableStateOf(initialName) }
+    var color by remember { mutableStateOf(initialColor) }
     EditorDialog(
         onDismiss = onDismiss,
         onSave = { onConfirm(name.trim(), color) },
         title = title,
         saveEnabled = name.isNotBlank(),
     ) {
-        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true)
+        if (showName) {
+            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true)
+        }
         ColorPicker(color, { color = it })
     }
 }

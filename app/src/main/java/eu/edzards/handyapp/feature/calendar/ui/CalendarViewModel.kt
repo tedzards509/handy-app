@@ -140,16 +140,16 @@ class CalendarViewModel(
         viewModelScope.launch { repository.saveCalendar(calendar.copy(visible = visible)) }
     }
 
-    fun addCalendar(name: String, color: Int) {
-        viewModelScope.launch { repository.saveCalendar(Calendar(name = name, color = color)) }
+    fun saveCalendar(calendar: Calendar) {
+        viewModelScope.launch { repository.saveCalendar(calendar) }
     }
 
     fun deleteCalendar(id: String) {
         viewModelScope.launch { repository.deleteCalendar(id) }
     }
 
-    fun addCategory(name: String, color: Int) {
-        viewModelScope.launch { repository.saveCategory(Category(name = name, color = color)) }
+    fun saveCategory(category: Category) {
+        viewModelScope.launch { repository.saveCategory(category) }
     }
 
     fun deleteCategory(id: String) {

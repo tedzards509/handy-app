@@ -31,7 +31,11 @@ class CalendarRepositoryImpl(
     override suspend fun refreshExternalCalendars() {
         val existing = dao.observeCalendars().first().filter { it.source != CalendarSource.LOCAL }.associateBy { it.id }
         val offered = external.calendars()
-        offered.forEach { saveCalendar(it.copy(visible = existing[it.id]?.visible ?: true)) }
+        // Keeps the user's visibility and color choices over the device's.
+        offered.forEach { offer ->
+            val kept = existing[offer.id]
+            saveCalendar(offer.copy(visible = kept?.visible ?: true, color = kept?.color ?: offer.color))
+        }
         (existing.keys - offered.map { it.id }.toSet()).forEach { deleteCalendar(it) }
     }
 
