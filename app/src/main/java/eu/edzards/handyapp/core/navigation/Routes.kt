@@ -40,8 +40,6 @@ val drawerSections = listOf(
             TopLevelDestination(DailyRoute, R.string.nav_daily, Icons.Outlined.ViewDay),
             TopLevelDestination(MultiDayRoute, R.string.nav_multi_day, Icons.Outlined.ViewWeek),
             TopLevelDestination(MonthlyRoute, R.string.nav_monthly, Icons.Outlined.CalendarViewMonth),
-            TopLevelDestination(WeekTemplatesRoute, R.string.nav_week_templates, Icons.Outlined.EditCalendar),
-            TopLevelDestination(RemindersRoute, R.string.nav_reminders, Icons.Outlined.AlarmOn),
         ),
     ),
     DrawerSection(
@@ -50,6 +48,13 @@ val drawerSections = listOf(
             TopLevelDestination(NotesRoute, R.string.nav_notes, Icons.Outlined.Description),
             TopLevelDestination(DiaryRoute, R.string.nav_diary, Icons.AutoMirrored.Outlined.MenuBook),
             TopLevelDestination(ActivitiesRoute, R.string.nav_activities, Icons.Outlined.Lightbulb),
+        ),
+    ),
+    DrawerSection(
+        R.string.section_planning,
+        listOf(
+            TopLevelDestination(WeekTemplatesRoute, R.string.nav_week_templates, Icons.Outlined.EditCalendar),
+            TopLevelDestination(RemindersRoute, R.string.nav_reminders, Icons.Outlined.AlarmOn),
         ),
     ),
 )

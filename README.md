@@ -33,7 +33,7 @@ core/
   time/                  diary day (06:00 rollover), week start (Monday)
   navigation/            routes, drawer sections, AppShell (drawer + NavHost)
   notification/          notification rules for events, reminders and the daily diary prompt
-  ui/                    ScreenScaffold, theme/
+  ui/                    ScreenScaffold, pickers, notification offset labels, theme/
 feature/
   notes/                 folders, notes, ordered widgets (type + JSON payload)
   diary/                 field definitions, entries per day, field values
@@ -45,13 +45,20 @@ feature/
 Each feature has `data/` (entities, DAO, repository impl), `domain/` (models, repository interface) and
 `ui/` (screens, ViewModels).
 
+## Routes
+
+`core/navigation/Routes.kt`. Drawer sections: Calendar (`ScheduleRoute`, `DailyRoute`, `MultiDayRoute`,
+`MonthlyRoute`), Notebook (`NotesRoute`, `DiaryRoute`, `ActivitiesRoute`), Planning (`WeekTemplatesRoute`,
+`RemindersRoute`). Detail routes: `NoteEditorRoute(noteId)`, `ActivityListRoute(listId)`, `FillSlotRoute(listId)`.
+
 ## Extending
 
 - **Feature / screen**: add a `@Serializable` route in `core/navigation/Routes.kt`, a `composable<Route>` in
   `AppShell`, and the screen in `feature/<name>/ui/`. Top-level screens use `ScreenScaffold`. Get a
   ViewModel with `appViewModel { handle -> XxxViewModel(xxxRepository, handle) }`.
-- **Note widget type**: add a `@Serializable` subclass of `WidgetContent` (`feature/notes/domain/NoteModels.kt`)
-  and a type key + branch in `WidgetCodec`. No schema change needed.
+- **Note widget type**: add a `@Serializable` subclass of `WidgetContent` (`feature/notes/domain/NoteModels.kt`),
+  a type key + branch in `WidgetCodec`, and its editor branch in `NoteEditorScreen`.
+  No schema change needed.
 - **Diary field type**: add a value to `DiaryFieldType`, decide which `DiaryValue` column it uses
   (`number`, `text` or `optionIds`), and render it in the diary UI. Enums are stored by name: never rename.
 - **Table**: add the entity to `AppDatabase.entities`, its DAO accessor, and wire a repository in `AppContainer`.
@@ -64,3 +71,13 @@ Each feature has `data/` (entities, DAO, repository impl), `domain/` (models, re
 ./gradlew :app:installDebug           # install on a connected device
 ./gradlew :app:testDebugUnitTest      # JVM tests
 ```
+
+## Status / known gaps
+
+- Implemented: all of [concept.md](concept.md) except the items below.
+- Calendar gesture flows (tap-to-create outline, long-press retiming, pinch zoom) are implemented in `DayGrid` but only
+  covered by JVM tests of the grid math, not UI tests.
+- Device calendars and contact birthdays are read-only and need runtime permissions.
+- Events are armed for notifications one year ahead; later ones are armed on the next app start.
+- Applying a schedule template is not one transaction; re-assigning the week repairs a partial copy.
+- No sync, server or desktop client yet (the schema is shaped for it: UUID ids, `updatedAt`, soft delete).

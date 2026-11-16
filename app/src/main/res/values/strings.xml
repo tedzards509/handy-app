@@ -3,6 +3,7 @@
     <string name="open_navigation">Open navigation</string>
     <string name="section_calendar">Calendar</string>
     <string name="section_notebook">Notebook</string>
+    <string name="section_planning">Planning</string>
     <string name="nav_schedule">Schedule</string>
     <string name="nav_daily">Daily</string>
     <string name="nav_multi_day">Multi-day</string>
@@ -12,7 +13,6 @@
     <string name="nav_activities">Activity ideas</string>
     <string name="diary_previous_day">Previous day</string>
     <string name="diary_next_day">Next day</string>
-    <string name="diary_pick_date">Pick date</string>
     <string name="diary_edit_fields">Edit fields</string>
     <string name="diary_yes">Yes</string>
     <string name="diary_no">No</string>
@@ -109,6 +109,7 @@
     <string name="new_activity_idea">New idea</string>
     <string name="idea_description">Description</string>
     <string name="idea_motivation">Motivation %1$d</string>
+    <string name="scratchpad">Spontaneous ideas</string>
     <string name="quick_add_idea">Quick add</string>
     <string name="fill_slot">Fill a slot</string>
     <string name="accept">Accept</string>
