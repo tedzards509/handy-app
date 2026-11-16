@@ -1,11 +1,15 @@
 package eu.edzards.handyapp.feature.calendar.ui
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import eu.edzards.handyapp.R
-import eu.edzards.handyapp.core.ui.ScreenScaffold
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
 
 @Composable
 fun DailyScreen(onOpenDrawer: () -> Unit) {
-    ScreenScaffold(title = stringResource(R.string.nav_daily), onOpenDrawer = onOpenDrawer)
+    val vm = calendarViewModel()
+    LaunchedEffect(vm.date) { vm.showRange(vm.date, 1) }
+    CalendarFrame(vm, vm.date.format(monthFormatter), onOpenDrawer) { padding ->
+        CalendarDayGrid(vm, listOf(vm.date), Modifier.padding(padding)) { vm.date = vm.date.plusDays(it.toLong()) }
+    }
 }

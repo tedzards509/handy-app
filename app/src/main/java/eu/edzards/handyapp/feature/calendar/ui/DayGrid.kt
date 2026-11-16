@@ -1,0 +1,664 @@
+package eu.edzards.handyapp.feature.calendar.ui
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import eu.edzards.handyapp.R
+import eu.edzards.handyapp.feature.calendar.domain.Event
+import eu.edzards.handyapp.feature.calendar.domain.EventKind
+import eu.edzards.handyapp.feature.calendar.domain.GridSpan
+import eu.edzards.handyapp.feature.calendar.domain.MINUTES_PER_DAY
+import eu.edzards.handyapp.feature.calendar.domain.Placement
+import eu.edzards.handyapp.feature.calendar.domain.layoutOverlaps
+import eu.edzards.handyapp.feature.calendar.domain.minutesToPx
+import eu.edzards.handyapp.feature.calendar.domain.pxToMinutes
+import kotlinx.coroutines.delay
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+private const val SNAP_MINUTES = 15
+private const val MIN_VISUAL_MINUTES = 20
+private const val MIN_HOUR_DP = 24f
+private const val MAX_HOUR_DP = 240f
+private const val DEFAULT_HOUR_DP = 56f
+private val TimeColumnWidth = 48.dp
+private val HandleTouch = 14.dp
+
+private data class GridDraft(val span: GridSpan, val event: Event?)
+
+private enum class DragMode { START, END, MOVE }
+
+private data class PlacedEvent(val event: Event, val day: Int, val segment: GridSpan, val placement: Placement)
+
+/**
+ * Time grid for consecutive [days] with vertical pinch zoom, overlap layout, tap-to-create outline,
+ * long-press retiming and horizontal swipe ([onSwipe] gets +1 for next, -1 for previous).
+ */
+@Composable
+fun DayGrid(
+    days: List<LocalDate>,
+    events: List<Event>,
+    zone: ZoneId,
+    colorOf: (Event) -> Color,
+    isEditable: (Event) -> Boolean,
+    onEventClick: (Event) -> Unit,
+    onCreate: (start: Instant, end: Instant) -> Unit,
+    onRetime: (event: Event, start: Instant, end: Instant) -> Unit,
+    modifier: Modifier = Modifier,
+    onSwipe: ((Int) -> Unit)? = null,
+) {
+    val origin = days.first()
+    val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+
+    var hourDp by rememberSaveable { mutableFloatStateOf(DEFAULT_HOUR_DP) }
+    var scrollY by rememberSaveable { mutableFloatStateOf(-1f) }
+    var viewport by remember { mutableIntStateOf(0) }
+    var viewportWidth by remember { mutableIntStateOf(0) }
+    var swipeOffset by remember { mutableFloatStateOf(0f) }
+    var draft by remember(origin, days.size) { mutableStateOf<GridDraft?>(null) }
+    val hourPx = hourDp * density.density
+    fun maxScroll() = (24 * hourDp * density.density - viewport).coerceAtLeast(0f)
+    fun instant(minutes: Int) = gridInstant(origin, minutes, zone)
+    fun setDraft(span: GridSpan, event: Event?) {
+        if (draft != null && draft?.span != span) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+        draft = GridDraft(span, event)
+    }
+
+    val now by produceState(LocalDateTime.now(zone)) {
+        while (true) {
+            delay(30_000)
+            value = LocalDateTime.now(zone)
+        }
+    }
+    LaunchedEffect(viewport) {
+        if (viewport > 0 && scrollY < 0) {
+            val hour = if (now.toLocalDate() in days) now.hour - 1 else 7
+            scrollY = (hour.coerceAtLeast(0) * hourPx).coerceAtMost(maxScroll())
+        }
+    }
+
+    val timed = remember(events) { events.filter { !it.allDay } }
+    val allDay = remember(events) { events.filter { it.allDay } }
+    val placed = remember(timed, origin, days.size, zone) {
+        days.indices.flatMap { day ->
+            val segments = timed.mapNotNull { e -> e.gridSpan(origin, zone).segmentOn(day)?.let { e to it } }
+            val layout = layoutOverlaps(
+                segments.associate { (e, s) -> e.id to s.copy(end = maxOf(s.end, s.start + MIN_VISUAL_MINUTES)) },
+            )
+            segments.map { (e, s) -> PlacedEvent(e, day, s, layout.getValue(e.id)) }
+        }.sortedBy { it.placement.depth }
+    }
+
+    Column(modifier) {
+        Row(Modifier.graphicsLayer { translationX = swipeOffset }) {
+            Spacer(Modifier.width(TimeColumnWidth))
+            days.forEach { DayHeader(it, it == now.toLocalDate(), Modifier.weight(1f)) }
+        }
+        if (allDay.isNotEmpty()) {
+            Row(Modifier.graphicsLayer { translationX = swipeOffset }.padding(vertical = 2.dp)) {
+                Spacer(Modifier.width(TimeColumnWidth))
+                days.forEach { day ->
+                    AllDayCell(allDay.filter { it.occursOn(day, zone) }, colorOf, onEventClick, Modifier.weight(1f))
+                }
+            }
+        }
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clipToBounds()
+                .onSizeChanged {
+                    viewport = it.height
+                    viewportWidth = it.width
+                }
+                .verticalPinch { factor, focusY ->
+                    val oldPx = hourDp * density.density
+                    hourDp = (hourDp * factor).coerceIn(MIN_HOUR_DP, MAX_HOUR_DP)
+                    val newPx = hourDp * density.density
+                    scrollY = ((scrollY + focusY) * newPx / oldPx - focusY).coerceIn(0f, maxScroll())
+                }
+                .scrollable(
+                    rememberScrollableState { delta ->
+                        val old = scrollY
+                        scrollY = (scrollY - delta).coerceIn(0f, maxScroll())
+                        old - scrollY
+                    },
+                    Orientation.Vertical,
+                )
+                .draggable(
+                    rememberDraggableState { swipeOffset += it },
+                    Orientation.Horizontal,
+                    enabled = onSwipe != null,
+                    onDragStopped = { velocity ->
+                        val width = viewportWidth.toFloat()
+                        val direction = when {
+                            swipeOffset < -width / 4 || velocity < -2000f -> 1
+                            swipeOffset > width / 4 || velocity > 2000f -> -1
+                            else -> 0
+                        }
+                        if (direction == 0) {
+                            animate(swipeOffset, 0f) { v, _ -> swipeOffset = v }
+                        } else {
+                            animate(swipeOffset, -direction * width, animationSpec = tween(120)) { v, _ -> swipeOffset = v }
+                            onSwipe?.invoke(direction)
+                            animate(direction * width * 0.3f, 0f, animationSpec = tween(180)) { v, _ -> swipeOffset = v }
+                        }
+                    },
+                ),
+        ) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .wrapContentHeight(Alignment.Top, unbounded = true)
+                    .offset { IntOffset(0, -scrollY.coerceAtLeast(0f).roundToInt()) }
+                    .height((24 * hourDp).dp),
+            ) {
+                TimeLabels(hourDp)
+                val lineColor = MaterialTheme.colorScheme.outlineVariant
+                BoxWithConstraints(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .graphicsLayer { translationX = swipeOffset }
+                        .drawBehind {
+                            for (h in 1 until 24) {
+                                val y = h * hourPx
+                                drawLine(lineColor, Offset(0f, y), Offset(size.width, y), 1f)
+                            }
+                            for (d in 0 until days.size) {
+                                val x = d * size.width / days.size
+                                drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), 1f)
+                            }
+                        },
+                ) {
+                    val columnPx = constraints.maxWidth / days.size.toFloat()
+                    val dayShiftBounds = 0..days.lastIndex
+                    fun shiftDays(span: GridSpan, dx: Float): GridSpan {
+                        val startDay = Math.floorDiv(span.start, MINUTES_PER_DAY)
+                        val target = (startDay + (dx / columnPx).roundToInt()).coerceIn(dayShiftBounds)
+                        val shift = (target - startDay) * MINUTES_PER_DAY
+                        return GridSpan(span.start + shift, span.end + shift)
+                    }
+
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .pointerInput(origin, days.size, columnPx) {
+                                detectTapGestures { offset ->
+                                    if (draft != null) {
+                                        draft = null
+                                        return@detectTapGestures
+                                    }
+                                    val day = (offset.x / columnPx).toInt().coerceIn(dayShiftBounds)
+                                    val minute = (pxToMinutes(offset.y, hourDp * density.density).toInt() / 30 * 30)
+                                        .coerceIn(0, MINUTES_PER_DAY - 60)
+                                    val start = day * MINUTES_PER_DAY + minute
+                                    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                    draft = GridDraft(GridSpan(start, start + 60), null)
+                                }
+                            },
+                    )
+
+                    placed.forEach { item ->
+                        key(item.event.id, item.day) {
+                            val editable = isEditable(item.event)
+                            EventBlock(
+                                item = item,
+                                color = colorOf(item.event),
+                                dimmed = draft?.event?.id == item.event.id,
+                                columnPx = columnPx,
+                                hourPx = hourPx,
+                                onTap = {
+                                    draft = null
+                                    onEventClick(item.event)
+                                },
+                                onLongPress = if (!editable) null else {
+                                    {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        draft = GridDraft(item.event.gridSpan(origin, zone), item.event)
+                                    }
+                                },
+                                onDrag = { total ->
+                                    val base = item.event.gridSpan(origin, zone)
+                                    setDraft(shiftDays(base.moved(pxToMinutes(total.y, hourPx), SNAP_MINUTES), total.x), item.event)
+                                },
+                                onRelease = { moved ->
+                                    val span = draft?.span
+                                    if (moved && span != null) {
+                                        draft = null
+                                        onRetime(item.event, instant(span.start), instant(span.end))
+                                    }
+                                },
+                            )
+                        }
+                    }
+
+                    val today = days.indexOf(now.toLocalDate())
+                    if (today >= 0) {
+                        val y = minutesToPx(now.hour * 60f + now.minute, hourPx)
+                        val nowColor = MaterialTheme.colorScheme.error
+                        Box(
+                            Modifier
+                                .zIndex(10f)
+                                .offset { IntOffset((today * columnPx).roundToInt(), (y - 1.dp.toPx()).roundToInt()) }
+                                .width(with(density) { columnPx.toDp() })
+                                .height(2.dp)
+                                .background(nowColor),
+                        )
+                    }
+
+                    draft?.let { current ->
+                        val segments = days.indices.mapNotNull { day -> current.span.segmentOn(day)?.let { day to it } }
+                        segments.forEachIndexed { index, (day, segment) ->
+                            key(index) {
+                                DraftOutline(
+                                    day = day,
+                                    segment = segment,
+                                    color = current.event?.let(colorOf) ?: MaterialTheme.colorScheme.primary,
+                                    title = current.event?.title.orEmpty(),
+                                    timeText = "${instant(current.span.start).atZone(zone).format(timeFormatter)} – " +
+                                        instant(current.span.end).atZone(zone).format(timeFormatter),
+                                    showTopHandle = index == 0,
+                                    showBottomHandle = index == segments.lastIndex,
+                                    columnPx = columnPx,
+                                    hourPx = hourPx,
+                                    onTap = {
+                                        draft = null
+                                        current.event?.let(onEventClick)
+                                            ?: onCreate(instant(current.span.start), instant(current.span.end))
+                                    },
+                                    onDragStart = { draft?.span },
+                                    onDrag = { mode, base, total ->
+                                        val dm = pxToMinutes(total.y, hourPx)
+                                        val span = when (mode) {
+                                            DragMode.START -> base.withStartMovedBy(dm, SNAP_MINUTES)
+                                            DragMode.END -> base.withEndMovedBy(dm, SNAP_MINUTES)
+                                            DragMode.MOVE -> shiftDays(base.moved(dm, SNAP_MINUTES), total.x)
+                                        }
+                                        setDraft(span, draft?.event)
+                                    },
+                                    onDragEnd = {
+                                        val d = draft
+                                        val event = d?.event
+                                        if (d != null && event != null && d.span != event.gridSpan(origin, zone)) {
+                                            val moved = event.copy(start = instant(d.span.start), end = instant(d.span.end))
+                                            draft = d.copy(event = moved)
+                                            onRetime(event, moved.start, moved.end)
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Intercepts two-finger gestures before children and scrolling see them; reports vertical span changes. */
+private fun Modifier.verticalPinch(onZoom: (factor: Float, focusY: Float) -> Unit) = pointerInput(Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val pressed = event.changes.filter { it.pressed }
+            if (pressed.size >= 2) {
+                val (a, b) = pressed
+                val previous = abs(a.previousPosition.y - b.previousPosition.y)
+                val current = abs(a.position.y - b.position.y)
+                if (previous > 24f) onZoom(current / previous, (a.position.y + b.position.y) / 2)
+                event.changes.forEach { it.consume() }
+            }
+        } while (event.changes.any { it.pressed })
+    }
+}
+
+@Composable
+private fun DayHeader(date: LocalDate, isToday: Boolean, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            date.format(weekdayFormatter),
+            style = MaterialTheme.typography.labelSmall,
+            color = if (isToday) colors.primary else colors.onSurfaceVariant,
+        )
+        Box(
+            Modifier
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(if (isToday) colors.primary else Color.Transparent),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                date.dayOfMonth.toString(),
+                style = MaterialTheme.typography.titleMedium,
+                color = if (isToday) colors.onPrimary else colors.onSurface,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AllDayCell(events: List<Event>, colorOf: (Event) -> Color, onClick: (Event) -> Unit, modifier: Modifier) {
+    Column(modifier.padding(horizontal = 1.dp)) {
+        events.take(3).forEach { event ->
+            val color = colorOf(event)
+            Text(
+                event.title,
+                style = MaterialTheme.typography.labelSmall,
+                color = contentColorFor(color),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(bottom = 1.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(color)
+                    .clickable { onClick(event) }
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+            )
+        }
+        if (events.size > 3) {
+            Text(
+                stringResource(R.string.more_events, events.size - 3),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TimeLabels(hourDp: Float) {
+    Box(Modifier.width(TimeColumnWidth).fillMaxHeight()) {
+        for (h in 1 until 24) {
+            Text(
+                LocalTime.of(h, 0).format(timeFormatter),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset(y = (h * hourDp).dp - 8.dp)
+                    .padding(end = 6.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun EventBlock(
+    item: PlacedEvent,
+    color: Color,
+    dimmed: Boolean,
+    columnPx: Float,
+    hourPx: Float,
+    onTap: () -> Unit,
+    onLongPress: (() -> Unit)?,
+    onDrag: (total: Offset) -> Unit,
+    onRelease: (moved: Boolean) -> Unit,
+) {
+    val density = LocalDensity.current
+    val currentTap by rememberUpdatedState(onTap)
+    val currentLongPress by rememberUpdatedState(onLongPress)
+    val currentDrag by rememberUpdatedState(onDrag)
+    val currentRelease by rememberUpdatedState(onRelease)
+    val (event, day, segment, placement) = item
+    val height = minutesToPx(maxOf(segment.duration, MIN_VISUAL_MINUTES).toFloat(), hourPx)
+    val slot = event.kind == EventKind.SLOT
+    val background = if (slot) color.copy(alpha = 0.3f) else color
+    val content = if (slot) MaterialTheme.colorScheme.onSurface else contentColorFor(color)
+    Box(
+        Modifier
+            .zIndex(placement.depth.toFloat())
+            .offset {
+                IntOffset(
+                    ((day + placement.left) * columnPx).roundToInt(),
+                    minutesToPx(segment.start.toFloat(), hourPx).roundToInt(),
+                )
+            }
+            .size(with(density) { (placement.width * columnPx).toDp() - 1.dp }, with(density) { height.toDp() - 1.dp })
+            .graphicsLayer { alpha = if (dimmed) 0.35f else 1f }
+            .clip(RoundedCornerShape(4.dp))
+            .background(background)
+            .then(if (placement.depth > 0) Modifier.border(1.dp, MaterialTheme.colorScheme.surface, RoundedCornerShape(4.dp)) else Modifier)
+            .pointerInput(event.id) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    var cancelled = false
+                    val up = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                        waitForUpOrCancellation().also { if (it == null) cancelled = true }
+                    }
+                    val longPress = currentLongPress
+                    when {
+                        up != null -> {
+                            up.consume()
+                            currentTap()
+                        }
+                        cancelled -> Unit
+                        longPress == null -> waitForUpOrCancellation()?.consume()
+                        else -> {
+                            longPress()
+                            var total = Offset.Zero
+                            var moved = false
+                            while (true) {
+                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) {
+                                    change.consume()
+                                    break
+                                }
+                                total += change.positionChange()
+                                change.consume()
+                                if (!moved && total.getDistance() > viewConfiguration.touchSlop) moved = true
+                                if (moved) currentDrag(total)
+                            }
+                            currentRelease(moved)
+                        }
+                    }
+                }
+            }
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+    ) {
+        Column {
+            Text(
+                event.title,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = content,
+                maxLines = if (segment.duration < 45) 1 else 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (segment.duration >= 45) {
+                Text(
+                    eventTimeText(event, ZoneId.systemDefault()),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = content,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DraftOutline(
+    day: Int,
+    segment: GridSpan,
+    color: Color,
+    title: String,
+    timeText: String,
+    showTopHandle: Boolean,
+    showBottomHandle: Boolean,
+    columnPx: Float,
+    hourPx: Float,
+    onTap: () -> Unit,
+    onDragStart: () -> GridSpan?,
+    onDrag: (DragMode, base: GridSpan, total: Offset) -> Unit,
+    onDragEnd: () -> Unit,
+) {
+    val density = LocalDensity.current
+    val currentTap by rememberUpdatedState(onTap)
+    val currentStart by rememberUpdatedState(onDragStart)
+    val currentDrag by rememberUpdatedState(onDrag)
+    val currentEnd by rememberUpdatedState(onDragEnd)
+    val handles by rememberUpdatedState(showTopHandle to showBottomHandle)
+    val appear = remember { Animatable(0.6f) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, tween(150)) }
+    val touchPx = with(density) { HandleTouch.toPx() }
+    val heightPx = minutesToPx(segment.duration.toFloat(), hourPx)
+    val surface = MaterialTheme.colorScheme.surface
+
+    Box(
+        Modifier
+            .zIndex(20f)
+            .offset {
+                IntOffset((day * columnPx).roundToInt(), (minutesToPx(segment.start.toFloat(), hourPx) - touchPx).roundToInt())
+            }
+            .size(with(density) { columnPx.toDp() }, with(density) { (heightPx + 2 * touchPx).toDp() })
+            .graphicsLayer {
+                alpha = appear.value
+                scaleX = 0.96f + 0.04f * appear.value
+            }
+            .pointerInput(Unit) { detectTapGestures { currentTap() } }
+            .pointerInput(Unit) {
+                var mode = DragMode.MOVE
+                var base: GridSpan? = null
+                var total = Offset.Zero
+                detectDragGestures(
+                    onDragStart = { offset ->
+                        val (top, bottom) = handles
+                        mode = when {
+                            top && offset.y < 2 * touchPx -> DragMode.START
+                            bottom && offset.y > size.height - 2 * touchPx -> DragMode.END
+                            else -> DragMode.MOVE
+                        }
+                        base = currentStart()
+                        total = Offset.Zero
+                    },
+                    onDrag = { change, amount ->
+                        change.consume()
+                        total += amount
+                        base?.let { currentDrag(mode, it, total) }
+                    },
+                    onDragEnd = { currentEnd() },
+                    onDragCancel = { currentEnd() },
+                )
+            },
+    ) {
+        Box(
+            Modifier
+                .padding(vertical = HandleTouch)
+                .fillMaxSize()
+                .padding(end = 1.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(color.copy(alpha = 0.85f))
+                .border(2.dp, color, RoundedCornerShape(4.dp))
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+        ) {
+            Column {
+                if (title.isNotEmpty()) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = contentColorFor(color),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(timeText, style = MaterialTheme.typography.labelSmall, color = contentColorFor(color), maxLines = 1)
+            }
+        }
+        if (showTopHandle) Handle(color, surface, Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = HandleTouch - 5.dp))
+        if (showBottomHandle) {
+            Handle(color, surface, Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = HandleTouch - 5.dp))
+        }
+    }
+}
+
+@Composable
+private fun Handle(color: Color, fill: Color, modifier: Modifier) {
+    Box(
+        modifier
+            .size(10.dp)
+            .clip(CircleShape)
+            .background(fill)
+            .border(2.dp, color, CircleShape),
+    )
+}
