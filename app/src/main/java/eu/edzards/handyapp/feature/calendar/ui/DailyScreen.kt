@@ -8,7 +8,8 @@ import androidx.compose.ui.Modifier
 @Composable
 fun DailyScreen(onOpenDrawer: () -> Unit) {
     val vm = calendarViewModel()
-    LaunchedEffect(vm.date) { vm.showRange(vm.date, 1) }
+    // The grid composes the neighbouring days for swiping.
+    LaunchedEffect(vm.date) { vm.showRange(vm.date.minusDays(1), 3) }
     CalendarFrame(vm, vm.date.format(monthFormatter), onOpenDrawer) { padding ->
         CalendarDayGrid(vm, listOf(vm.date), Modifier.padding(padding)) { vm.date = vm.date.plusDays(it.toLong()) }
     }

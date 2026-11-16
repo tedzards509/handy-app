@@ -20,6 +20,16 @@ class DayGridMathTest {
     }
 
     @Test
+    fun `swipe snaps to whole days, projects flings and stays within the composed days`() {
+        assertEquals(0, snapDays(-40f, 0f, 100f, 3))
+        assertEquals(1, snapDays(-60f, 0f, 100f, 3))
+        assertEquals(-2, snapDays(180f, 0f, 100f, 3))
+        assertEquals(1, snapDays(-20f, -400f, 100f, 3))
+        assertEquals(3, snapDays(-250f, -5000f, 100f, 3))
+        assertEquals(0, snapDays(-60f, 0f, 0f, 3))
+    }
+
+    @Test
     fun `move keeps duration and snaps start`() {
         assertEquals(GridSpan(615, 675), GridSpan(600, 660).moved(17f, 15))
     }

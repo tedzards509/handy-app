@@ -10,6 +10,15 @@ fun pxToMinutes(px: Float, hourHeightPx: Float): Float = px * 60f / hourHeightPx
 
 fun snapMinutes(minutes: Float, step: Int): Int = (minutes / step).roundToInt() * step
 
+/**
+ * Whole days a day grid moves after a horizontal swipe released [offset] px from rest at [velocity] px/s, projecting
+ * the fling; positive moves forward (content dragged left), at most [maxDays] either way.
+ */
+fun snapDays(offset: Float, velocity: Float, columnPx: Float, maxDays: Int): Int {
+    if (columnPx <= 0f) return 0
+    return (-(offset + velocity * 0.2f) / columnPx).roundToInt().coerceIn(-maxDays, maxDays)
+}
+
 /** Time span in minutes counted from midnight of the first visible day; may cover several days. */
 data class GridSpan(val start: Int, val end: Int) {
     val duration get() = end - start

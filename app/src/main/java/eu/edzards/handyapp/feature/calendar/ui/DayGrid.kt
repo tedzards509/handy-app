@@ -2,6 +2,8 @@ package eu.edzards.handyapp.feature.calendar.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,6 +60,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -77,6 +79,7 @@ import eu.edzards.handyapp.feature.calendar.domain.Placement
 import eu.edzards.handyapp.feature.calendar.domain.layoutOverlaps
 import eu.edzards.handyapp.feature.calendar.domain.minutesToPx
 import eu.edzards.handyapp.feature.calendar.domain.pxToMinutes
+import eu.edzards.handyapp.feature.calendar.domain.snapDays
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
@@ -102,7 +105,9 @@ private data class PlacedEvent(val event: Event, val day: Int, val segment: Grid
 
 /**
  * Time grid for consecutive [days] with vertical pinch zoom, overlap layout, tap-to-create outline,
- * long-press retiming and horizontal swipe ([onSwipe] gets +1 for next, -1 for previous).
+ * long-press retiming and horizontal swipe. With [onSwipe], `days.size` days on each side are composed off screen so
+ * they slide in during the swipe; the release snaps to whole days and [onSwipe] gets the days moved (negative: back).
+ * Load events for that wider range.
  */
 @Composable
 fun DayGrid(
@@ -118,7 +123,9 @@ fun DayGrid(
     onSwipe: ((Int) -> Unit)? = null,
     showDates: Boolean = true,
 ) {
-    val origin = days.first()
+    val buffer = if (onSwipe != null) days.size else 0
+    val rendered = remember(days.first(), days.size, buffer) { List(days.size + 2 * buffer) { days.first().plusDays((it - buffer).toLong()) } }
+    val origin = rendered.first()
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -130,6 +137,9 @@ fun DayGrid(
     var swipeOffset by remember { mutableFloatStateOf(0f) }
     var draft by remember(origin, days.size) { mutableStateOf<GridDraft?>(null) }
     val hourPx = hourDp * density.density
+    val timeColumnPx = with(density) { TimeColumnWidth.toPx() }
+    fun columnWidth() = (viewportWidth - timeColumnPx) / days.size
+    val stripOffset = { swipeOffset - buffer * columnWidth() }
     fun maxScroll() = (24 * hourDp * density.density - viewport).coerceAtLeast(0f)
     fun instant(minutes: Int) = gridInstant(origin, minutes, zone)
     fun setDraft(span: GridSpan, event: Event?) {
@@ -152,8 +162,8 @@ fun DayGrid(
 
     val timed = remember(events) { events.filter { !it.allDay } }
     val allDay = remember(events) { events.filter { it.allDay } }
-    val placed = remember(timed, origin, days.size, zone) {
-        days.indices.flatMap { day ->
+    val placed = remember(timed, origin, rendered.size, zone) {
+        rendered.indices.flatMap { day ->
             val segments = timed.mapNotNull { e -> e.gridSpan(origin, zone).segmentOn(day)?.let { e to it } }
             val layout = layoutOverlaps(
                 segments.associate { (e, s) -> e.id to s.copy(end = maxOf(s.end, s.start + MIN_VISUAL_MINUTES)) },
@@ -163,15 +173,17 @@ fun DayGrid(
     }
 
     Column(modifier) {
-        Row(Modifier.graphicsLayer { translationX = swipeOffset }) {
-            Spacer(Modifier.width(TimeColumnWidth))
-            days.forEach { DayHeader(it, it == now.toLocalDate(), showDates, Modifier.weight(1f)) }
+        Row(Modifier.padding(start = TimeColumnWidth).clipToBounds()) {
+            Row(Modifier.strip(rendered.size, days.size, stripOffset)) {
+                rendered.forEach { DayHeader(it, it == now.toLocalDate(), showDates, Modifier.weight(1f)) }
+            }
         }
         if (allDay.isNotEmpty()) {
-            Row(Modifier.graphicsLayer { translationX = swipeOffset }.padding(vertical = 2.dp)) {
-                Spacer(Modifier.width(TimeColumnWidth))
-                days.forEach { day ->
-                    AllDayCell(allDay.filter { it.occursOn(day, zone) }, colorOf, onEventClick, Modifier.weight(1f))
+            Row(Modifier.padding(start = TimeColumnWidth, top = 2.dp, bottom = 2.dp).clipToBounds()) {
+                Row(Modifier.strip(rendered.size, days.size, stripOffset)) {
+                    rendered.forEach { day ->
+                        AllDayCell(allDay.filter { it.occursOn(day, zone) }, colorOf, onEventClick, Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -201,22 +213,22 @@ fun DayGrid(
                     Orientation.Vertical,
                 )
                 .draggable(
-                    rememberDraggableState { swipeOffset += it },
+                    rememberDraggableState {
+                        val limit = buffer * columnWidth()
+                        swipeOffset = (swipeOffset + it).coerceIn(-limit, limit)
+                    },
                     Orientation.Horizontal,
                     enabled = onSwipe != null,
                     onDragStopped = { velocity ->
-                        val width = viewportWidth.toFloat()
-                        val direction = when {
-                            swipeOffset < -width / 4 || velocity < -2000f -> 1
-                            swipeOffset > width / 4 || velocity > 2000f -> -1
-                            else -> 0
+                        val column = columnWidth()
+                        val moved = snapDays(swipeOffset, velocity, column, buffer)
+                        animate(swipeOffset, -moved * column, velocity, spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow)) { v, _ ->
+                            swipeOffset = v
                         }
-                        if (direction == 0) {
-                            animate(swipeOffset, 0f) { v, _ -> swipeOffset = v }
-                        } else {
-                            animate(swipeOffset, -direction * width, animationSpec = tween(120)) { v, _ -> swipeOffset = v }
-                            onSwipe?.invoke(direction)
-                            animate(direction * width * 0.3f, 0f, animationSpec = tween(180)) { v, _ -> swipeOffset = v }
+                        if (moved != 0) {
+                            // Same frame as the date change: the shifted days land exactly where the strip stopped.
+                            swipeOffset = 0f
+                            onSwipe?.invoke(moved)
                         }
                     },
                 ),
@@ -230,139 +242,140 @@ fun DayGrid(
             ) {
                 TimeLabels(hourDp)
                 val lineColor = MaterialTheme.colorScheme.outlineVariant
-                BoxWithConstraints(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .graphicsLayer { translationX = swipeOffset }
-                        .drawBehind {
-                            for (h in 1 until 24) {
-                                val y = h * hourPx
-                                drawLine(lineColor, Offset(0f, y), Offset(size.width, y), 1f)
-                            }
-                            for (d in 0 until days.size) {
-                                val x = d * size.width / days.size
-                                drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), 1f)
-                            }
-                        },
-                ) {
-                    val columnPx = constraints.maxWidth / days.size.toFloat()
-                    val dayShiftBounds = 0..days.lastIndex
-                    fun shiftDays(span: GridSpan, dx: Float): GridSpan {
-                        val startDay = Math.floorDiv(span.start, MINUTES_PER_DAY)
-                        val target = (startDay + (dx / columnPx).roundToInt()).coerceIn(dayShiftBounds)
-                        val shift = (target - startDay) * MINUTES_PER_DAY
-                        return GridSpan(span.start + shift, span.end + shift)
-                    }
-
-                    Box(
+                Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
+                    BoxWithConstraints(
                         Modifier
-                            .fillMaxSize()
-                            .pointerInput(origin, days.size, columnPx) {
-                                detectTapGestures { offset ->
-                                    if (draft != null) {
-                                        draft = null
-                                        return@detectTapGestures
-                                    }
-                                    val day = (offset.x / columnPx).toInt().coerceIn(dayShiftBounds)
-                                    val minute = (pxToMinutes(offset.y, hourDp * density.density).toInt() / 30 * 30)
-                                        .coerceIn(0, MINUTES_PER_DAY - 60)
-                                    val start = day * MINUTES_PER_DAY + minute
-                                    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                    draft = GridDraft(GridSpan(start, start + 60), null)
+                            .fillMaxHeight()
+                            .strip(rendered.size, days.size, stripOffset)
+                            .drawBehind {
+                                for (h in 1 until 24) {
+                                    val y = h * hourPx
+                                    drawLine(lineColor, Offset(0f, y), Offset(size.width, y), 1f)
+                                }
+                                for (d in 0 until rendered.size) {
+                                    val x = d * size.width / rendered.size
+                                    drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), 1f)
                                 }
                             },
-                    )
-
-                    placed.forEach { item ->
-                        key(item.event.id, item.day) {
-                            val editable = isEditable(item.event)
-                            EventBlock(
-                                item = item,
-                                color = colorOf(item.event),
-                                zone = zone,
-                                dimmed = draft?.event?.id == item.event.id,
-                                columnPx = columnPx,
-                                hourPx = hourPx,
-                                onTap = {
-                                    draft = null
-                                    onEventClick(item.event)
-                                },
-                                onLongPress = if (!editable) null else {
-                                    {
-                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        draft = GridDraft(item.event.gridSpan(origin, zone), item.event)
-                                    }
-                                },
-                                onDrag = { total ->
-                                    val base = item.event.gridSpan(origin, zone)
-                                    setDraft(shiftDays(base.moved(pxToMinutes(total.y, hourPx), SNAP_MINUTES), total.x), item.event)
-                                },
-                                onRelease = { moved ->
-                                    val span = draft?.span
-                                    if (moved && span != null) {
-                                        draft = null
-                                        onRetime(item.event, instant(span.start), instant(span.end))
-                                    }
-                                },
-                            )
+                    ) {
+                        val columnPx = constraints.maxWidth / rendered.size.toFloat()
+                        val dayShiftBounds = buffer until buffer + days.size
+                        fun shiftDays(span: GridSpan, dx: Float): GridSpan {
+                            val startDay = Math.floorDiv(span.start, MINUTES_PER_DAY)
+                            val target = (startDay + (dx / columnPx).roundToInt()).coerceIn(dayShiftBounds)
+                            val shift = (target - startDay) * MINUTES_PER_DAY
+                            return GridSpan(span.start + shift, span.end + shift)
                         }
-                    }
 
-                    val today = days.indexOf(now.toLocalDate())
-                    if (today >= 0) {
-                        val y = minutesToPx(now.hour * 60f + now.minute, hourPx)
-                        val nowColor = MaterialTheme.colorScheme.error
                         Box(
                             Modifier
-                                .zIndex(10f)
-                                .offset { IntOffset((today * columnPx).roundToInt(), (y - 1.dp.toPx()).roundToInt()) }
-                                .width(with(density) { columnPx.toDp() })
-                                .height(2.dp)
-                                .background(nowColor),
+                                .fillMaxSize()
+                                .pointerInput(origin, days.size, columnPx) {
+                                    detectTapGestures { offset ->
+                                        if (draft != null) {
+                                            draft = null
+                                            return@detectTapGestures
+                                        }
+                                        val day = (offset.x / columnPx).toInt().coerceIn(dayShiftBounds)
+                                        val minute = (pxToMinutes(offset.y, hourDp * density.density).toInt() / 30 * 30)
+                                            .coerceIn(0, MINUTES_PER_DAY - 60)
+                                        val start = day * MINUTES_PER_DAY + minute
+                                        haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                        draft = GridDraft(GridSpan(start, start + 60), null)
+                                    }
+                                },
                         )
-                    }
 
-                    draft?.let { current ->
-                        val segments = days.indices.mapNotNull { day -> current.span.segmentOn(day)?.let { day to it } }
-                        segments.forEachIndexed { index, (day, segment) ->
-                            key(index) {
-                                DraftOutline(
-                                    day = day,
-                                    segment = segment,
-                                    color = current.event?.let(colorOf) ?: MaterialTheme.colorScheme.primary,
-                                    title = current.event?.title.orEmpty(),
-                                    timeText = "${instant(current.span.start).atZone(zone).format(timeFormatter)} – " +
-                                        instant(current.span.end).atZone(zone).format(timeFormatter),
-                                    showTopHandle = index == 0,
-                                    showBottomHandle = index == segments.lastIndex,
+                        placed.forEach { item ->
+                            key(item.event.id, item.day) {
+                                val editable = isEditable(item.event)
+                                EventBlock(
+                                    item = item,
+                                    color = colorOf(item.event),
+                                    zone = zone,
+                                    dimmed = draft?.event?.id == item.event.id,
                                     columnPx = columnPx,
                                     hourPx = hourPx,
                                     onTap = {
                                         draft = null
-                                        current.event?.let(onEventClick)
-                                            ?: onCreate(instant(current.span.start), instant(current.span.end))
+                                        onEventClick(item.event)
                                     },
-                                    onDragStart = { draft?.span },
-                                    onDrag = { mode, base, total ->
-                                        val dm = pxToMinutes(total.y, hourPx)
-                                        val span = when (mode) {
-                                            DragMode.START -> base.withStartMovedBy(dm, SNAP_MINUTES)
-                                            DragMode.END -> base.withEndMovedBy(dm, SNAP_MINUTES)
-                                            DragMode.MOVE -> shiftDays(base.moved(dm, SNAP_MINUTES), total.x)
+                                    onLongPress = if (!editable) null else {
+                                        {
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            draft = GridDraft(item.event.gridSpan(origin, zone), item.event)
                                         }
-                                        setDraft(span, draft?.event)
                                     },
-                                    onDragEnd = {
-                                        val d = draft
-                                        val event = d?.event
-                                        if (d != null && event != null && d.span != event.gridSpan(origin, zone)) {
-                                            val moved = event.copy(start = instant(d.span.start), end = instant(d.span.end))
-                                            draft = d.copy(event = moved)
-                                            onRetime(event, moved.start, moved.end)
+                                    onDrag = { total ->
+                                        val base = item.event.gridSpan(origin, zone)
+                                        setDraft(shiftDays(base.moved(pxToMinutes(total.y, hourPx), SNAP_MINUTES), total.x), item.event)
+                                    },
+                                    onRelease = { moved ->
+                                        val span = draft?.span
+                                        if (moved && span != null) {
+                                            draft = null
+                                            onRetime(item.event, instant(span.start), instant(span.end))
                                         }
                                     },
                                 )
+                            }
+                        }
+
+                        val today = rendered.indexOf(now.toLocalDate())
+                        if (today >= 0) {
+                            val y = minutesToPx(now.hour * 60f + now.minute, hourPx)
+                            val nowColor = MaterialTheme.colorScheme.error
+                            Box(
+                                Modifier
+                                    .zIndex(10f)
+                                    .offset { IntOffset((today * columnPx).roundToInt(), (y - 1.dp.toPx()).roundToInt()) }
+                                    .width(with(density) { columnPx.toDp() })
+                                    .height(2.dp)
+                                    .background(nowColor),
+                            )
+                        }
+
+                        draft?.let { current ->
+                            val segments = rendered.indices.mapNotNull { day -> current.span.segmentOn(day)?.let { day to it } }
+                            segments.forEachIndexed { index, (day, segment) ->
+                                key(index) {
+                                    DraftOutline(
+                                        day = day,
+                                        segment = segment,
+                                        color = current.event?.let(colorOf) ?: MaterialTheme.colorScheme.primary,
+                                        title = current.event?.title.orEmpty(),
+                                        timeText = "${instant(current.span.start).atZone(zone).format(timeFormatter)} – " +
+                                            instant(current.span.end).atZone(zone).format(timeFormatter),
+                                        showTopHandle = index == 0,
+                                        showBottomHandle = index == segments.lastIndex,
+                                        columnPx = columnPx,
+                                        hourPx = hourPx,
+                                        onTap = {
+                                            draft = null
+                                            current.event?.let(onEventClick)
+                                                ?: onCreate(instant(current.span.start), instant(current.span.end))
+                                        },
+                                        onDragStart = { draft?.span },
+                                        onDrag = { mode, base, total ->
+                                            val dm = pxToMinutes(total.y, hourPx)
+                                            val span = when (mode) {
+                                                DragMode.START -> base.withStartMovedBy(dm, SNAP_MINUTES)
+                                                DragMode.END -> base.withEndMovedBy(dm, SNAP_MINUTES)
+                                                DragMode.MOVE -> shiftDays(base.moved(dm, SNAP_MINUTES), total.x)
+                                            }
+                                            setDraft(span, draft?.event)
+                                        },
+                                        onDragEnd = {
+                                            val d = draft
+                                            val event = d?.event
+                                            if (d != null && event != null && d.span != event.gridSpan(origin, zone)) {
+                                                val moved = event.copy(start = instant(d.span.start), end = instant(d.span.end))
+                                                draft = d.copy(event = moved)
+                                                onRetime(event, moved.start, moved.end)
+                                            }
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
@@ -370,6 +383,14 @@ fun DayGrid(
             }
         }
     }
+}
+
+/** [visible] of [count] equal columns fill the width; the rest overflow, shifted horizontally by [offset] px. */
+private fun Modifier.strip(count: Int, visible: Int, offset: () -> Float) = layout { measurable, constraints ->
+    val width = constraints.maxWidth
+    val stripWidth = width * count / visible
+    val placeable = measurable.measure(constraints.copy(minWidth = stripWidth, maxWidth = stripWidth))
+    layout(width, placeable.height) { placeable.place(offset().roundToInt(), 0) }
 }
 
 /** Intercepts two-finger gestures before children and scrolling see them; reports vertical span changes. */
