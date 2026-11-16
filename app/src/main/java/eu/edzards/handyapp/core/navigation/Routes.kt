@@ -2,7 +2,6 @@ package eu.edzards.handyapp.core.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AlarmOn
 import androidx.compose.material.icons.outlined.CalendarViewMonth
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.EditCalendar
@@ -14,6 +13,12 @@ import androidx.compose.material.icons.outlined.ViewWeek
 import androidx.compose.ui.graphics.vector.ImageVector
 import eu.edzards.handyapp.R
 import kotlinx.serialization.Serializable
+
+/** Nested graph of the calendar area (home, bottom of the back stack). */
+@Serializable data object CalendarGraph
+
+/** Nested graph of the notebook area; its back stack is saved while the calendar is shown. */
+@Serializable data object NotebookGraph
 
 @Serializable data object ScheduleRoute
 @Serializable data object DailyRoute
@@ -30,31 +35,28 @@ import kotlinx.serialization.Serializable
 
 data class TopLevelDestination(val route: Any, @StringRes val label: Int, val icon: ImageVector)
 
-data class DrawerSection(@StringRes val title: Int, val destinations: List<TopLevelDestination>)
+/** [graph] is the area's nested graph route ([CalendarGraph] or [NotebookGraph]). */
+data class DrawerSection(@StringRes val title: Int, val graph: Any, val destinations: List<TopLevelDestination>)
 
 val drawerSections = listOf(
     DrawerSection(
         R.string.section_calendar,
+        CalendarGraph,
         listOf(
             TopLevelDestination(ScheduleRoute, R.string.nav_schedule, Icons.Outlined.ViewAgenda),
             TopLevelDestination(DailyRoute, R.string.nav_daily, Icons.Outlined.ViewDay),
             TopLevelDestination(MultiDayRoute, R.string.nav_multi_day, Icons.Outlined.ViewWeek),
             TopLevelDestination(MonthlyRoute, R.string.nav_monthly, Icons.Outlined.CalendarViewMonth),
+            TopLevelDestination(WeekTemplatesRoute, R.string.nav_week_templates, Icons.Outlined.EditCalendar),
         ),
     ),
     DrawerSection(
         R.string.section_notebook,
+        NotebookGraph,
         listOf(
             TopLevelDestination(NotesRoute, R.string.nav_notes, Icons.Outlined.Description),
             TopLevelDestination(DiaryRoute, R.string.nav_diary, Icons.AutoMirrored.Outlined.MenuBook),
             TopLevelDestination(ActivitiesRoute, R.string.nav_activities, Icons.Outlined.Lightbulb),
-        ),
-    ),
-    DrawerSection(
-        R.string.section_planning,
-        listOf(
-            TopLevelDestination(WeekTemplatesRoute, R.string.nav_week_templates, Icons.Outlined.EditCalendar),
-            TopLevelDestination(RemindersRoute, R.string.nav_reminders, Icons.Outlined.AlarmOn),
         ),
     ),
 )
