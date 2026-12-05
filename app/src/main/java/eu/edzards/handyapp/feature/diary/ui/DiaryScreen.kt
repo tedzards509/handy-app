@@ -1,6 +1,5 @@
 package eu.edzards.handyapp.feature.diary.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -52,20 +51,9 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-@Composable
-fun DiaryScreen(onOpenDrawer: () -> Unit) {
-    var editingFields by rememberSaveable { mutableStateOf(false) }
-    if (editingFields) {
-        BackHandler { editingFields = false }
-        FieldEditorScreen(onBack = { editingFields = false })
-    } else {
-        EntryScreen(onOpenDrawer, onEditFields = { editingFields = true })
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EntryScreen(onOpenDrawer: () -> Unit, onEditFields: () -> Unit) {
+fun DiaryScreen(onOpenDrawer: () -> Unit, onEditFields: () -> Unit) {
     val vm = appViewModel { DiaryViewModel(diaryRepository, clock) }
     val state by vm.state.collectAsStateWithLifecycle()
     var notifying by rememberSaveable { mutableStateOf(false) }

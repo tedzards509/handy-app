@@ -43,6 +43,7 @@ class NavigationTest {
                     screen<NotesRoute>(nav) { Screen("Notes") }
                     screen<NoteEditorRoute>(nav) { Screen("NoteEditor") }
                     screen<DiaryRoute>(nav) { Screen("Diary") }
+                    screen<DiaryFieldsRoute>(nav) { Screen("DiaryFields") }
                     screen<ActivitiesRoute>(nav) { Screen("Activities") }
                     screen<ActivityListRoute>(nav) { Screen("ActivityList") }
                 }

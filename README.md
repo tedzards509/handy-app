@@ -62,7 +62,7 @@ Each feature has `data/` (entities, DAO, repository impl), `domain/` (models, re
 
 - `CalendarGraph` (home, bottom of the stack): `ScheduleRoute`, `DailyRoute`, `MultiDayRoute`, `MonthlyRoute`,
   `WeekTemplatesRoute` (drawer, replace each other). Reminders live in the calendar views, not a route.
-- `NotebookGraph`: `NotesRoute` (root), `DiaryRoute`, `ActivitiesRoute`, `NoteEditorRoute(noteId)`,
+- `NotebookGraph`: `NotesRoute` (root), `DiaryRoute`, `DiaryFieldsRoute`, `ActivitiesRoute`, `NoteEditorRoute(noteId)`,
   `ActivityListRoute(listId)`. Category slots are filled from the slot's event editor (`SlotFillViewModel`).
 
 Leaving the notebook saves its stack, returning restores it; Notes in the drawer while in the notebook resets to the

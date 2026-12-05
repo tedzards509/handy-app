@@ -35,6 +35,7 @@ import eu.edzards.handyapp.feature.calendar.ui.MultiDayScreen
 import eu.edzards.handyapp.feature.calendar.ui.ScheduleScreen
 import eu.edzards.handyapp.feature.calendar.ui.WeekTemplatesScreen
 import eu.edzards.handyapp.feature.diary.ui.DiaryScreen
+import eu.edzards.handyapp.feature.diary.ui.FieldEditorScreen
 import eu.edzards.handyapp.feature.notes.ui.NoteEditorScreen
 import eu.edzards.handyapp.feature.notes.ui.NotesScreen
 import kotlinx.coroutines.launch
@@ -99,7 +100,10 @@ fun AppShell() {
                 screen<NoteEditorRoute>(navController) { entry ->
                     NoteEditorScreen(entry.toRoute<NoteEditorRoute>().noteId) { navController.popFrom(entry) }
                 }
-                screen<DiaryRoute>(navController) { DiaryScreen(openDrawer) }
+                screen<DiaryRoute>(navController) { entry ->
+                    DiaryScreen(openDrawer) { navController.navigateFrom(entry, DiaryFieldsRoute) }
+                }
+                screen<DiaryFieldsRoute>(navController) { entry -> FieldEditorScreen { navController.popFrom(entry) } }
                 screen<ActivitiesRoute>(navController) { entry ->
                     ActivitiesScreen(openDrawer) { navController.navigateFrom(entry, ActivityListRoute(it)) }
                 }

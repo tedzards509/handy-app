@@ -27,6 +27,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object WeekTemplatesRoute
 @Serializable data object NotesRoute
 @Serializable data object DiaryRoute
+@Serializable data object DiaryFieldsRoute
 @Serializable data object ActivitiesRoute
 @Serializable data class ActivityListRoute(val listId: String)
 @Serializable data class NoteEditorRoute(val noteId: String)
