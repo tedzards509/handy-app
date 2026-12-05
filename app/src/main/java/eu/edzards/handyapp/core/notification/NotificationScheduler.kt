@@ -72,17 +72,18 @@ class NotificationScheduler(
 
     /**
      * Boot, app update, app start, clock or time zone change, and daily via a refresh alarm. Events are armed only
-     * a few days ahead: the system caps an app at about 500 alarms.
+     * a few days ahead: the system caps an app at about 500 alarms. The refresh is armed first so a failure below
+     * cannot break the daily chain.
      */
     suspend fun rescheduleAll() {
-        scheduleDiary()
-        reminders.observeReminders().first().forEach { schedule(it) }
-        // Events far out can still fire within the horizon through a large offset; schedule() drops later fire times.
-        calendar.notifiableEvents(now(), now().plus(EVENT_QUERY_DAYS, ChronoUnit.DAYS)).forEach { schedule(it) }
         val refresh = PendingIntent.getBroadcast(
             app, 0, Intent(app, NotificationReceiver::class.java).setAction(NotificationReceiver.ACTION_REFRESH), PendingIntent.FLAG_IMMUTABLE,
         )
         alarms.setAndAllowWhileIdle(AlarmManager.RTC, now().plus(1, ChronoUnit.DAYS).toEpochMilli(), refresh)
+        scheduleDiary()
+        reminders.observeReminders().first().forEach { schedule(it) }
+        // Events far out can still fire within the horizon through a large offset; schedule() drops later fire times.
+        calendar.notifiableEvents(now(), now().plus(EVENT_QUERY_DAYS, ChronoUnit.DAYS)).forEach { schedule(it) }
     }
 
     /** Called by the receiver when an alarm fires: posts the notification, then re-arms the next offset. */
