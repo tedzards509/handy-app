@@ -29,6 +29,8 @@ class ActivityRepositoryImpl(private val db: AppDatabase, private val clock: Clo
 
     override fun observeIdeas(listId: String) = dao.observeIdeas(listId).map { list -> list.map { it.toDomain() } }
 
+    override fun observeAllIdeas() = dao.observeAllIdeas().map { list -> list.map { it.toDomain() } }
+
     override suspend fun ideasForCategory(categoryId: String) = dao.ideasForCategory(categoryId).map { it.toDomain() }
 
     override suspend fun saveIdea(idea: ActivityIdea) = dao.upsertIdea(

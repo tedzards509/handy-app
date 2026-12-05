@@ -25,6 +25,9 @@ interface ActivityDao {
     @Query("SELECT * FROM activity_ideas WHERE deleted = 0 AND listId = :listId ORDER BY motivation DESC, title")
     fun observeIdeas(listId: String): Flow<List<ActivityIdeaEntity>>
 
+    @Query("SELECT * FROM activity_ideas WHERE deleted = 0 ORDER BY motivation DESC, title")
+    fun observeAllIdeas(): Flow<List<ActivityIdeaEntity>>
+
     @Query(
         """SELECT i.* FROM activity_ideas i JOIN activity_lists l ON l.id = i.listId
         WHERE i.deleted = 0 AND l.deleted = 0 AND l.categoryId = :categoryId ORDER BY i.motivation DESC""",

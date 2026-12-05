@@ -24,6 +24,7 @@ private class FakeActivities(ideas: List<ActivityIdea>) : ActivityRepository {
     override suspend fun saveList(list: ActivityList) = Unit
     override suspend fun deleteList(id: String) = Unit
     override fun observeIdeas(listId: String) = flowOf(ideas.values.toList())
+    override fun observeAllIdeas() = flowOf(ideas.values.toList())
     override suspend fun ideasForCategory(categoryId: String) = if (categoryId == "c") ideas.values.toList() else emptyList()
     override suspend fun saveIdea(idea: ActivityIdea) { ideas[idea.id] = idea }
     override suspend fun deleteIdea(id: String) { ideas -= id }

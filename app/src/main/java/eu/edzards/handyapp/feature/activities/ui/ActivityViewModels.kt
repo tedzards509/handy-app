@@ -6,27 +6,21 @@ import eu.edzards.handyapp.feature.activities.domain.ActivityIdea
 import eu.edzards.handyapp.feature.activities.domain.ActivityList
 import eu.edzards.handyapp.feature.activities.domain.ActivityRepository
 import eu.edzards.handyapp.feature.calendar.domain.CalendarRepository
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class ListWithIdeas(val list: ActivityList, val ideas: List<ActivityIdea>)
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class ActivitiesViewModel(
     private val repository: ActivityRepository,
     calendar: CalendarRepository,
 ) : ViewModel() {
-    val lists = repository.observeLists()
-        .flatMapLatest { lists ->
-            if (lists.isEmpty()) flowOf(emptyList()) else combine(lists.map { l ->
-                repository.observeIdeas(l.id).let { f -> combine(flowOf(l), f, ::ListWithIdeas) }
-            }) { it.toList() }
-        }
+    val lists = combine(repository.observeLists(), repository.observeAllIdeas()) { lists, ideas ->
+        val byList = ideas.groupBy { it.listId }
+        lists.map { ListWithIdeas(it, byList[it.id].orEmpty()) }
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val categories = calendar.observeCategories()
