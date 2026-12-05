@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -37,6 +38,14 @@ class ApplyScheduleTemplateTest {
         val event = night.toEvent(monday, zone, "c")
         assertEquals(LocalDateTime.of(2026, 10, 25, 1, 0) to LocalDateTime.of(2026, 10, 25, 4, 0), local(event))
         assertEquals(lecture.id, lecture.toEvent(monday, zone, "c").templateItemId)
+    }
+
+    @Test
+    fun `item starting in a DST gap keeps its duration`() {
+        // Clocks jump from 02:00 to 03:00 on Sunday 2026-03-29 in Berlin.
+        val gap = lecture.copy(dayOfWeek = DayOfWeek.SUNDAY, start = LocalTime.of(2, 0), end = LocalTime.of(3, 0))
+        val event = gap.toEvent(LocalDate.of(2026, 3, 23), zone, "c")
+        assertEquals(Duration.ofHours(1), Duration.between(event.start, event.end))
     }
 
     @Test

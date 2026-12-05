@@ -16,16 +16,22 @@ val ScheduleItem.startMinuteOfWeek get() = (dayOfWeek.value - 1) * MINUTES_PER_D
 val ScheduleItem.durationMinutes get() =
     ((end.toSecondOfDay() - start.toSecondOfDay()) / 60).let { if (it <= 0) it + MINUTES_PER_DAY else it }
 
-/** Independent event copy of this item in the week starting at [weekStart] (a Monday). */
+/**
+ * Independent event copy of this item in the week starting at [weekStart] (a Monday). Keeps the local wall-clock
+ * times; when a DST gap pushes the start onto or past the end, the event keeps the item's duration instead.
+ */
 fun ScheduleItem.toEvent(weekStart: LocalDate, zone: ZoneId, calendarId: String): Event {
-    val start = weekStart.atStartOfDay().plusMinutes(startMinuteOfWeek.toLong())
+    val localStart = weekStart.atStartOfDay().plusMinutes(startMinuteOfWeek.toLong())
+    val start = localStart.atZone(zone).toInstant()
+    val end = localStart.plusMinutes(durationMinutes.toLong()).atZone(zone).toInstant()
+        .takeIf { it > start } ?: start.plus(durationMinutes.toLong(), ChronoUnit.MINUTES)
     return Event(
         calendarId = calendarId,
         title = title,
         description = description,
         location = location,
-        start = start.atZone(zone).toInstant(),
-        end = start.plusMinutes(durationMinutes.toLong()).atZone(zone).toInstant(),
+        start = start,
+        end = end,
         kind = kind,
         categoryId = categoryId,
         templateItemId = id,
