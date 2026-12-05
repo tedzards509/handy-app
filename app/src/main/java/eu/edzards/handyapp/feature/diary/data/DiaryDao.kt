@@ -15,7 +15,7 @@ interface DiaryDao {
     fun observeFields(includeArchived: Boolean): Flow<List<DiaryFieldEntity>>
 
     @Upsert
-    suspend fun upsertField(field: DiaryFieldEntity)
+    suspend fun upsertFields(fields: List<DiaryFieldEntity>)
 
     @Query("UPDATE diary_fields SET archived = 1, updatedAt = :now WHERE id = :id")
     suspend fun archiveField(id: String, now: Long)

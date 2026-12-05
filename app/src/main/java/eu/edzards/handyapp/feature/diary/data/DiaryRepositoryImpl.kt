@@ -18,18 +18,23 @@ class DiaryRepositoryImpl(private val db: AppDatabase, private val clock: Clock)
     override fun observeFields(includeArchived: Boolean) =
         dao.observeFields(includeArchived).map { list -> list.map { it.toDomain() } }
 
-    override suspend fun saveField(field: DiaryField) = dao.upsertField(
-        DiaryFieldEntity(
-            id = field.id,
-            label = field.label,
-            type = field.type,
-            optionsJson = Json.encodeToString(field.options),
-            position = field.position,
-            archived = field.archived,
-            replacesFieldId = field.replacesFieldId,
-            updatedAt = clock.millis(),
-        ),
-    )
+    override suspend fun saveFields(fields: List<DiaryField>) {
+        val now = clock.millis()
+        dao.upsertFields(
+            fields.map { field ->
+                DiaryFieldEntity(
+                    id = field.id,
+                    label = field.label,
+                    type = field.type,
+                    optionsJson = Json.encodeToString(field.options),
+                    position = field.position,
+                    archived = field.archived,
+                    replacesFieldId = field.replacesFieldId,
+                    updatedAt = now,
+                )
+            },
+        )
+    }
 
     override suspend fun archiveField(id: String) = dao.archiveField(id, clock.millis())
 

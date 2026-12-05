@@ -43,7 +43,7 @@ private class FakeDiaryRepository : DiaryRepository {
     val ensured = mutableListOf<LocalDate>()
 
     override fun observeFields(includeArchived: Boolean): Flow<List<DiaryField>> = flowOf(emptyList())
-    override suspend fun saveField(field: DiaryField) = Unit
+    override suspend fun saveFields(fields: List<DiaryField>) = Unit
     override suspend fun archiveField(id: String) = Unit
     override fun observeEntry(date: LocalDate): Flow<DiaryEntry?> = flowOf(null)
     override fun observeEntryDates(): Flow<List<LocalDate>> = flowOf(emptyList())

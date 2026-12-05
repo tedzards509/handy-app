@@ -24,12 +24,12 @@ class FieldEditorViewModel(private val repository: DiaryRepository) : ViewModel(
         viewModelScope.launch {
             val toSave = existing?.let { applyFieldEdit(it, label.trim(), type, clean) }
                 ?: listOf(DiaryField(label = label.trim(), type = type, options = clean, position = (fields.value.maxOfOrNull { it.position } ?: -1) + 1))
-            toSave.forEach { repository.saveField(it) }
+            repository.saveFields(toSave)
         }
     }
 
     fun move(from: Int, to: Int) {
-        viewModelScope.launch { moveField(fields.value, from, to).forEach { repository.saveField(it) } }
+        viewModelScope.launch { repository.saveFields(moveField(fields.value, from, to)) }
     }
 
     fun archive(field: DiaryField) {

@@ -5,7 +5,8 @@ import java.time.LocalDate
 
 interface DiaryRepository {
     fun observeFields(includeArchived: Boolean = false): Flow<List<DiaryField>>
-    suspend fun saveField(field: DiaryField)
+    /** Saves all [fields] in one transaction, so an archive-and-replace edit never half-applies. */
+    suspend fun saveFields(fields: List<DiaryField>)
     suspend fun archiveField(id: String)
 
     fun observeEntry(date: LocalDate): Flow<DiaryEntry?>
