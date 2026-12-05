@@ -102,8 +102,8 @@ fun <T> DragReorderColumn(
                                         state.start(k, currentKeys)
                                         haptics.longPress()
                                     },
-                                    onDragEnd = { state.finish()?.into(currentOnMove) },
-                                    onDragCancel = { state.finish()?.into(currentOnMove) },
+                                    onDragEnd = { state.finish(currentKeys)?.into(currentOnMove) },
+                                    onDragCancel = { state.finish(currentKeys)?.into(currentOnMove) },
                                     onVerticalDrag = { change, dy ->
                                         change.consume()
                                         if (state.drag(dy)) haptics.tick()
@@ -125,12 +125,9 @@ private class ReorderState {
     var dragged by mutableStateOf<Any?>(null)
     var offset by mutableFloatStateOf(0f)
     val heights = mutableMapOf<Any, Int>()
-    private var startIndex = -1
 
     fun start(key: Any, keys: List<Any>) {
-        val current = order ?: keys
-        order = current
-        startIndex = keys.indexOf(key)
+        order = order ?: keys
         dragged = key
         offset = 0f
     }
@@ -152,13 +149,14 @@ private class ReorderState {
         }
     }
 
-    fun finish(): Pair<Int, Int>? {
+    /** Like [step]: from is the key's index in the caller's current [keys], to is its index in the shown order. */
+    fun finish(keys: List<Any>): Pair<Int, Int>? {
         val key = dragged ?: return null
         dragged = null
         offset = 0f
         val to = order?.indexOf(key) ?: return null
-        val from = startIndex
-        return (from to to).takeIf { from >= 0 && from != to }
+        val from = keys.indexOf(key)
+        return (from to to).takeIf { from >= 0 && to >= 0 && from != to }
     }
 
     fun step(key: Any, delta: Int, keys: List<Any>): Pair<Int, Int>? {

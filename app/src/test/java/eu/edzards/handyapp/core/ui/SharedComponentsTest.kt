@@ -76,6 +76,27 @@ class SharedComponentsTest {
     }
 
     @Test
+    fun dragReorderColumnReportsDropAgainstItemsChangedDuringDrag() {
+        val moves = mutableListOf<Pair<Int, Int>>()
+        var items by mutableStateOf(listOf("a", "b", "c"))
+        rule.setContent {
+            DragReorderColumn(items, key = { it }, onMove = { from, to -> moves += from to to }) {
+                Text(it, Modifier.height(50.dp))
+            }
+        }
+        val step = with(rule.density) { 60.dp.toPx() }
+        val handle = rule.onAllNodesWithContentDescription("Reorder")[0]
+        handle.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, viewConfiguration.touchSlop + 1f))
+            moveBy(Offset(0f, step))
+        }
+        rule.runOnIdle { items = listOf("c", "b", "a") }
+        handle.performTouchInput { up() }
+        rule.runOnIdle { assertEquals(listOf(2 to 1), moves) }
+    }
+
+    @Test
     fun dragReorderColumnOffersAccessibilityMoves() {
         val moves = mutableListOf<Pair<Int, Int>>()
         rule.setContent {
