@@ -39,18 +39,22 @@ fun Reminder.dueAfterEdit(previous: Reminder?, now: Instant, zone: ZoneId): Inst
     else -> copy(nextDueAt = anchorAt).nextDueAfterCompletion(now, zone)
 }
 
-fun Reminder.nextDueAfterCompletion(completedAt: Instant, zone: ZoneId): Instant = when (type) {
-    ReminderType.ONCE -> nextDueAt
-    ReminderType.COOLDOWN -> completedAt.atZone(zone).plus(intervalAmount.toLong(), intervalUnit).toInstant()
-    ReminderType.FIXED_TIME -> {
-        // Completing an occurrence (even early) moves past it; computed from the anchor so months don't drift.
-        val threshold = maxOf(completedAt, nextDueAt)
-        val anchor = anchorAt.atZone(zone)
-        var step = 1L
-        var due: ZonedDateTime
-        do {
-            due = anchor.plus(step++ * intervalAmount, intervalUnit)
-        } while (!due.toInstant().isAfter(threshold))
-        due.toInstant()
+/** An [Reminder.intervalAmount] below 1 counts as 1. */
+fun Reminder.nextDueAfterCompletion(completedAt: Instant, zone: ZoneId): Instant {
+    val amount = intervalAmount.coerceAtLeast(1).toLong()
+    return when (type) {
+        ReminderType.ONCE -> nextDueAt
+        ReminderType.COOLDOWN -> completedAt.atZone(zone).plus(amount, intervalUnit).toInstant()
+        ReminderType.FIXED_TIME -> {
+            // Completing an occurrence (even early) moves past it; computed from the anchor so months don't drift.
+            val threshold = maxOf(completedAt, nextDueAt)
+            val anchor = anchorAt.atZone(zone)
+            var step = 1L
+            var due: ZonedDateTime
+            do {
+                due = anchor.plus(step++ * amount, intervalUnit)
+            } while (!due.toInstant().isAfter(threshold))
+            due.toInstant()
+        }
     }
 }

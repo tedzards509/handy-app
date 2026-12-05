@@ -33,6 +33,12 @@ class ReminderModelsTest {
     }
 
     @Test
+    fun fixedTimeWithZeroIntervalStepsByOne() {
+        val r = reminder(ReminderType.FIXED_TIME, 0, ChronoUnit.DAYS, "2026-11-01T09:00")
+        assertEquals(at("2026-11-02T09:00"), r.nextDueAfterCompletion(at("2026-11-01T10:00"), zone))
+    }
+
+    @Test
     fun fixedTimeKeepsWallClockAcrossDst() {
         val r = reminder(ReminderType.FIXED_TIME, 1, ChronoUnit.DAYS, "2026-10-24T09:00")
         assertEquals(at("2026-10-26T09:00"), r.nextDueAfterCompletion(at("2026-10-25T10:00"), zone))
