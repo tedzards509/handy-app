@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import eu.edzards.handyapp.R
+import eu.edzards.handyapp.core.ui.DateBadge
 import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.calendar.domain.Event
 import eu.edzards.handyapp.feature.calendar.domain.GridSpan
@@ -439,26 +440,14 @@ private fun DayHeader(date: LocalDate, isToday: Boolean, showDate: Boolean, modi
             style = MaterialTheme.typography.labelSmall,
             color = if (isToday) colors.primary else colors.onSurfaceVariant,
         )
-        if (showDate) Box(
-            Modifier
-                .size(32.dp)
-                .clip(CircleShape)
-                .background(if (isToday) colors.primary else Color.Transparent),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                date.dayOfMonth.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                color = if (isToday) colors.onPrimary else colors.onSurface,
-            )
-        }
+        if (showDate) DateBadge(date.dayOfMonth, isToday, 32.dp, MaterialTheme.typography.titleMedium)
     }
 }
 
 @Composable
 private fun AllDayCell(events: List<Event>, colorOf: (Event) -> Color, onClick: (Event) -> Unit, modifier: Modifier) {
     Column(modifier.padding(horizontal = 1.dp)) {
-        events.take(3).forEach { event ->
+        FirstEvents(events, Modifier.padding(horizontal = 4.dp)) { event ->
             val color = colorOf(event)
             Text(
                 event.title,
@@ -473,14 +462,6 @@ private fun AllDayCell(events: List<Event>, colorOf: (Event) -> Color, onClick: 
                     .clickable { onClick(event) }
                     .eventBackground(event, color, RoundedCornerShape(4.dp), 4.dp)
                     .padding(horizontal = 4.dp, vertical = 2.dp),
-            )
-        }
-        if (events.size > 3) {
-            Text(
-                stringResource(R.string.more_events, events.size - 3),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
     }

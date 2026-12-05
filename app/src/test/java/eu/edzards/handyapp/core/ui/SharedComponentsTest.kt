@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOn
@@ -55,6 +56,12 @@ class SharedComponentsTest {
         rule.onNodeWithText("Delete").performClick()
         assertTrue(deleted)
         assertEquals(false, saved)
+    }
+
+    @Test
+    fun dateBadgeShowsTheDayNumber() {
+        rule.setContent { DateBadge(7, highlighted = true, size = 32.dp, style = TextStyle.Default) }
+        rule.onNodeWithText("7").assertExists()
     }
 
     @Test

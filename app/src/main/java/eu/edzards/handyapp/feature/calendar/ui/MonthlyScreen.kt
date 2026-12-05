@@ -3,11 +3,9 @@ package eu.edzards.handyapp.feature.calendar.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,11 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -38,12 +34,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import eu.edzards.handyapp.R
+import eu.edzards.handyapp.core.ui.DateBadge
 import eu.edzards.handyapp.core.time.weekStartOf
 import eu.edzards.handyapp.feature.calendar.domain.Event
 import java.time.LocalDate
@@ -175,23 +170,14 @@ private fun DayCell(
             .padding(2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            Modifier
-                .size(24.dp)
-                .background(if (isToday) colors.primary else Color.Transparent, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                date.dayOfMonth.toString(),
-                style = MaterialTheme.typography.labelMedium,
-                color = when {
-                    isToday -> colors.onPrimary
-                    inMonth -> colors.onSurface
-                    else -> colors.onSurfaceVariant.copy(alpha = 0.6f)
-                },
-            )
-        }
-        events.take(3).forEach { event ->
+        DateBadge(
+            date.dayOfMonth,
+            isToday,
+            24.dp,
+            MaterialTheme.typography.labelMedium,
+            color = if (inMonth) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.6f),
+        )
+        FirstEvents(events) { event ->
             val (color, content) = eventFill(event, colorOf(event))
             Text(
                 event.title,
@@ -204,13 +190,6 @@ private fun DayCell(
                     .fillMaxWidth()
                     .eventBackground(event, color, RoundedCornerShape(3.dp), 3.dp)
                     .padding(horizontal = 2.dp),
-            )
-        }
-        if (events.size > 3) {
-            Text(
-                stringResource(R.string.more_events, events.size - 3),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant,
             )
         }
     }

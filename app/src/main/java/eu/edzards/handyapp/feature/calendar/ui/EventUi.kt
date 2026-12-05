@@ -3,6 +3,7 @@ package eu.edzards.handyapp.feature.calendar.ui
 import android.text.format.DateFormat
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -106,6 +107,22 @@ fun rememberEventColors(calendars: List<Calendar>, categories: List<Category>): 
         val categoryColors = categories.associate { it.id to it.color }
         val colorOf: (Event) -> Color = { event -> (event.categoryId?.let(categoryColors::get) ?: calendarColors[event.calendarId])?.let(::Color) ?: fallback }
         colorOf
+    }
+}
+
+private const val SHOWN_EVENTS = 3
+
+/** The first few [events] as [row]s, then a "+N" count of the rest in [moreModifier]. */
+@Composable
+internal fun FirstEvents(events: List<Event>, moreModifier: Modifier = Modifier, row: @Composable (Event) -> Unit) {
+    events.take(SHOWN_EVENTS).forEach { row(it) }
+    if (events.size > SHOWN_EVENTS) {
+        Text(
+            stringResource(R.string.more_events, events.size - SHOWN_EVENTS),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = moreModifier,
+        )
     }
 }
 
