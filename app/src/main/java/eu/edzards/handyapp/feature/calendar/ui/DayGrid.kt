@@ -3,20 +3,13 @@ package eu.edzards.handyapp.feature.calendar.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -27,18 +20,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,40 +31,25 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import eu.edzards.handyapp.R
-import eu.edzards.handyapp.core.ui.DateBadge
 import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.calendar.domain.Event
 import eu.edzards.handyapp.feature.calendar.domain.DragMode
 import eu.edzards.handyapp.feature.calendar.domain.GridSpan
 import eu.edzards.handyapp.feature.calendar.domain.MINUTES_PER_DAY
-import eu.edzards.handyapp.feature.calendar.domain.Placement
 import eu.edzards.handyapp.feature.calendar.domain.dragged
 import eu.edzards.handyapp.feature.calendar.domain.layoutOverlaps
 import eu.edzards.handyapp.feature.calendar.domain.minutesToPx
@@ -89,22 +58,17 @@ import eu.edzards.handyapp.feature.calendar.domain.snapDays
 import eu.edzards.handyapp.feature.reminders.domain.Reminder
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val SNAP_MINUTES = 15
-private const val MIN_VISUAL_MINUTES = 20
+internal const val MIN_VISUAL_MINUTES = 20
 private const val MIN_HOUR_DP = 24f
 private const val MAX_HOUR_DP = 240f
 private const val DEFAULT_HOUR_DP = 56f
-private val TimeColumnWidth = 48.dp
-private val HandleTouch = 14.dp
+internal val TimeColumnWidth = 48.dp
 
 private data class GridDraft(val span: GridSpan, val event: Event?)
-
-private data class PlacedEvent(val event: Event, val day: Int, val segment: GridSpan, val placement: Placement)
 
 /**
  * Time grid for consecutive [days] with vertical pinch zoom, overlap layout, tap-to-create outline,
@@ -391,334 +355,4 @@ fun DayGrid(
             }
         }
     }
-}
-
-/** [visible] of [count] equal columns fill the width; the rest overflow, shifted horizontally by [offset] px. */
-private fun Modifier.strip(count: Int, visible: Int, offset: () -> Float) = layout { measurable, constraints ->
-    val width = constraints.maxWidth
-    val stripWidth = width * count / visible
-    val placeable = measurable.measure(constraints.copy(minWidth = stripWidth, maxWidth = stripWidth))
-    layout(width, placeable.height) { placeable.place(offset().roundToInt(), 0) }
-}
-
-/** Intercepts two-finger gestures before children and scrolling see them; reports vertical span changes. */
-private fun Modifier.verticalPinch(onZoom: (factor: Float, focusY: Float) -> Unit) = pointerInput(Unit) {
-    awaitEachGesture {
-        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        do {
-            val event = awaitPointerEvent(PointerEventPass.Initial)
-            val pressed = event.changes.filter { it.pressed }
-            if (pressed.size >= 2) {
-                val (a, b) = pressed
-                val previous = abs(a.previousPosition.y - b.previousPosition.y)
-                val current = abs(a.position.y - b.position.y)
-                if (previous > 24f) onZoom(current / previous, (a.position.y + b.position.y) / 2)
-                event.changes.forEach { it.consume() }
-            }
-        } while (event.changes.any { it.pressed })
-    }
-}
-
-@Composable
-private fun DayHeader(date: LocalDate, isToday: Boolean, showDate: Boolean, modifier: Modifier) {
-    val colors = MaterialTheme.colorScheme
-    Column(modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            date.format(weekdayFormatter),
-            style = MaterialTheme.typography.labelSmall,
-            color = if (isToday) colors.primary else colors.onSurfaceVariant,
-        )
-        if (showDate) DateBadge(date.dayOfMonth, isToday, 32.dp, MaterialTheme.typography.titleMedium)
-    }
-}
-
-@Composable
-private fun AllDayCell(events: List<Event>, colorOf: (Event) -> Color, onClick: (Event) -> Unit, modifier: Modifier) {
-    Column(modifier.padding(horizontal = 1.dp)) {
-        FirstEvents(events, Modifier.padding(horizontal = 4.dp)) { event ->
-            val color = colorOf(event)
-            Text(
-                event.title,
-                style = MaterialTheme.typography.labelSmall,
-                color = onColorFor(color),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .padding(bottom = 1.dp)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(4.dp))
-                    .clickable { onClick(event) }
-                    .eventBackground(event, color, RoundedCornerShape(4.dp), 4.dp)
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun TimeLabels(hourDp: Float) {
-    val formatter = hourFormatter
-    Box(Modifier.width(TimeColumnWidth).fillMaxHeight()) {
-        for (h in 1 until 24) {
-            Text(
-                LocalTime.of(h, 0).format(formatter),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.End,
-                maxLines = 1,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .offset(y = (h * hourDp).dp - 8.dp)
-                    .padding(end = 6.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun EventBlock(
-    item: PlacedEvent,
-    color: Color,
-    zone: ZoneId,
-    dimmed: Boolean,
-    columnPx: Float,
-    hourPx: Float,
-    onTap: () -> Unit,
-    onLongPress: (() -> Unit)?,
-    onDrag: (total: Offset) -> Unit,
-    onRelease: (moved: Boolean) -> Unit,
-) {
-    val density = LocalDensity.current
-    val currentTap by rememberUpdatedState(onTap)
-    val currentLongPress by rememberUpdatedState(onLongPress)
-    val currentDrag by rememberUpdatedState(onDrag)
-    val currentRelease by rememberUpdatedState(onRelease)
-    val (event, day, segment, placement) = item
-    val height = minutesToPx(maxOf(segment.duration, MIN_VISUAL_MINUTES).toFloat(), hourPx)
-    val (background, content) = eventFill(event, color)
-    Box(
-        Modifier
-            .zIndex(placement.depth.toFloat())
-            .offset {
-                IntOffset(
-                    ((day + placement.left) * columnPx).roundToInt(),
-                    minutesToPx(segment.start.toFloat(), hourPx).roundToInt(),
-                )
-            }
-            .size(with(density) { (placement.width * columnPx).toDp() - 1.dp }, with(density) { height.toDp() - 1.dp })
-            .graphicsLayer { alpha = if (dimmed) 0.35f else 1f }
-            .clip(RoundedCornerShape(4.dp))
-            .then(if (placement.depth > 0) Modifier.border(1.dp, MaterialTheme.colorScheme.surface, RoundedCornerShape(4.dp)) else Modifier)
-            .pointerInput(event.id) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    var cancelled = false
-                    val up = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                        waitForUpOrCancellation().also { if (it == null) cancelled = true }
-                    }
-                    val longPress = currentLongPress
-                    when {
-                        up != null -> {
-                            up.consume()
-                            currentTap()
-                        }
-                        cancelled -> Unit
-                        longPress == null -> waitForUpOrCancellation()?.consume()
-                        else -> {
-                            longPress()
-                            var total = Offset.Zero
-                            var moved = false
-                            while (true) {
-                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                if (!change.pressed) {
-                                    change.consume()
-                                    break
-                                }
-                                total += change.positionChange()
-                                change.consume()
-                                if (!moved && total.getDistance() > viewConfiguration.touchSlop) moved = true
-                                if (moved) currentDrag(total)
-                            }
-                            currentRelease(moved)
-                        }
-                    }
-                }
-            }
-            .semantics(mergeDescendants = true) {
-                onClick {
-                    currentTap()
-                    true
-                }
-            }
-            .eventBackground(event, background, RoundedCornerShape(4.dp))
-            .padding(horizontal = 4.dp, vertical = 2.dp),
-    ) {
-        Column {
-            Text(
-                event.title,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = content,
-                maxLines = if (segment.duration < 45) 1 else 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (segment.duration >= 45) {
-                Text(
-                    eventTimeText(event, zone),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = content,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
-/** Compact reminder at its due time, top edge on [y]: tap edits, the check completes it. */
-@Composable
-private fun ReminderMarker(title: String, x: Float, y: Float, width: Float, onClick: () -> Unit, onDone: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(10.dp)
-    Row(
-        Modifier
-            .zIndex(5f)
-            .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
-            .width(with(LocalDensity.current) { width.toDp() } - 1.dp)
-            .height(20.dp)
-            .clip(shape)
-            .background(colors.surfaceContainerHigh)
-            .border(1.dp, colors.outline, shape)
-            .clickable(onClick = onClick)
-            .padding(start = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Outlined.NotificationsActive, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(12.dp))
-        Text(
-            title,
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(horizontal = 2.dp),
-        )
-        Icon(
-            Icons.Outlined.Check,
-            contentDescription = stringResource(R.string.reminder_done),
-            tint = colors.primary,
-            // full marker height and as wide as narrow columns allow; 48 dp would hide the title in a week view
-            modifier = Modifier.fillMaxHeight().width(32.dp).clickable(onClick = onDone).wrapContentSize().size(14.dp),
-        )
-    }
-}
-
-@Composable
-private fun DraftOutline(
-    day: Int,
-    segment: GridSpan,
-    color: Color,
-    title: String,
-    timeText: String,
-    showTopHandle: Boolean,
-    showBottomHandle: Boolean,
-    columnPx: Float,
-    hourPx: Float,
-    onTap: () -> Unit,
-    onDragStart: () -> GridSpan?,
-    onDrag: (DragMode, base: GridSpan, total: Offset) -> Unit,
-    onDragEnd: () -> Unit,
-) {
-    val density = LocalDensity.current
-    val currentTap by rememberUpdatedState(onTap)
-    val currentStart by rememberUpdatedState(onDragStart)
-    val currentDrag by rememberUpdatedState(onDrag)
-    val currentEnd by rememberUpdatedState(onDragEnd)
-    val handles by rememberUpdatedState(showTopHandle to showBottomHandle)
-    val appear = remember { Animatable(0.6f) }
-    LaunchedEffect(Unit) { appear.animateTo(1f, tween(150)) }
-    val touchPx = with(density) { HandleTouch.toPx() }
-    val heightPx = minutesToPx(segment.duration.toFloat(), hourPx)
-    val surface = MaterialTheme.colorScheme.surface
-
-    Box(
-        Modifier
-            .zIndex(20f)
-            .offset {
-                IntOffset((day * columnPx).roundToInt(), (minutesToPx(segment.start.toFloat(), hourPx) - touchPx).roundToInt())
-            }
-            .size(with(density) { columnPx.toDp() }, with(density) { (heightPx + 2 * touchPx).toDp() })
-            .graphicsLayer {
-                alpha = appear.value
-                scaleX = 0.96f + 0.04f * appear.value
-            }
-            .pointerInput(Unit) { detectTapGestures { currentTap() } }
-            .pointerInput(Unit) {
-                var mode = DragMode.MOVE
-                var base: GridSpan? = null
-                var total = Offset.Zero
-                detectDragGestures(
-                    orientationLock = null,
-                    // classify by the down position: the post-slop position drifts into the neighbouring zone
-                    onDragStart = { down, _, _ ->
-                        val y = down.position.y
-                        val (top, bottom) = handles
-                        // handle zones reach at most a quarter into the outline so short events keep a move area
-                        val inner = minOf(touchPx, (size.height - 2 * touchPx) / 4)
-                        mode = when {
-                            top && y < touchPx + inner -> DragMode.START
-                            bottom && y > size.height - touchPx - inner -> DragMode.END
-                            else -> DragMode.MOVE
-                        }
-                        base = currentStart()
-                        total = Offset.Zero
-                    },
-                    onDrag = { change, amount ->
-                        change.consume()
-                        total += amount
-                        base?.let { currentDrag(mode, it, total) }
-                    },
-                    onDragEnd = { currentEnd() },
-                    onDragCancel = { currentEnd() },
-                )
-            },
-    ) {
-        Box(
-            Modifier
-                .padding(vertical = HandleTouch)
-                .fillMaxSize()
-                .padding(end = 1.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(color.copy(alpha = 0.85f))
-                .border(2.dp, color, RoundedCornerShape(4.dp))
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-        ) {
-            Column {
-                if (title.isNotEmpty()) {
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = onColorFor(color),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Text(timeText, style = MaterialTheme.typography.labelSmall, color = onColorFor(color), maxLines = 1)
-            }
-        }
-        if (showTopHandle) Handle(color, surface, Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = HandleTouch - 5.dp))
-        if (showBottomHandle) {
-            Handle(color, surface, Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = HandleTouch - 5.dp))
-        }
-    }
-}
-
-@Composable
-private fun Handle(color: Color, fill: Color, modifier: Modifier) {
-    Box(
-        modifier
-            .size(10.dp)
-            .clip(CircleShape)
-            .background(fill)
-            .border(2.dp, color, CircleShape),
-    )
 }
