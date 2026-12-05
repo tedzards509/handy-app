@@ -10,6 +10,7 @@ import eu.edzards.handyapp.feature.calendar.domain.forDisplay
 import eu.edzards.handyapp.feature.calendar.domain.resolveTitle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.Clock
@@ -45,14 +46,15 @@ class CalendarRepositoryImpl(
 
     override suspend fun deleteCategory(id: String) = dao.deleteCategory(id, clock.millis())
 
-    override fun observeEvents(from: Instant, to: Instant) = combine(
-        dao.observeEvents(from.toEpochMilli(), to.toEpochMilli()),
-        dao.observeCalendars(),
-        observeCategories(),
-    ) { local, calendars, categories ->
-        val shown = calendars.filter { it.visible && it.source != CalendarSource.LOCAL }.map { it.toDomain() }
-        (local.map { it.toDomain() }.forDisplay(categories) + external.events(from, to, shown, clock.zone))
-            .sortedBy { it.start }
+    override fun observeEvents(from: Instant, to: Instant): Flow<List<Event>> {
+        // Device providers are queried only when the shown external calendars change, not on every local edit.
+        val externalEvents = dao.observeCalendars()
+            .map { list -> list.filter { it.visible && it.source != CalendarSource.LOCAL }.map { it.toDomain() } }
+            .distinctUntilChanged()
+            .map { shown -> external.events(from, to, shown, clock.zone) }
+        return combine(dao.observeEvents(from.toEpochMilli(), to.toEpochMilli()), observeCategories(), externalEvents) { local, categories, ext ->
+            (local.map { it.toDomain() }.forDisplay(categories) + ext).sortedBy { it.start }
+        }
     }
 
     override suspend fun notifiableEvents(from: Instant, to: Instant): List<Event> {
