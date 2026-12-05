@@ -26,8 +26,9 @@ fun DiaryNotificationDialog(
     onDismiss: () -> Unit,
 ) {
     val haptics = rememberHaptics()
-    var on by remember { mutableStateOf(enabled) }
-    var minute by remember { mutableStateOf(minuteOfDay) }
+    // Keyed: the rule loads after the dialog opens, and its values must replace the defaults.
+    var on by remember(enabled) { mutableStateOf(enabled) }
+    var minute by remember(minuteOfDay) { mutableStateOf(minuteOfDay) }
     EditorDialog(onDismiss = onDismiss, onSave = { onSave(on, minute) }, title = stringResource(R.string.diary_notification)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             TimePickerButton(LocalTime.of(minute / 60, minute % 60), { minute = it.hour * 60 + it.minute })
