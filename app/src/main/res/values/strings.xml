@@ -15,7 +15,7 @@
     <string name="diary_edit_fields">Edit fields</string>
     <string name="diary_yes">Yes</string>
     <string name="diary_no">No</string>
-    <string name="diary_archived_field">Archived</string>
+    <string name="diary_archived_field">%1$s (archived)</string>
     <string name="diary_fields_title">Diary fields</string>
     <string name="diary_add_field">Add field</string>
     <string name="back">Back</string>

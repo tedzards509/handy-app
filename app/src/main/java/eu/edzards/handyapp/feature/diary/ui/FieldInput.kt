@@ -40,7 +40,7 @@ fun FieldInput(
     val value = state.value
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            if (archived) "${field.label} (${stringResource(R.string.diary_archived_field)})" else field.label,
+            if (archived) stringResource(R.string.diary_archived_field, field.label) else field.label,
             style = MaterialTheme.typography.titleMedium,
         )
         FieldControl(field, value, entryKey, onNumber, onOptions, onText)

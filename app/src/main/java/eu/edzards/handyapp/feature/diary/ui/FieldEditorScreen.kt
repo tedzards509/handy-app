@@ -28,7 +28,7 @@ import eu.edzards.handyapp.core.ui.SubScreenScaffold
 import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.diary.domain.DiaryField
 
-/** [editing] false hides the dialog; a null-field [FieldDraft] means a new field. */
+/** The open field dialog; a null [field] means a new field. */
 private data class FieldDraft(val field: DiaryField?)
 
 @Composable
