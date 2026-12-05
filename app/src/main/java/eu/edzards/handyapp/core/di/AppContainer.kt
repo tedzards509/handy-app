@@ -4,6 +4,7 @@ import android.content.Context
 import eu.edzards.handyapp.core.db.AppDatabase
 import eu.edzards.handyapp.core.notification.NotificationScheduler
 import eu.edzards.handyapp.core.notification.data.NotificationRuleRepositoryImpl
+import eu.edzards.handyapp.core.notification.domain.DiaryNotifier
 import eu.edzards.handyapp.core.notification.domain.EventNotifier
 import eu.edzards.handyapp.core.notification.domain.NotificationRuleRepository
 import eu.edzards.handyapp.core.notification.domain.ReminderNotifier
@@ -39,4 +40,5 @@ class AppContainer(private val context: Context) {
     }
     val eventNotifier: EventNotifier get() = notificationScheduler
     val reminderNotifier: ReminderNotifier get() = notificationScheduler
+    val diaryNotifier: DiaryNotifier get() = notificationScheduler
 }

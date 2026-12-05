@@ -1,6 +1,5 @@
 package eu.edzards.handyapp.core.notification
 
-import eu.edzards.handyapp.core.notification.domain.EventNotifier
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -12,6 +11,8 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import eu.edzards.handyapp.MainActivity
 import eu.edzards.handyapp.R
+import eu.edzards.handyapp.core.notification.domain.DiaryNotifier
+import eu.edzards.handyapp.core.notification.domain.EventNotifier
 import eu.edzards.handyapp.core.notification.domain.NotificationRule
 import eu.edzards.handyapp.core.notification.domain.NotificationRuleRepository
 import eu.edzards.handyapp.core.notification.domain.NotificationTarget
@@ -37,7 +38,7 @@ class NotificationScheduler(
     private val reminders: ReminderRepository,
     private val calendar: CalendarRepository,
     private val clock: Clock,
-) : EventNotifier, ReminderNotifier {
+) : EventNotifier, ReminderNotifier, DiaryNotifier {
     private val app = context.applicationContext
     private val alarms = app.getSystemService(AlarmManager::class.java)
     private val notifications = app.getSystemService(NotificationManager::class.java)
@@ -65,7 +66,7 @@ class NotificationScheduler(
 
     override fun cancelReminder(id: String) = disarm(NotificationTarget.REMINDER, id)
 
-    suspend fun scheduleDiary() {
+    override suspend fun scheduleDiary() {
         val rule = rules.observeRules(NotificationTarget.DIARY, null).first().firstOrNull { it.enabled }
         arm(NotificationTarget.DIARY, DIARY_ID, rule?.minuteOfDay?.let { nextDailyFire(it, now(), clock.zone) })
     }

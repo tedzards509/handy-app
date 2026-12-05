@@ -2,7 +2,7 @@ package eu.edzards.handyapp.feature.diary.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import eu.edzards.handyapp.core.notification.NotificationScheduler
+import eu.edzards.handyapp.core.notification.domain.DiaryNotifier
 import eu.edzards.handyapp.core.notification.domain.NotificationRule
 import eu.edzards.handyapp.core.notification.domain.NotificationRuleRepository
 import eu.edzards.handyapp.core.notification.domain.NotificationTarget
@@ -15,7 +15,7 @@ private const val DIARY_RULE_ID = "diary-daily"
 
 class DiaryNotificationViewModel(
     private val rules: NotificationRuleRepository,
-    private val scheduler: NotificationScheduler,
+    private val notifier: DiaryNotifier,
 ) : ViewModel() {
     val rule = rules.observeRules(NotificationTarget.DIARY, null)
         .map { it.firstOrNull() }
@@ -24,7 +24,7 @@ class DiaryNotificationViewModel(
     fun save(enabled: Boolean, minuteOfDay: Int) {
         viewModelScope.launch {
             rules.saveRule(NotificationRule(DIARY_RULE_ID, NotificationTarget.DIARY, minuteOfDay = minuteOfDay, enabled = enabled))
-            scheduler.scheduleDiary()
+            notifier.scheduleDiary()
         }
     }
 }

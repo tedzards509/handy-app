@@ -112,7 +112,7 @@ fun DiaryScreen(onOpenDrawer: () -> Unit, onEditFields: () -> Unit) {
             }
         }
         if (notifying) {
-            val nvm = appViewModel { DiaryNotificationViewModel(notificationRuleRepository, notificationScheduler) }
+            val nvm = appViewModel { DiaryNotificationViewModel(notificationRuleRepository, diaryNotifier) }
             val rule by nvm.rule.collectAsStateWithLifecycle()
             DiaryNotificationDialog(
                 enabled = rule?.enabled ?: false,
