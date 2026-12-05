@@ -27,6 +27,7 @@ import androidx.compose.material3.Button
 import eu.edzards.handyapp.core.di.appViewModel
 import eu.edzards.handyapp.core.ui.SingleChoiceButtonGroup
 import eu.edzards.handyapp.core.ui.COLOR_PRESETS
+import eu.edzards.handyapp.core.ui.NameColorDialog
 import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.activities.domain.ActivityIdea
 import androidx.compose.material.icons.outlined.Event

@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -109,5 +110,30 @@ fun NameDialog(
         saveLabel = confirmLabel,
     ) {
         OutlinedTextField(name, { name = it }, label = { Text(label) }, singleLine = true)
+    }
+}
+
+/** Name and color dialog (calendars, categories); [showName] false edits only the color. The name is trimmed. */
+@Composable
+fun NameColorDialog(
+    title: String,
+    initialName: String,
+    initialColor: Int,
+    showName: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (String, Int) -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf(initialName) }
+    var color by rememberSaveable { mutableIntStateOf(initialColor) }
+    EditorDialog(
+        onDismiss = onDismiss,
+        onSave = { onConfirm(name.trim(), color) },
+        title = title,
+        saveEnabled = name.isNotBlank(),
+    ) {
+        if (showName) {
+            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true)
+        }
+        ColorPicker(color, { color = it })
     }
 }

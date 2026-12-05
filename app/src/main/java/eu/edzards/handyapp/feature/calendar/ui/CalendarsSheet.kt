@@ -20,7 +20,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,9 +37,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.ui.COLOR_PRESETS
 import eu.edzards.handyapp.core.ui.CheckRow
-import eu.edzards.handyapp.core.ui.ColorPicker
 import eu.edzards.handyapp.core.ui.ConfirmDialog
-import eu.edzards.handyapp.core.ui.EditorDialog
+import eu.edzards.handyapp.core.ui.NameColorDialog
 import eu.edzards.handyapp.core.ui.SectionHeader
 import eu.edzards.handyapp.feature.calendar.domain.Calendar
 import eu.edzards.handyapp.feature.calendar.domain.CalendarSource
@@ -158,29 +156,5 @@ private fun SourceButton(icon: ImageVector, label: String, onClick: () -> Unit) 
         Icon(icon, contentDescription = null)
         Spacer(Modifier.width(12.dp))
         Text(label)
-    }
-}
-
-@Composable
-fun NameColorDialog(
-    title: String,
-    initialName: String,
-    initialColor: Int,
-    showName: Boolean,
-    onDismiss: () -> Unit,
-    onConfirm: (String, Int) -> Unit,
-) {
-    var name by remember { mutableStateOf(initialName) }
-    var color by remember { mutableStateOf(initialColor) }
-    EditorDialog(
-        onDismiss = onDismiss,
-        onSave = { onConfirm(name.trim(), color) },
-        title = title,
-        saveEnabled = name.isNotBlank(),
-    ) {
-        if (showName) {
-            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true)
-        }
-        ColorPicker(color, { color = it })
     }
 }

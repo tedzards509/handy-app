@@ -58,6 +58,21 @@ class SharedComponentsTest {
     }
 
     @Test
+    fun nameColorDialogConfirmsTrimmedNameAndPickedColor() {
+        var result: Pair<String, Int>? = null
+        rule.setContent {
+            NameColorDialog("New", initialName = "", initialColor = COLOR_PRESETS.first(), showName = true, onDismiss = {}) { name, color ->
+                result = name to color
+            }
+        }
+        rule.onNodeWithText("Save").assertIsNotEnabled()
+        rule.onNodeWithText("Name").performTextInput(" Work ")
+        rule.onNodeWithContentDescription("Sage").performClick()
+        rule.onNodeWithText("Save").performClick()
+        rule.runOnIdle { assertEquals("Work" to COLOR_PRESETS[2], result) }
+    }
+
+    @Test
     fun dragReorderColumnReportsMoveOnDrop() {
         val moves = mutableListOf<Pair<Int, Int>>()
         rule.setContent {
