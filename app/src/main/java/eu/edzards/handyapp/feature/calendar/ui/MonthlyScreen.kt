@@ -66,14 +66,13 @@ fun MonthlyScreen(onOpenDrawer: () -> Unit) {
     val listState = rememberLazyListState(weekIndex(YearMonth.from(vm.date).atDay(1)))
     val month by remember { derivedStateOf { shownMonth(listState.firstVisibleItemIndex) } }
     CalendarFrame(vm, month.atDay(1).format(monthFormatter), onOpenDrawer) { padding ->
-        MonthView(vm, listState, Modifier.padding(padding))
+        MonthView(vm, listState, month, Modifier.padding(padding))
     }
 }
 
 @Composable
-internal fun MonthView(vm: CalendarViewModel, listState: LazyListState, modifier: Modifier = Modifier) {
+internal fun MonthView(vm: CalendarViewModel, listState: LazyListState, month: YearMonth, modifier: Modifier = Modifier) {
     var dayOpen by rememberSaveable { mutableStateOf(false) }
-    val month by remember { derivedStateOf { shownMonth(listState.firstVisibleItemIndex) } }
     val events by vm.events.collectAsStateWithLifecycle()
     val colorOf = rememberEventColors(vm)
     val today = currentDateTime(vm.zone).toLocalDate()

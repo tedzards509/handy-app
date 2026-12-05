@@ -14,6 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Clock
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
 @RunWith(AndroidJUnit4::class)
@@ -26,7 +27,7 @@ class MonthViewTest {
         lateinit var list: LazyListState
         rule.setContent {
             list = rememberLazyListState()
-            MonthView(vm, list)
+            MonthView(vm, list, YearMonth.now())
         }
         val today = LocalDate.now(vm.zone)
         val todayWeek = ChronoUnit.WEEKS.between(weekStartOf(LocalDate.of(1900, 1, 1)), weekStartOf(today)).toInt()
