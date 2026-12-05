@@ -30,7 +30,7 @@ core/
   Ids.kt                 newId() (UUID string ids)
   db/                    AppDatabase (all entities), Converters
   di/                    AppContainer, appViewModel() factory helper
-  time/                  diary day (06:00 rollover), week start (Monday)
+  time/                  diary day (06:00 rollover), week start (Monday), DeviceClock (zone follows the device)
   navigation/            routes, drawer sections, AppShell (drawer + NavHost), Navigation (area back stacks,
                          popFrom/navigateFrom guards, screen<Route>() destinations)
   notification/          notification rules for events, reminders and the daily diary prompt
