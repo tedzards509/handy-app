@@ -76,8 +76,9 @@ class NoteEditorViewModel(
         base + NoteWidget(noteId = noteId, position = base.size, content = content)
     }
 
-    fun setContent(widgetId: String, content: WidgetContent) =
-        updateWidgets { list -> list.map { if (it.id == widgetId) it.copy(content = content) else it } }
+    /** Applies [transform] to the widget's latest content, so quick successive edits all survive. */
+    fun setContent(widgetId: String, transform: (WidgetContent) -> WidgetContent) =
+        updateWidgets { list -> list.map { if (it.id == widgetId) it.copy(content = transform(it.content)) else it } }
 
     fun moveWidget(from: Int, to: Int) = updateWidgets { it.moved(from, to - from) }
 

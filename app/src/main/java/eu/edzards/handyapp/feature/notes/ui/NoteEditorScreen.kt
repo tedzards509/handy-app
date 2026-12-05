@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,9 +63,11 @@ fun NoteEditorScreen(noteId: String, onBack: () -> Unit) {
 
     SubScreenScaffold(
         title = {
+            // Seeded once the note has loaded; local so fast typing never waits for the ViewModel round trip.
+            var title by remember(state.loaded) { mutableStateOf(state.title) }
             TextField(
-                value = state.title,
-                onValueChange = vm::setTitle,
+                value = title,
+                onValueChange = { title = it; vm.setTitle(it) },
                 placeholder = { Text(stringResource(R.string.untitled_note)) },
                 textStyle = MaterialTheme.typography.titleLarge,
                 singleLine = true,
@@ -109,9 +112,12 @@ fun NoteEditorScreen(noteId: String, onBack: () -> Unit) {
     }
 }
 
-/** Text flows without chrome; list widgets keep a card. */
+/**
+ * Text flows without chrome; list widgets keep a card. [onChange] transforms the latest content, so edits never apply
+ * to a stale snapshot; text fields keep local state so fast typing never waits for the ViewModel round trip.
+ */
 @Composable
-private fun WidgetBody(widget: NoteWidget, onChange: (WidgetContent) -> Unit, onRemove: () -> Unit) {
+private fun WidgetBody(widget: NoteWidget, onChange: ((WidgetContent) -> WidgetContent) -> Unit, onRemove: () -> Unit) {
     val haptics = rememberHaptics()
     val remove: @Composable () -> Unit = {
         IconButton(onClick = { haptics.reject(); onRemove() }) {
@@ -120,9 +126,10 @@ private fun WidgetBody(widget: NoteWidget, onChange: (WidgetContent) -> Unit, on
     }
     when (val content = widget.content) {
         is WidgetContent.Text -> Row(verticalAlignment = Alignment.Top) {
+            var text by remember(widget.id) { mutableStateOf(content.text) }
             TextField(
-                value = content.text,
-                onValueChange = { onChange(content.copy(text = it)) },
+                value = text,
+                onValueChange = { new -> text = new; onChange { if (it is WidgetContent.Text) it.copy(text = new) else it } },
                 textStyle = MaterialTheme.typography.bodyLarge,
                 colors = transparentTextFieldColors(),
                 modifier = Modifier.weight(1f),
@@ -134,55 +141,59 @@ private fun WidgetBody(widget: NoteWidget, onChange: (WidgetContent) -> Unit, on
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         ) {
             Row {
-                ChecklistBody(content, onChange, Modifier.weight(1f))
+                ChecklistBody(content.items, { transform -> onChange { if (it is WidgetContent.Checklist) it.copy(items = transform(it.items)) else it } }, Modifier.weight(1f))
                 remove()
             }
         }
-        is WidgetContent.Unknown -> Unit
+        is WidgetContent.Unknown -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { remove() }
     }
 }
 
 @Composable
-private fun ChecklistBody(content: WidgetContent.Checklist, onChange: (WidgetContent) -> Unit, modifier: Modifier) {
+private fun ChecklistBody(items: List<ChecklistItem>, update: ((List<ChecklistItem>) -> List<ChecklistItem>) -> Unit, modifier: Modifier) {
     val haptics = rememberHaptics()
-    fun update(items: List<ChecklistItem>) = onChange(content.copy(items = items))
     var focusId by remember { mutableStateOf<String?>(null) }
-    fun add(items: List<ChecklistItem>, new: ChecklistItem) { focusId = new.id; update(items) }
+    fun add(new: ChecklistItem, transform: (List<ChecklistItem>) -> List<ChecklistItem>) { focusId = new.id; update(transform) }
     Column(modifier) {
-        content.items.forEachIndexed { index, item ->
-            val requester = remember { FocusRequester() }
-            LaunchedEffect(focusId) { if (focusId == item.id) { requester.requestFocus(); focusId = null } }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(
-                    checked = item.checked,
-                    onCheckedChange = {
-                        haptics.toggle(it)
-                        update(content.items.map { o -> if (o.id == item.id) o.copy(checked = it) else o })
-                    },
-                )
-                TextField(
-                    value = item.text,
-                    onValueChange = { text -> update(content.items.map { o -> if (o.id == item.id) o.copy(text = text) else o }) },
-                    placeholder = { Text(stringResource(R.string.item)) },
-                    singleLine = true,
-                    textStyle = TextStyle(textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None)
-                        .merge(MaterialTheme.typography.bodyLarge),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    keyboardActions = KeyboardActions(onNext = {
-                        val new = ChecklistItem()
-                        add(content.items.toMutableList().apply { add(index + 1, new) }, new)
-                    }),
-                    colors = transparentTextFieldColors(),
-                    modifier = Modifier.weight(1f).focusRequester(requester),
-                )
-                RowMenu(
-                    onMoveUp = { update(content.items.moved(index, -1)) },
-                    onMoveDown = { update(content.items.moved(index, 1)) },
-                    onRemove = { update(content.items.filterNot { it.id == item.id }) },
-                )
+        items.forEach { item ->
+            key(item.id) {
+                fun List<ChecklistItem>.index() = indexOfFirst { it.id == item.id }
+                fun List<ChecklistItem>.edit(change: (ChecklistItem) -> ChecklistItem) = map { if (it.id == item.id) change(it) else it }
+                val requester = remember { FocusRequester() }
+                var text by remember { mutableStateOf(item.text) }
+                LaunchedEffect(focusId) { if (focusId == item.id) { requester.requestFocus(); focusId = null } }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = item.checked,
+                        onCheckedChange = { checked ->
+                            haptics.toggle(checked)
+                            update { list -> list.edit { it.copy(checked = checked) } }
+                        },
+                    )
+                    TextField(
+                        value = text,
+                        onValueChange = { new -> text = new; update { list -> list.edit { it.copy(text = new) } } },
+                        placeholder = { Text(stringResource(R.string.item)) },
+                        singleLine = true,
+                        textStyle = TextStyle(textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None)
+                            .merge(MaterialTheme.typography.bodyLarge),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        keyboardActions = KeyboardActions(onNext = {
+                            val new = ChecklistItem()
+                            add(new) { list -> list.toMutableList().apply { add(list.index() + 1, new) } }
+                        }),
+                        colors = transparentTextFieldColors(),
+                        modifier = Modifier.weight(1f).focusRequester(requester),
+                    )
+                    RowMenu(
+                        onMoveUp = { update { list -> list.moved(list.index(), -1) } },
+                        onMoveDown = { update { list -> list.moved(list.index(), 1) } },
+                        onRemove = { update { list -> list.filterNot { it.id == item.id } } },
+                    )
+                }
             }
         }
-        TextButton(onClick = { val new = ChecklistItem(); add(content.items + new, new) }) {
+        TextButton(onClick = { val new = ChecklistItem(); add(new) { it + new } }) {
             Icon(Icons.Filled.Add, contentDescription = null)
             Text(stringResource(R.string.add_item), modifier = Modifier.padding(start = 8.dp))
         }

@@ -1,6 +1,10 @@
 package eu.edzards.handyapp.feature.notes.ui
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import eu.edzards.handyapp.feature.notes.domain.Folder
 import eu.edzards.handyapp.feature.notes.domain.Note
 import eu.edzards.handyapp.feature.notes.domain.NoteRepository
@@ -10,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -17,6 +22,8 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -74,7 +81,7 @@ class NotesViewModelTest {
         repo.notes.value = listOf(note)
         val vm = NoteEditorViewModel(repo, SavedStateHandle(mapOf("noteId" to note.id)), debounceMillis = 0)
         val widget = vm.state.value.widgets.single()
-        vm.setContent(widget.id, WidgetContent.Text("hi"))
+        vm.setContent(widget.id) { WidgetContent.Text("hi") }
         vm.setTitle("t")
         advanceUntilIdle()
         assertEquals("t", repo.notes.value.single().title)
@@ -83,5 +90,30 @@ class NotesViewModelTest {
         assertEquals(WidgetContent.Text(), vm.state.value.widgets.single().content)
         vm.addChecklist()
         assertTrue(vm.state.value.widgets.single().content is WidgetContent.Checklist)
+    }
+
+    @Test
+    fun editorAppliesSuccessiveEditsToLatestContent() = runTest {
+        val note = Note(createdAt = Instant.EPOCH)
+        repo.notes.value = listOf(note)
+        val vm = NoteEditorViewModel(repo, SavedStateHandle(mapOf("noteId" to note.id)), debounceMillis = 0)
+        val widget = vm.state.value.widgets.single()
+        vm.setContent(widget.id) { WidgetContent.Text((it as WidgetContent.Text).text + "a") }
+        vm.setContent(widget.id) { WidgetContent.Text((it as WidgetContent.Text).text + "b") }
+        assertEquals(WidgetContent.Text("ab"), vm.state.value.widgets.single().content)
+    }
+
+    @Test
+    fun editorSavesPendingEditsWhenCleared() = runTest {
+        val note = Note(createdAt = Instant.EPOCH)
+        repo.notes.value = listOf(note)
+        val store = ViewModelStore()
+        val vm = ViewModelProvider(
+            store,
+            viewModelFactory { initializer { NoteEditorViewModel(repo, SavedStateHandle(mapOf("noteId" to note.id)), debounceMillis = 60_000) } },
+        )[NoteEditorViewModel::class.java]
+        vm.setTitle("pending")
+        store.clear()
+        withContext(Dispatchers.Default) { withTimeout(5_000) { repo.notes.first { it.single().title == "pending" } } }
     }
 }
