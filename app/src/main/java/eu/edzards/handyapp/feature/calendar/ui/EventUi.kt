@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
@@ -31,17 +33,33 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
+import java.time.temporal.TemporalAccessor
 
-val timeFormatter: DateTimeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-/** Locale's hour-only pattern ("3 PM", "15"), short enough for the grid's time column. */
-val hourFormatter: DateTimeFormatter =
-    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), "j"))
-val dateFormatter: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-val dateTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-val monthFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("LLLL yyyy")
-val weekdayFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE")
+@Composable
+private fun rememberSkeletonFormatter(skeleton: String): DateTimeFormatter {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(locale, skeleton) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale) }
+}
+
+private val is24Hour: Boolean
+    @Composable get() = DateFormat.is24HourFormat(LocalContext.current)
+
+val timeFormatter: DateTimeFormatter
+    @Composable get() = rememberSkeletonFormatter(if (is24Hour) "Hm" else "hm")
+
+/** Hour-only pattern ("3 PM", "15"), short enough for the grid's time column. */
+val hourFormatter: DateTimeFormatter
+    @Composable get() = rememberSkeletonFormatter(if (is24Hour) "H" else "h")
+val dateFormatter: DateTimeFormatter
+    @Composable get() = rememberSkeletonFormatter("yMMMd")
+val dateTimeFormatter: DateTimeFormatter
+    @Composable get() = rememberSkeletonFormatter(if (is24Hour) "yMMMdHm" else "yMMMdhm")
+val monthFormatter: DateTimeFormatter
+    @Composable get() = rememberSkeletonFormatter("yMMMM")
+val dayMonthFormatter: DateTimeFormatter
+    @Composable get() = rememberSkeletonFormatter("dMMM")
+val weekdayFormatter: DateTimeFormatter
+    @Composable get() = rememberSkeletonFormatter("EEE")
 
 fun minutesFrom(origin: LocalDate, instant: Instant, zone: ZoneId): Int =
     Duration.between(origin.atStartOfDay(), instant.atZone(zone).toLocalDateTime()).toMinutes().toInt()
@@ -110,5 +128,11 @@ fun eventTimeText(event: Event, zone: ZoneId): String =
     if (event.allDay) {
         stringResource(R.string.all_day)
     } else {
-        "${event.start.atZone(zone).format(timeFormatter)} – ${event.end.atZone(zone).format(timeFormatter)}"
+        timeRangeText(event.start.atZone(zone), event.end.atZone(zone))
     }
+
+@Composable
+fun timeRangeText(start: TemporalAccessor, end: TemporalAccessor): String {
+    val formatter = timeFormatter
+    return stringResource(R.string.time_range, formatter.format(start), formatter.format(end))
+}

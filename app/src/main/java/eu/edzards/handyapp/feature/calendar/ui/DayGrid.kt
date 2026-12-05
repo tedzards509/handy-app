@@ -369,8 +369,7 @@ fun DayGrid(
                                         segment = segment,
                                         color = current.event?.let(colorOf) ?: MaterialTheme.colorScheme.primary,
                                         title = current.event?.title.orEmpty(),
-                                        timeText = "${instant(current.span.start).atZone(zone).format(timeFormatter)} – " +
-                                            instant(current.span.end).atZone(zone).format(timeFormatter),
+                                        timeText = timeRangeText(instant(current.span.start).atZone(zone), instant(current.span.end).atZone(zone)),
                                         showTopHandle = index == 0,
                                         showBottomHandle = index == segments.lastIndex,
                                         columnPx = columnPx,
@@ -494,10 +493,11 @@ private fun AllDayCell(events: List<Event>, colorOf: (Event) -> Color, onClick: 
 
 @Composable
 private fun TimeLabels(hourDp: Float) {
+    val formatter = hourFormatter
     Box(Modifier.width(TimeColumnWidth).fillMaxHeight()) {
         for (h in 1 until 24) {
             Text(
-                LocalTime.of(h, 0).format(hourFormatter),
+                LocalTime.of(h, 0).format(formatter),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.End,

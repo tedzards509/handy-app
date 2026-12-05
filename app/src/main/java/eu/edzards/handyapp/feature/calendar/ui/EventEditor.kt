@@ -412,7 +412,7 @@ private fun TemplateTimeRows(start: LocalDateTime, end: LocalDateTime, onStart: 
     )
     FormRow(null) {
         TextButton(onClick = { picking = true }) { Text(start.toLocalTime().format(timeFormatter)) }
-        Text("–")
+        Text(stringResource(R.string.range_separator))
         TextButton(onClick = { picking = false }) { Text(end.toLocalTime().format(timeFormatter)) }
     }
     picking?.let { isStart ->

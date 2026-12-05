@@ -28,9 +28,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.feature.calendar.domain.ScheduleTemplate
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-
-private val dayMonthFormatter = DateTimeFormatter.ofPattern("d MMM")
 
 /** Weeks are picked one by one; the selection is then assigned the current template or cleared. */
 @OptIn(ExperimentalMaterial3Api::class)
