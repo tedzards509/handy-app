@@ -67,11 +67,6 @@ class NotificationScheduler(
         arm(NotificationTarget.DIARY, DIARY_ID, rule?.minuteOfDay?.let { nextDailyFire(it, now(), ZoneId.systemDefault()) })
     }
 
-    suspend fun saveDiary(enabled: Boolean, minuteOfDay: Int) {
-        rules.saveRule(NotificationRule(DIARY_RULE_ID, NotificationTarget.DIARY, minuteOfDay = minuteOfDay, enabled = enabled))
-        scheduleDiary()
-    }
-
     /** Boot, app update and app start. shortcut: events are armed one year ahead; later ones arm on the next start. */
     suspend fun rescheduleAll() {
         scheduleDiary()
@@ -152,6 +147,5 @@ class NotificationScheduler(
         const val CHANNEL_REMINDERS = "reminders"
         const val CHANNEL_DIARY = "diary"
         private const val DIARY_ID = "diary"
-        private const val DIARY_RULE_ID = "diary-daily"
     }
 }
