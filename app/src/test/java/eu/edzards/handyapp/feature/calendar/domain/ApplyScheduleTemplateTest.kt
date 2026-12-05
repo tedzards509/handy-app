@@ -1,6 +1,7 @@
 package eu.edzards.handyapp.feature.calendar.domain
 
 import eu.edzards.handyapp.core.notification.domain.NotificationTarget
+import eu.edzards.handyapp.feature.calendar.ui.FakeCalendarRepository
 import eu.edzards.handyapp.feature.calendar.ui.FakeNotifier
 import eu.edzards.handyapp.feature.calendar.ui.FakeRules
 import kotlinx.coroutines.flow.Flow
@@ -12,7 +13,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.Duration
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -69,7 +69,7 @@ class ApplyScheduleTemplateTest {
     @Test
     fun `assign copies items into each selected week and replaces earlier copies`() = runTest {
         val schedules = FakeSchedules(listOf(lecture, lecture.copy(id = "lab", dayOfWeek = DayOfWeek.FRIDAY, calendarId = "uni", kind = EventKind.SLOT)))
-        val calendar = FakeCalendar()
+        val calendar = FakeCalendarRepository()
         val manual = Event(calendarId = "c", title = "Dentist", start = at(monday, 9), end = at(monday, 10))
         calendar.saveEvent(manual)
         val apply = ApplyScheduleTemplate(schedules, calendar, FakeRules(), FakeNotifier())
@@ -78,16 +78,16 @@ class ApplyScheduleTemplateTest {
         apply.assign("t", weeks, "c", zone)
         apply.assign("t", weeks, "c", zone)
 
-        assertEquals(5, calendar.events.size)
+        assertEquals(5, calendar.events.value.size)
         assertEquals(listOf("c", "uni", "c", "uni"), calendar.copies().map { it.calendarId })
         assertEquals(weeks, schedules.assignments.keys.sorted())
-        assertEquals(manual, calendar.events.getValue(manual.id))
+        assertEquals(manual, calendar.events.value.getValue(manual.id))
     }
 
     @Test
     fun `copies are independent of the template and cleared with the week`() = runTest {
         val schedules = FakeSchedules(listOf(lecture))
-        val calendar = FakeCalendar()
+        val calendar = FakeCalendarRepository()
         val apply = ApplyScheduleTemplate(schedules, calendar, FakeRules(), FakeNotifier())
         apply.assign("t", listOf(monday, monday.plusWeeks(1)), "c", zone)
 
@@ -105,7 +105,7 @@ class ApplyScheduleTemplateTest {
     fun `copies get the item's notifications and lose them when cleared`() = runTest {
         val rules = FakeRules()
         val notifier = FakeNotifier()
-        val calendar = FakeCalendar()
+        val calendar = FakeCalendarRepository()
         val apply = ApplyScheduleTemplate(FakeSchedules(listOf(lecture.copy(notificationOffsets = listOf(10, 60)))), calendar, rules, notifier)
         apply.assign("t", listOf(monday), "c", zone)
 
@@ -156,26 +156,4 @@ private class FakeSchedules(items: List<ScheduleItem>) : ScheduleRepository {
     }
 }
 
-private class FakeCalendar : CalendarRepository {
-    val events = linkedMapOf<String, Event>()
-    fun copies() = events.values.filter { it.templateItemId != null }.sortedBy { it.start }
-    override fun observeCalendars(): Flow<List<Calendar>> = flowOf(emptyList())
-    override suspend fun saveCalendar(calendar: Calendar) = Unit
-    override suspend fun deleteCalendar(id: String) = Unit
-    override suspend fun refreshExternalCalendars() = Unit
-    override fun observeCategories(): Flow<List<Category>> = flowOf(emptyList())
-    override suspend fun saveCategory(category: Category) = Unit
-    override suspend fun deleteCategory(id: String) = Unit
-    override fun observeEvents(from: Instant, to: Instant): Flow<List<Event>> = flowOf(events.values.toList())
-    override suspend fun notifiableEvents(from: Instant, to: Instant) = events.values.toList()
-    override fun searchEvents(query: String): Flow<List<Event>> = flowOf(emptyList())
-    override suspend fun getEvent(id: String) = events[id]
-    override suspend fun saveEvent(event: Event) {
-        events[event.id] = event
-    }
-    override suspend fun deleteEvent(id: String) {
-        events.remove(id)
-    }
-    override suspend fun templateCopies(from: Instant, to: Instant) =
-        events.values.filter { it.templateItemId != null && it.start >= from && it.start < to }
-}
+private fun FakeCalendarRepository.copies() = events.value.values.filter { it.templateItemId != null }.sortedBy { it.start }
