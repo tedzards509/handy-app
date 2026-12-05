@@ -77,7 +77,8 @@ class NotificationScheduler(
     suspend fun rescheduleAll() {
         scheduleDiary()
         reminders.observeReminders().first().forEach { schedule(it) }
-        calendar.notifiableEvents(now(), horizon()).forEach { schedule(it) }
+        // Events far out can still fire within the horizon through a large offset; schedule() drops later fire times.
+        calendar.notifiableEvents(now(), now().plus(EVENT_QUERY_DAYS, ChronoUnit.DAYS)).forEach { schedule(it) }
         val refresh = PendingIntent.getBroadcast(
             app, 0, Intent(app, NotificationReceiver::class.java).setAction(NotificationReceiver.ACTION_REFRESH), PendingIntent.FLAG_IMMUTABLE,
         )
@@ -163,6 +164,7 @@ class NotificationScheduler(
         const val CHANNEL_REMINDERS = "reminders"
         const val CHANNEL_DIARY = "diary"
         private const val EVENT_HORIZON_DAYS = 3L
+        private const val EVENT_QUERY_DAYS = 366L
         private const val TAG = "NotificationScheduler"
         private const val DIARY_ID = "diary"
     }

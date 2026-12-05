@@ -82,6 +82,18 @@ class NotificationSchedulerTest {
     }
 
     @Test
+    fun farEventWithALargeOffsetIsArmedWhenItsFireTimeIsNear() = runBlocking {
+        calendar.saveCalendar(Calendar("c", "C", 0))
+        val trip = event("trip", "c", null, hours = 24 * 8)
+        calendar.saveEvent(trip)
+        rules.saveRule(NotificationRule(target = NotificationTarget.EVENT, targetId = trip.id, minutesBefore = 10080))
+
+        scheduler.rescheduleAll()
+
+        assertEquals(listOf(trip.start.minus(7, ChronoUnit.DAYS).toEpochMilli()), armed(NotificationReceiver.ACTION_FIRE))
+    }
+
+    @Test
     fun firedEventPostsAndArmsItsNextOffset() = runBlocking {
         calendar.saveCalendar(Calendar("c", "C", 0))
         val meeting = event("m", "c", null, hours = 2)
