@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Clock
 
 data class BrowserState(
     val path: List<Folder> = emptyList(),
@@ -27,7 +28,7 @@ data class BrowserState(
 data class PickerState(val parent: Folder? = null, val folders: List<Folder> = emptyList())
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class NotesViewModel(private val repository: NoteRepository) : ViewModel() {
+class NotesViewModel(private val repository: NoteRepository, private val clock: Clock) : ViewModel() {
     private val path = MutableStateFlow<List<Folder>>(emptyList())
 
     val state: StateFlow<BrowserState> = path.flatMapLatest { path ->
@@ -51,7 +52,7 @@ class NotesViewModel(private val repository: NoteRepository) : ViewModel() {
     fun preview(noteId: String) = repository.observeWidgets(noteId).map { it.preview() }
 
     fun createNote(onCreated: (String) -> Unit) {
-        val note = Note(folderId = path.value.lastOrNull()?.id)
+        val note = Note(folderId = path.value.lastOrNull()?.id, createdAt = clock.instant())
         viewModelScope.launch {
             repository.saveNote(note)
             onCreated(note.id)

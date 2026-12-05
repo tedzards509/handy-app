@@ -79,7 +79,7 @@ fun NotesScreen(
     onOpenDiary: () -> Unit,
     onOpenActivities: () -> Unit,
 ) {
-    val vm = appViewModel { NotesViewModel(noteRepository) }
+    val vm = appViewModel { NotesViewModel(noteRepository, clock) }
     val state by vm.state.collectAsState()
     val haptics = rememberHaptics()
     var dialog by remember { mutableStateOf<NotesDialog?>(null) }

@@ -23,6 +23,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Clock
+import java.time.Instant
 
 private class FakeNoteRepository : NoteRepository {
     val folders = MutableStateFlow<List<Folder>>(emptyList())
@@ -52,7 +54,7 @@ class NotesViewModelTest {
 
     @Test
     fun browsingCreatesInCurrentFolderAndNavigatesUp() = runTest {
-        val vm = NotesViewModel(repo)
+        val vm = NotesViewModel(repo, Clock.systemUTC())
         backgroundScope.launch { vm.state.collect {} }
         vm.createFolder("a")
         vm.openFolder(repo.folders.value.single())
@@ -68,7 +70,7 @@ class NotesViewModelTest {
 
     @Test
     fun editorSavesChangesAndKeepsDefaultWidget() = runTest {
-        val note = Note(title = "")
+        val note = Note(title = "", createdAt = Instant.EPOCH)
         repo.notes.value = listOf(note)
         val vm = NoteEditorViewModel(repo, SavedStateHandle(mapOf("noteId" to note.id)), debounceMillis = 0)
         val widget = vm.state.value.widgets.single()

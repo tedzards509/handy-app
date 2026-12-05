@@ -14,7 +14,7 @@ data class Note(
     val id: String = newId(),
     val folderId: String? = null,
     val title: String = "",
-    val createdAt: Instant = Instant.now(),
+    val createdAt: Instant,
     val updatedAt: Instant = createdAt,
 )
 
