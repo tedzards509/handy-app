@@ -49,28 +49,20 @@ fun ListDialog(
 
 @Composable
 fun IdeaDialog(
-    existing: ActivityIdea?,
-    lists: List<ActivityList>,
+    existing: ActivityIdea,
     onDismiss: () -> Unit,
     onSave: (ActivityIdea) -> Unit,
-    onDelete: (() -> Unit)? = null,
+    onDelete: () -> Unit,
 ) {
-    var title by remember { mutableStateOf(existing?.title.orEmpty()) }
-    var ideas by remember { mutableStateOf(existing?.ideas.orEmpty()) }
-    var motivation by remember { mutableFloatStateOf((existing?.motivation ?: ActivityIdea.DEFAULT_MOTIVATION).toFloat()) }
-    var listId by remember { mutableStateOf(existing?.listId ?: lists.singleOrNull()?.id) }
+    var title by remember { mutableStateOf(existing.title) }
+    var ideas by remember { mutableStateOf(existing.ideas) }
+    var motivation by remember { mutableFloatStateOf(existing.motivation.toFloat()) }
     EditorDialog(
         onDismiss = onDismiss,
-        onSave = {
-            val base = existing ?: ActivityIdea(listId = listId.orEmpty(), title = "")
-            onSave(base.copy(listId = listId.orEmpty(), title = title.trim(), ideas = ideas, motivation = motivation.toInt()))
-        },
-        saveEnabled = title.isNotBlank() && listId != null,
+        onSave = { onSave(existing.copy(title = title.trim(), ideas = ideas, motivation = motivation.toInt())) },
+        saveEnabled = title.isNotBlank(),
         onDelete = onDelete,
     ) {
-        if (existing == null && lists.size > 1) {
-            SingleChoiceButtonGroup(lists.map { it.id }, listId, { listId = it }, { id -> lists.first { it.id == id }.name }, connected = false)
-        }
         OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.note_title)) }, singleLine = true)
         OutlinedTextField(ideas, { ideas = it }, label = { Text(stringResource(R.string.idea_ideas)) }, minLines = 2)
         Text(stringResource(R.string.idea_motivation, motivation.toInt()))

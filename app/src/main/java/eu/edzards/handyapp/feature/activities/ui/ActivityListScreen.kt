@@ -97,7 +97,7 @@ fun ActivityListScreen(listId: String, onBack: () -> Unit) {
 
     editingIdea?.let { idea ->
         IdeaDialog(
-            idea, emptyList(), onDismiss = { editingIdea = null },
+            idea, onDismiss = { editingIdea = null },
             onSave = { vm.saveIdea(it); editingIdea = null },
             onDelete = { vm.deleteIdea(idea.id); editingIdea = null },
         )

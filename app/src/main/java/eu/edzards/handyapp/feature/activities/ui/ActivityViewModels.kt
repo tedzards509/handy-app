@@ -33,9 +33,6 @@ class ActivitiesViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun saveList(list: ActivityList) = viewModelScope.launch { repository.saveList(list) }
-    fun deleteList(id: String) = viewModelScope.launch { repository.deleteList(id) }
-    fun saveIdea(idea: ActivityIdea) = viewModelScope.launch { repository.saveIdea(idea) }
-    fun deleteIdea(id: String) = viewModelScope.launch { repository.deleteIdea(id) }
 }
 
 class ActivityListViewModel(
