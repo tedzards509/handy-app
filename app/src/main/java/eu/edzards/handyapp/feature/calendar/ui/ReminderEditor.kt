@@ -26,7 +26,6 @@ import eu.edzards.handyapp.core.ui.NotificationOffsetPicker
 import eu.edzards.handyapp.core.ui.TimePickerButton
 import eu.edzards.handyapp.feature.reminders.domain.ReminderType
 import java.time.LocalTime
-import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 private val units = listOf(
@@ -48,7 +47,7 @@ fun ReminderEditor(draft: ReminderDraft, vm: ReminderViewModel) {
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) { permission.launch(Manifest.permission.POST_NOTIFICATIONS) }
 
-    val anchorTime = existing?.anchorAt?.atZone(ZoneId.systemDefault())?.toLocalTime() ?: LocalTime.of(9, 0)
+    val anchorTime = existing?.anchorAt?.atZone(vm.zone)?.toLocalTime() ?: LocalTime.of(9, 0)
     var title by remember { mutableStateOf(existing?.title ?: "") }
     var type by remember { mutableStateOf(existing?.type ?: ReminderType.ONCE) }
     var amount by remember { mutableStateOf((existing?.intervalAmount ?: 1).toString()) }

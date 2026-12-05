@@ -50,9 +50,9 @@ class CalendarViewModel(
     private val repository: CalendarRepository,
     private val rules: NotificationRuleRepository,
     private val notifier: EventNotifier,
-    clock: Clock,
+    val clock: Clock,
 ) : ViewModel() {
-    val zone: ZoneId = clock.zone
+    val zone: ZoneId get() = clock.zone
 
     var date by mutableStateOf(LocalDate.now(clock))
 

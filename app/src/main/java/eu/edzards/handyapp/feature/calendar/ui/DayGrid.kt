@@ -56,6 +56,7 @@ import eu.edzards.handyapp.feature.calendar.domain.minutesToPx
 import eu.edzards.handyapp.feature.calendar.domain.pxToMinutes
 import eu.edzards.handyapp.feature.calendar.domain.snapDays
 import eu.edzards.handyapp.feature.reminders.domain.Reminder
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -74,7 +75,8 @@ private data class GridDraft(val span: GridSpan, val event: Event?)
  * Time grid for consecutive [days] with vertical pinch zoom, overlap layout, tap-to-create outline,
  * long-press retiming and horizontal swipe. With [onSwipe], `days.size` days on each side are composed off screen so
  * they slide in during the swipe; the release snaps to whole days and [onSwipe] gets the days moved (negative: back).
- * Load events for that wider range. [reminders] are drawn as compact markers at their due time.
+ * Load events for that wider range. [reminders] are drawn as compact markers at their due time. [clock] gives today
+ * and the current-time line.
  */
 @Composable
 fun DayGrid(
@@ -92,6 +94,7 @@ fun DayGrid(
     reminders: List<Reminder> = emptyList(),
     onReminderClick: (Reminder) -> Unit = {},
     onReminderDone: (Reminder) -> Unit = {},
+    clock: Clock = Clock.system(zone),
 ) {
     val buffer = if (onSwipe != null) days.size else 0
     val rendered = remember(days.first(), days.size, buffer) { List(days.size + 2 * buffer) { days.first().plusDays((it - buffer).toLong()) } }
@@ -117,7 +120,7 @@ fun DayGrid(
         draft = GridDraft(span, event)
     }
 
-    val now = currentDateTime(zone)
+    val now = currentDateTime(clock)
     LaunchedEffect(viewport) {
         if (viewport > 0 && scrollY < 0) {
             val hour = if (now.toLocalDate() in days) now.hour - 1 else 7

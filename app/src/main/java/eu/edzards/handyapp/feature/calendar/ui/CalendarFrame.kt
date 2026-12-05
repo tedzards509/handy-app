@@ -55,7 +55,7 @@ fun CalendarFrame(
         title = title,
         onOpenDrawer = onOpenDrawer,
         actions = {
-            IconButton(onClick = { vm.jumpTo(LocalDate.now(vm.zone)) }) {
+            IconButton(onClick = { vm.jumpTo(LocalDate.now(vm.clock)) }) {
                 Icon(Icons.Outlined.Today, stringResource(R.string.today))
             }
             IconButton(onClick = { picking = true }) {
@@ -73,7 +73,7 @@ fun CalendarFrame(
                 stringResource(R.string.create),
                 listOf(
                     FabAction(stringResource(R.string.fab_event), Icons.Outlined.Event) {
-                        val start = vm.date.atTime(LocalTime.now(vm.zone).hour, 0).plusHours(1)
+                        val start = vm.date.atTime(LocalTime.now(vm.clock).hour, 0).plusHours(1)
                         vm.openNew(start.atZone(vm.zone).toInstant(), start.plusHours(1).atZone(vm.zone).toInstant())
                     },
                     FabAction(stringResource(R.string.fab_reminder), Icons.Outlined.NotificationsActive) { reminders.openNew(vm.date) },
@@ -106,6 +106,7 @@ fun CalendarDayGrid(
         days = days,
         events = events,
         zone = vm.zone,
+        clock = vm.clock,
         colorOf = rememberEventColors(vm),
         isEditable = vm::isEditable,
         onEventClick = vm::open,

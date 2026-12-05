@@ -26,7 +26,6 @@ import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.ZoneId
 
 data class FieldState(val field: DiaryField, val value: DiaryValue?)
 
@@ -34,7 +33,7 @@ data class DiaryUiState(val date: LocalDate, val today: LocalDate, val fields: L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DiaryViewModel(private val repository: DiaryRepository, private val clock: Clock) : ViewModel() {
-    private fun currentDiaryDay() = diaryDateAt(LocalDateTime.now(clock.withZone(ZoneId.systemDefault())))
+    private fun currentDiaryDay() = diaryDateAt(LocalDateTime.now(clock))
 
     private val today = MutableStateFlow(currentDiaryDay())
     private val date = MutableStateFlow(today.value)

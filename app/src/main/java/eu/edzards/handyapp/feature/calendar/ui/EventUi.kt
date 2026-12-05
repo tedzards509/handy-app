@@ -31,6 +31,7 @@ import eu.edzards.handyapp.feature.calendar.domain.EventKind
 import eu.edzards.handyapp.feature.calendar.domain.GridSpan
 import eu.edzards.handyapp.feature.calendar.domain.isFilledSlot
 import kotlinx.coroutines.delay
+import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -65,13 +66,13 @@ val dayMonthFormatter: DateTimeFormatter
 val weekdayFormatter: DateTimeFormatter
     @Composable get() = rememberSkeletonFormatter("EEE")
 
-/** Current local time in [zone], refreshed every 30 seconds so "today" and "now" markers move on. */
+/** Current local time of [clock], refreshed every 30 seconds so "today" and "now" markers move on. */
 @Composable
-fun currentDateTime(zone: ZoneId): LocalDateTime {
-    val now by produceState(LocalDateTime.now(zone), zone) {
+fun currentDateTime(clock: Clock): LocalDateTime {
+    val now by produceState(LocalDateTime.now(clock), clock) {
         while (true) {
             delay(30_000)
-            value = LocalDateTime.now(zone)
+            value = LocalDateTime.now(clock)
         }
     }
     return now

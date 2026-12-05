@@ -75,7 +75,7 @@ internal fun MonthView(vm: CalendarViewModel, listState: LazyListState, month: Y
     var dayOpen by rememberSaveable { mutableStateOf(false) }
     val events by vm.events.collectAsStateWithLifecycle()
     val colorOf = rememberEventColors(vm)
-    val today = currentDateTime(vm.zone).toLocalDate()
+    val today = currentDateTime(vm.clock).toLocalDate()
 
     // Loads whole blocks of weeks around the visible ones, so scrolling within a block does not query again.
     LaunchedEffect(listState) {

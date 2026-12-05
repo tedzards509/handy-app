@@ -44,6 +44,7 @@ fun WeekTemplatesScreen(onOpenDrawer: () -> Unit) {
             scheduleRepository,
             calendarRepository,
             ApplyScheduleTemplate(scheduleRepository, calendarRepository, notificationRuleRepository, eventNotifier),
+            clock,
         )
     }
     val templates by vm.templates.collectAsStateWithLifecycle()

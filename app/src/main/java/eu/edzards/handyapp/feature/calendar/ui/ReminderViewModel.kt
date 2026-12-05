@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /** Reminder editor state; [date] is the initial due date of a new reminder, [offsets] are minutes before due. */
@@ -33,6 +34,8 @@ class ReminderViewModel(
     private val notifier: ReminderNotifier,
     private val clock: Clock,
 ) : ViewModel() {
+    val zone: ZoneId get() = clock.zone
+
     /** Open reminders: completed one-shot reminders are hidden. */
     val reminders = repository.observeReminders().map { list -> list.filter { it.enabled } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -46,7 +49,7 @@ class ReminderViewModel(
 
     fun open(reminder: Reminder) {
         viewModelScope.launch {
-            editor = ReminderDraft(reminder, reminder.anchorAt.atZone(clock.zone).toLocalDate(), offsets(reminder.id))
+            editor = ReminderDraft(reminder, reminder.anchorAt.atZone(zone).toLocalDate(), offsets(reminder.id))
         }
     }
 
@@ -68,7 +71,6 @@ class ReminderViewModel(
         editor = null
         viewModelScope.launch {
             val now = clock.instant()
-            val zone = clock.zone
             val anchor = when (type) {
                 ReminderType.COOLDOWN -> existing?.anchorAt?.takeIf { existing.type == ReminderType.COOLDOWN } ?: now
                 else -> date.atTime(LocalTime.of(minuteOfDay / 60, minuteOfDay % 60)).atZone(zone).toInstant()

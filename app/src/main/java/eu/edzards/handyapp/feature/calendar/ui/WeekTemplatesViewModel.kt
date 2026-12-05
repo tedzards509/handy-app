@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -54,9 +55,10 @@ class WeekTemplatesViewModel(
     private val schedules: ScheduleRepository,
     private val calendar: CalendarRepository,
     private val apply: ApplyScheduleTemplate,
+    private val clock: Clock,
 ) : ViewModel() {
-    val zone: ZoneId = ZoneId.systemDefault()
-    val thisWeek: LocalDate = weekStartOf(LocalDate.now(zone))
+    private val zone get() = clock.zone
+    val thisWeek: LocalDate = weekStartOf(LocalDate.now(clock))
     val weeks: List<LocalDate> = (-WEEKS_BACK..WEEKS_AHEAD).map { thisWeek.plusWeeks(it) }
     val thisWeekIndex = WEEKS_BACK.toInt()
 
