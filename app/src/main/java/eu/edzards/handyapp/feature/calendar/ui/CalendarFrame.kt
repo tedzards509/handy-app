@@ -73,7 +73,7 @@ fun CalendarFrame(
                 stringResource(R.string.create),
                 listOf(
                     FabAction(stringResource(R.string.fab_event), Icons.Outlined.Event) {
-                        val start = vm.date.atTime(LocalTime.now(vm.zone).withMinute(0).withSecond(0).withNano(0).plusHours(1))
+                        val start = vm.date.atTime(LocalTime.now(vm.zone).hour, 0).plusHours(1)
                         vm.openNew(start.atZone(vm.zone).toInstant(), start.plusHours(1).atZone(vm.zone).toInstant())
                     },
                     FabAction(stringResource(R.string.fab_reminder), Icons.Outlined.NotificationsActive) { reminders.openNew(vm.date) },
