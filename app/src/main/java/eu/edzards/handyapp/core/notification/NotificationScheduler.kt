@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import eu.edzards.handyapp.MainActivity
 import eu.edzards.handyapp.R
@@ -47,8 +48,10 @@ class NotificationScheduler(
             }
     }
 
+    /** Arms only within [EVENT_HORIZON_DAYS]; the daily refresh arms later events as they come closer. */
     override suspend fun schedule(event: Event) {
-        arm(NotificationTarget.EVENT, event.id, nextFireTime(event.start, enabledOffsets(NotificationTarget.EVENT, event.id), now()))
+        val fire = nextFireTime(event.start, enabledOffsets(NotificationTarget.EVENT, event.id), now())
+        arm(NotificationTarget.EVENT, event.id, fire?.takeIf { it < horizon() })
     }
 
     override suspend fun cancel(eventId: String) = disarm(NotificationTarget.EVENT, eventId)
@@ -66,11 +69,18 @@ class NotificationScheduler(
         arm(NotificationTarget.DIARY, DIARY_ID, rule?.minuteOfDay?.let { nextDailyFire(it, now(), clock.zone) })
     }
 
-    /** Boot, app update and app start. shortcut: events are armed one year ahead; later ones arm on the next start. */
+    /**
+     * Boot, app update, app start, clock or time zone change, and daily via a refresh alarm. Events are armed only
+     * a few days ahead: the system caps an app at about 500 alarms.
+     */
     suspend fun rescheduleAll() {
         scheduleDiary()
         reminders.observeReminders().first().forEach { schedule(it) }
-        calendar.notifiableEvents(now(), now().plus(366, ChronoUnit.DAYS)).forEach { schedule(it) }
+        calendar.notifiableEvents(now(), horizon()).forEach { schedule(it) }
+        val refresh = PendingIntent.getBroadcast(
+            app, 0, Intent(app, NotificationReceiver::class.java).setAction(NotificationReceiver.ACTION_REFRESH), PendingIntent.FLAG_IMMUTABLE,
+        )
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC, now().plus(1, ChronoUnit.DAYS).toEpochMilli(), refresh)
     }
 
     /** Called by the receiver when an alarm fires: posts the notification, then re-arms the next offset. */
@@ -99,12 +109,18 @@ class NotificationScheduler(
 
     private fun now(): Instant = clock.instant()
 
+    private fun horizon(): Instant = now().plus(EVENT_HORIZON_DAYS, ChronoUnit.DAYS)
+
     private suspend fun enabledOffsets(target: NotificationTarget, id: String) =
         rules.observeRules(target, id).first().filter { it.enabled }.map { it.minutesBefore }
 
     private fun arm(target: NotificationTarget, id: String, at: Instant?) {
         if (at == null) return disarm(target, id)
-        alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), alarmIntent(target, id))
+        try {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), alarmIntent(target, id))
+        } catch (e: IllegalStateException) { // alarm limit reached; the next refresh retries
+            Log.w(TAG, "Cannot arm $target $id", e)
+        }
     }
 
     private fun disarm(target: NotificationTarget, id: String) = alarms.cancel(alarmIntent(target, id))
@@ -145,6 +161,8 @@ class NotificationScheduler(
         const val CHANNEL_EVENTS = "events"
         const val CHANNEL_REMINDERS = "reminders"
         const val CHANNEL_DIARY = "diary"
+        private const val EVENT_HORIZON_DAYS = 3L
+        private const val TAG = "NotificationScheduler"
         private const val DIARY_ID = "diary"
     }
 }

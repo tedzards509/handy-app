@@ -19,7 +19,9 @@ class NotificationReceiver : BroadcastReceiver() {
                 when (intent.action) {
                     ACTION_FIRE -> scheduler.onFire(NotificationTarget.valueOf(intent.getStringExtra(EXTRA_TARGET)!!), id!!)
                     ACTION_COMPLETE -> scheduler.complete(id!!)
-                    Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> scheduler.rescheduleAll()
+                    ACTION_REFRESH, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
+                    Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_TIME_CHANGED,
+                    -> scheduler.rescheduleAll()
                 }
             } finally {
                 pending.finish()
@@ -30,6 +32,7 @@ class NotificationReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_FIRE = "eu.edzards.handyapp.FIRE"
         const val ACTION_COMPLETE = "eu.edzards.handyapp.COMPLETE"
+        const val ACTION_REFRESH = "eu.edzards.handyapp.REFRESH"
         const val EXTRA_TARGET = "target"
         const val EXTRA_ID = "id"
     }

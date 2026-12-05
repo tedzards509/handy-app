@@ -56,10 +56,32 @@ class RescheduleAllTest {
         assertTrue(calendar.observeEvents(now, now.plus(1, ChronoUnit.DAYS)).first().isEmpty())
         scheduler.rescheduleAll()
 
-        val armed = shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.map { it.triggerAtTime }.sorted()
+        val armed = armed(NotificationReceiver.ACTION_FIRE)
         val expected = listOf(inHiddenCalendar, inHiddenCategory).map { it.start.minus(10, ChronoUnit.MINUTES).toEpochMilli() }
         assertEquals(expected, armed)
     }
+
+    @Test
+    fun onlyNearEventsAreArmedAndARefreshFollowsTomorrow() = runBlocking {
+        calendar.saveCalendar(Calendar("c", "C", 0))
+        val near = event("near", "c", null, hours = 24)
+        val far = event("far", "c", null, hours = 24 * 10)
+        listOf(near, far).forEach {
+            calendar.saveEvent(it)
+            rules.saveRule(NotificationRule(target = NotificationTarget.EVENT, targetId = it.id, minutesBefore = 0))
+        }
+
+        scheduler.rescheduleAll()
+        scheduler.schedule(far)
+
+        assertEquals(listOf(near.start.toEpochMilli()), armed(NotificationReceiver.ACTION_FIRE))
+        assertEquals(listOf(now.plus(1, ChronoUnit.DAYS).toEpochMilli()), armed(NotificationReceiver.ACTION_REFRESH))
+    }
+
+    private fun armed(action: String) = shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms
+        .filter { shadowOf(it.operation).savedIntent.action == action }
+        .map { it.triggerAtTime }
+        .sorted()
 
     private fun event(id: String, calendarId: String, categoryId: String?, hours: Long) = Event(
         id = id,

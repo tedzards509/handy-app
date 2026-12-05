@@ -94,6 +94,6 @@ notes root. Logic and guards in `core/navigation/Navigation.kt`, tested in `Navi
 - Calendar gesture flows (tap-to-create outline, long-press retiming, pinch zoom) are implemented in `DayGrid` but only
   covered by JVM tests of the grid math, not UI tests.
 - Device calendars and contact birthdays are read-only and need runtime permissions.
-- Events are armed for notifications one year ahead; later ones are armed on the next app start.
+- Event notifications are armed three days ahead; a daily refresh alarm arms later ones.
 - Applying a schedule template is not one transaction; re-assigning the week repairs a partial copy.
 - No sync, server or desktop client yet (the schema is shaped for it: UUID ids, `updatedAt`, soft delete).
