@@ -34,6 +34,9 @@ interface NoteDao {
     @Query("UPDATE notes SET deleted = 1, updatedAt = :now WHERE id = :id")
     suspend fun deleteNote(id: String, now: Long)
 
+    @Query("UPDATE notes SET updatedAt = :now WHERE id = :id")
+    suspend fun touchNote(id: String, now: Long)
+
     @Query("UPDATE note_widgets SET deleted = 1, updatedAt = :now WHERE noteId = :noteId AND deleted = 0 AND id NOT IN (:keepIds)")
     suspend fun deleteWidgetsExcept(noteId: String, keepIds: List<String>, now: Long)
 }

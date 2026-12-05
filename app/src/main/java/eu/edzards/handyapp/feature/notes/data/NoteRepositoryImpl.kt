@@ -46,6 +46,7 @@ class NoteRepositoryImpl(private val db: AppDatabase, private val clock: Clock) 
                     NoteWidgetEntity(widget.id, noteId, index, type, payload, now)
                 },
             )
+            dao.touchNote(noteId, now)
         }
     }
 }
