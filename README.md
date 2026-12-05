@@ -93,9 +93,11 @@ notes root. Logic and guards in `core/navigation/Navigation.kt`, tested in `Navi
 ## Status / known gaps
 
 - Implemented: all of [concept.md](concept.md) except the items below.
-- Calendar gesture flows (tap-to-create outline, long-press retiming, pinch zoom) are implemented in `DayGrid` but only
-  covered by JVM tests of the grid math, not UI tests.
-- Device calendars and contact birthdays are read-only and need runtime permissions.
-- Event notifications are armed three days ahead; a daily refresh alarm arms later ones.
+- `DayGrid` swipes and event taps are driven in Robolectric (`DayGridSwipeTest`, `DayGridEventsTest`); tap-to-create
+  outline, long-press retiming and pinch zoom are only covered by JVM tests of the grid math.
+- Device calendars and contact birthdays are read-only and need runtime permissions. Their events are queried when the
+  shown range or the shown calendars change, so changes made in another app appear only then.
+- Event alarms are armed only for fire times within three days (events up to a year out are checked, so long offsets
+  work); a daily refresh alarm, armed first on every reschedule, arms later ones.
 - Applying a schedule template is not one transaction; re-assigning the week repairs a partial copy.
 - No sync, server or desktop client yet (the schema is shaped for it: UUID ids, `updatedAt`, soft delete).
