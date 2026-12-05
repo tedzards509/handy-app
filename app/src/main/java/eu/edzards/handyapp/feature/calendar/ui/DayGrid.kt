@@ -1,7 +1,6 @@
 package eu.edzards.handyapp.feature.calendar.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -143,6 +142,7 @@ fun DayGrid(
     var viewport by remember { mutableIntStateOf(0) }
     var viewportWidth by remember { mutableIntStateOf(0) }
     var swipeOffset by remember { mutableFloatStateOf(0f) }
+    val settle = remember { Animatable(0f) }
     var draft by remember(origin, days.size) { mutableStateOf<GridDraft?>(null) }
     val hourPx = hourDp * density.density
     val timeColumnPx = with(density) { TimeColumnWidth.toPx() }
@@ -227,11 +227,14 @@ fun DayGrid(
                     },
                     Orientation.Horizontal,
                     enabled = onSwipe != null,
+                    onDragStarted = { settle.stop() },
                     onDragStopped = { velocity ->
                         val column = columnWidth()
                         val moved = snapDays(swipeOffset, velocity, column, buffer)
-                        animate(swipeOffset, -moved * column, velocity, spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow)) { v, _ ->
-                            swipeOffset = v
+                        settle.snapTo(swipeOffset)
+                        // a new drag stops this animation, which cancels the rest of this block
+                        settle.animateTo(-moved * column, spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow), velocity) {
+                            swipeOffset = value
                         }
                         if (moved != 0) {
                             // Same frame as the date change: the shifted days land exactly where the strip stopped.
