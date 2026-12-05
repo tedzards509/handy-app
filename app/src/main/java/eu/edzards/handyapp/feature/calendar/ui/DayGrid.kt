@@ -59,14 +59,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -77,6 +75,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import eu.edzards.handyapp.R
+import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.calendar.domain.Event
 import eu.edzards.handyapp.feature.calendar.domain.GridSpan
 import eu.edzards.handyapp.feature.calendar.domain.MINUTES_PER_DAY
@@ -136,7 +135,7 @@ fun DayGrid(
     val rendered = remember(days.first(), days.size, buffer) { List(days.size + 2 * buffer) { days.first().plusDays((it - buffer).toLong()) } }
     val origin = rendered.first()
     val density = LocalDensity.current
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
 
     var hourDp by rememberSaveable { mutableFloatStateOf(DEFAULT_HOUR_DP) }
@@ -153,7 +152,7 @@ fun DayGrid(
     fun maxScroll() = (24 * hourDp * density.density - viewport).coerceAtLeast(0f)
     fun instant(minutes: Int) = gridInstant(origin, minutes, zone)
     fun setDraft(span: GridSpan, event: Event?) {
-        if (draft != null && draft?.span != span) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+        if (draft != null && draft?.span != span) haptics.tick()
         draft = GridDraft(span, event)
     }
 
@@ -293,7 +292,7 @@ fun DayGrid(
                                         val minute = (pxToMinutes(offset.y, hourDp * density.density).toInt() / 30 * 30)
                                             .coerceIn(0, MINUTES_PER_DAY - 60)
                                         val start = day * MINUTES_PER_DAY + minute
-                                        haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                        haptics.tick()
                                         draft = GridDraft(GridSpan(start, start + 60), null)
                                     }
                                 },
@@ -315,7 +314,7 @@ fun DayGrid(
                                     },
                                     onLongPress = if (!editable) null else {
                                         {
-                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            haptics.longPress()
                                             draft = GridDraft(item.event.gridSpan(origin, zone), item.event)
                                         }
                                     },
