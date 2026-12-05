@@ -146,7 +146,7 @@ class NotificationScheduler(
     private fun post(channel: String, id: String, title: String, text: String, action: NotificationCompat.Action?) {
         val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(app, channel)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .apply { if (text.isNotBlank()) setContentText(text) }
             .setContentIntent(open)
