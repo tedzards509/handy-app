@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "18c4f3677d9931d03f0a8069211c1648",
+    "identityHash": "bbb328388e5515dc66887d776786519f",
     "entities": [
       {
         "tableName": "folders",
@@ -242,7 +242,18 @@
           "columnNames": [
             "id"
           ]
-        }
+        },
+        "indices": [
+          {
+            "name": "index_diary_fields_replacesFieldId",
+            "unique": false,
+            "columnNames": [
+              "replacesFieldId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_diary_fields_replacesFieldId` ON `${TABLE_NAME}` (`replacesFieldId`)"
+          }
+        ]
       },
       {
         "tableName": "diary_entries",
@@ -1122,7 +1133,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '18c4f3677d9931d03f0a8069211c1648')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'bbb328388e5515dc66887d776786519f')"
     ]
   }
 }

@@ -8,7 +8,7 @@ import androidx.room.Relation
 import eu.edzards.handyapp.feature.diary.domain.DiaryFieldType
 import java.time.LocalDate
 
-@Entity(tableName = "diary_fields")
+@Entity(tableName = "diary_fields", indices = [Index("replacesFieldId")])
 data class DiaryFieldEntity(
     @PrimaryKey val id: String,
     val label: String,
