@@ -36,7 +36,7 @@ val OFFSET_UNITS = listOf(ChronoUnit.MINUTES, ChronoUnit.HOURS, ChronoUnit.DAYS,
 
 val REMINDER_PRESETS = listOf(0, 5, 15, 30, 60, 1440, 10080)
 
-fun ChronoUnit.minutes(): Int = duration.toMinutes().toInt()
+internal fun ChronoUnit.minutes(): Int = duration.toMinutes().toInt()
 
 /** [minutes] as a count of the largest [OFFSET_UNITS] unit that divides it evenly: 1800 is 30 hours. */
 fun splitOffset(minutes: Int): Pair<Int, ChronoUnit> =
