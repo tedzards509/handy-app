@@ -10,6 +10,10 @@ interface CalendarDao {
     @Query("SELECT * FROM calendars WHERE deleted = 0 ORDER BY source, name COLLATE NOCASE")
     fun observeCalendars(): Flow<List<CalendarEntity>>
 
+    /** Includes deleted rows so a device calendar that comes back keeps its settings. */
+    @Query("SELECT * FROM calendars")
+    suspend fun getAllCalendarsIncludingDeleted(): List<CalendarEntity>
+
     @Upsert
     suspend fun upsertCalendar(calendar: CalendarEntity)
 

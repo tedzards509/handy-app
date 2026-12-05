@@ -31,14 +31,11 @@ class CalendarRepositoryImpl(
     override suspend fun deleteCalendar(id: String) = dao.deleteCalendar(id, clock.millis())
 
     override suspend fun refreshExternalCalendars() {
-        val existing = dao.observeCalendars().first().filter { it.source != CalendarSource.LOCAL }.associateBy { it.id }
-        val offered = external.calendars()
-        // Keeps the user's visibility and color choices over the device's.
-        offered.forEach { offer ->
-            val kept = existing[offer.id]
-            saveCalendar(offer.copy(visible = kept?.visible ?: true, color = kept?.color ?: offer.color))
-        }
-        (existing.keys - offered.map { it.id }.toSet()).forEach { deleteCalendar(it) }
+        if (!external.canReadAny()) return
+        val stored = dao.getAllCalendarsIncludingDeleted().filter { it.source != CalendarSource.LOCAL }
+        val (save, delete) = syncExternalCalendars(stored, external.calendars())
+        save.forEach { saveCalendar(it) }
+        delete.forEach { deleteCalendar(it) }
     }
 
     override fun observeCategories() = dao.observeCategories().map { list -> list.map { it.toDomain() } }
@@ -100,6 +97,21 @@ class CalendarRepositoryImpl(
     }
 
     override suspend fun deleteEvent(id: String) = dao.deleteEvent(id, clock.millis())
+}
+
+/**
+ * Calendars to save and ids to delete so the [stored] external rows match [offered]. Saves keep the user's visibility
+ * and color, also for a removed calendar that comes back, and are only returned when something changed.
+ */
+internal fun syncExternalCalendars(stored: List<CalendarEntity>, offered: List<Calendar>): Pair<List<Calendar>, List<String>> {
+    val byId = stored.associateBy { it.id }
+    val save = offered.mapNotNull { offer ->
+        val row = byId[offer.id]
+        val merged = offer.copy(visible = row?.visible ?: true, color = row?.color ?: offer.color)
+        merged.takeIf { row == null || row.deleted || row.toDomain() != merged }
+    }
+    val offeredIds = offered.map { it.id }.toSet()
+    return save to stored.filter { !it.deleted && it.id !in offeredIds }.map { it.id }
 }
 
 private fun CalendarEntity.toDomain() = Calendar(id, name, color, source, externalId, visible)
