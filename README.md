@@ -37,7 +37,8 @@ core/
   ui/                    shared UI, check here first:
                            ScreenScaffold, SubScreenScaffold (back button), AddFab, ExpandableFab (+ FabAction), SectionHeader, CheckRow, PlainTextField
                            SingleChoiceButtonGroup / MultiChoiceButtonGroup (M3E option groups; connected or wrapping),
-                           EditorDialog (Delete left, Cancel, primary Save), ConfirmDialog, NameDialog
+                           EditorDialog (Delete left, Cancel, primary Save), ConfirmDialog, NameDialog, NameColorDialog
+                           DateBadge (day number, filled circle for today)
                            ColorPicker (+ COLOR_PRESETS, ColorDot, ColorPickerDialog, colorToHex/parseHexColor), NotificationOffsetPicker (+ reminderText, splitOffset, OFFSET_UNITS)
                            DragReorderColumn (handle drag + a11y moves), DatePickerFor, TimePickerFor,
                            TimePickerButton, rememberHaptics, theme/
