@@ -440,7 +440,7 @@ private fun AllDayCell(events: List<Event>, colorOf: (Event) -> Color, onClick: 
             Text(
                 event.title,
                 style = MaterialTheme.typography.labelSmall,
-                color = contentColorFor(color),
+                color = onColorFor(color),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -697,12 +697,12 @@ private fun DraftOutline(
                         title,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = contentColorFor(color),
+                        color = onColorFor(color),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(timeText, style = MaterialTheme.typography.labelSmall, color = contentColorFor(color), maxLines = 1)
+                Text(timeText, style = MaterialTheme.typography.labelSmall, color = onColorFor(color), maxLines = 1)
             }
         }
         if (showTopHandle) Handle(color, surface, Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = HandleTouch - 5.dp))

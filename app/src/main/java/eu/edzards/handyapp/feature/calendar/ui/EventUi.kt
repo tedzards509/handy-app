@@ -89,7 +89,8 @@ fun Event.gridSpan(origin: LocalDate, zone: ZoneId) = GridSpan(minutesFrom(origi
 fun Event.occursOn(date: LocalDate, zone: ZoneId) =
     start < date.plusDays(1).atStartOfDay(zone).toInstant() && end > date.atStartOfDay(zone).toInstant()
 
-fun contentColorFor(background: Color) = if (background.luminance() > 0.5f) Color.Black else Color.White
+/** Black or white, whichever reads better on [background]. */
+fun onColorFor(background: Color) = if (background.luminance() > 0.5f) Color.Black else Color.White
 
 /** Event color: its category's, else its calendar's. */
 @Composable
@@ -134,7 +135,7 @@ fun eventFill(event: Event, color: Color): Pair<Color, Color> =
     if (event.kind == EventKind.SLOT && !event.isFilledSlot) {
         color.copy(alpha = SLOT_ALPHA) to MaterialTheme.colorScheme.onSurface
     } else {
-        color to contentColorFor(color)
+        color to onColorFor(color)
     }
 
 /**
