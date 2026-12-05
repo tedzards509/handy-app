@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.time.Instant
-import java.time.ZoneId
 
 class CalendarRepositoryImpl(
     db: AppDatabase,
@@ -54,7 +53,7 @@ class CalendarRepositoryImpl(
         observeCategories(),
     ) { local, calendars, categories ->
         val shown = calendars.filter { it.visible && it.source != CalendarSource.LOCAL }.map { it.toDomain() }
-        (local.map { it.toDomain() }.forDisplay(categories) + external.events(from, to, shown, ZoneId.systemDefault()))
+        (local.map { it.toDomain() }.forDisplay(categories) + external.events(from, to, shown, clock.zone))
             .sortedBy { it.start }
     }
 

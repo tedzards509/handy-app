@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -47,10 +48,11 @@ class CalendarViewModel(
     private val repository: CalendarRepository,
     private val rules: NotificationRuleRepository,
     private val notifier: EventNotifier,
+    clock: Clock,
 ) : ViewModel() {
-    val zone: ZoneId = ZoneId.systemDefault()
+    val zone: ZoneId = clock.zone
 
-    var date by mutableStateOf(LocalDate.now(zone))
+    var date by mutableStateOf(LocalDate.now(clock))
 
     /** Bumped by [jumpTo], so views scroll back to [date] even when it did not change. */
     var jumps by mutableIntStateOf(0)

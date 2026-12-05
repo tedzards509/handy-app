@@ -12,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Clock
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -21,7 +22,7 @@ class MonthViewTest {
 
     @Test
     fun jumpToTodayScrollsBackWhenTheDateIsAlreadyToday() {
-        val vm = CalendarViewModel(FakeCalendarRepository(), FakeRules(), FakeNotifier())
+        val vm = CalendarViewModel(FakeCalendarRepository(), FakeRules(), FakeNotifier(), Clock.systemDefaultZone())
         lateinit var list: LazyListState
         rule.setContent {
             list = rememberLazyListState()

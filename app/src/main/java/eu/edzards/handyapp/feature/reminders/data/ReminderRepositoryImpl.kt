@@ -9,7 +9,6 @@ import eu.edzards.handyapp.feature.reminders.domain.completedAt
 import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.time.Instant
-import java.time.ZoneId
 
 class ReminderRepositoryImpl(private val db: AppDatabase, private val clock: Clock) : ReminderRepository {
     private val dao = db.reminderDao()
@@ -26,7 +25,7 @@ class ReminderRepositoryImpl(private val db: AppDatabase, private val clock: Clo
         val now = clock.instant()
         db.withTransaction {
             val reminder = dao.getReminder(id)?.toDomain() ?: return@withTransaction
-            dao.upsertReminder(reminder.completedAt(now, ZoneId.systemDefault()).toEntity(now.toEpochMilli()))
+            dao.upsertReminder(reminder.completedAt(now, clock.zone).toEntity(now.toEpochMilli()))
             dao.upsertCompletion(ReminderCompletionEntity(newId(), id, now.toEpochMilli(), now.toEpochMilli()))
         }
     }

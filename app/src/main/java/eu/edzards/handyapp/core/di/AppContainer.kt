@@ -19,10 +19,11 @@ import eu.edzards.handyapp.feature.notes.data.NoteRepositoryImpl
 import eu.edzards.handyapp.feature.notes.domain.NoteRepository
 import eu.edzards.handyapp.feature.reminders.data.ReminderRepositoryImpl
 import eu.edzards.handyapp.feature.reminders.domain.ReminderRepository
+import eu.edzards.handyapp.core.time.DeviceClock
 import java.time.Clock
 
 class AppContainer(private val context: Context) {
-    val clock: Clock = Clock.systemUTC()
+    val clock: Clock = DeviceClock
     val database: AppDatabase by lazy { AppDatabase.create(context) }
 
     val noteRepository: NoteRepository by lazy { NoteRepositoryImpl(database, clock) }

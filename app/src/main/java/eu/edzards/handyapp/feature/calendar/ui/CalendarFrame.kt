@@ -30,7 +30,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 @Composable
-fun calendarViewModel() = appViewModel { CalendarViewModel(calendarRepository, notificationRuleRepository, eventNotifier) }
+fun calendarViewModel() = appViewModel { CalendarViewModel(calendarRepository, notificationRuleRepository, eventNotifier, clock) }
 
 @Composable
 fun reminderViewModel() = appViewModel { ReminderViewModel(reminderRepository, notificationRuleRepository, notificationScheduler, clock) }

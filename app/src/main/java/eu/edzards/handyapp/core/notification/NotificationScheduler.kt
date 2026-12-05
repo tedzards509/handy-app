@@ -23,7 +23,6 @@ import eu.edzards.handyapp.feature.reminders.domain.ReminderRepository
 import kotlinx.coroutines.flow.first
 import java.time.Clock
 import java.time.Instant
-import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /**
@@ -64,7 +63,7 @@ class NotificationScheduler(
 
     suspend fun scheduleDiary() {
         val rule = rules.observeRules(NotificationTarget.DIARY, null).first().firstOrNull { it.enabled }
-        arm(NotificationTarget.DIARY, DIARY_ID, rule?.minuteOfDay?.let { nextDailyFire(it, now(), ZoneId.systemDefault()) })
+        arm(NotificationTarget.DIARY, DIARY_ID, rule?.minuteOfDay?.let { nextDailyFire(it, now(), clock.zone) })
     }
 
     /** Boot, app update and app start. shortcut: events are armed one year ahead; later ones arm on the next start. */
