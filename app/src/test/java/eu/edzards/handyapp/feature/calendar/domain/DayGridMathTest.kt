@@ -43,6 +43,22 @@ class DayGridMathTest {
     }
 
     @Test
+    fun `day shift keeps the start day within bounds`() {
+        val span = GridSpan(MINUTES_PER_DAY + 600, MINUTES_PER_DAY + 660)
+        assertEquals(GridSpan(2 * MINUTES_PER_DAY + 600, 2 * MINUTES_PER_DAY + 660), span.shiftedDays(1, 1..3))
+        assertEquals(GridSpan(3 * MINUTES_PER_DAY + 600, 3 * MINUTES_PER_DAY + 660), span.shiftedDays(5, 1..3))
+        assertEquals(span, span.shiftedDays(-1, 1..3))
+    }
+
+    @Test
+    fun `drag modes resize or move across days`() {
+        val span = GridSpan(600, 660)
+        assertEquals(GridSpan(630, 660), span.dragged(DragMode.START, 30f, 1, 15, 0..2))
+        assertEquals(GridSpan(600, 690), span.dragged(DragMode.END, 30f, 1, 15, 0..2))
+        assertEquals(GridSpan(MINUTES_PER_DAY + 630, MINUTES_PER_DAY + 690), span.dragged(DragMode.MOVE, 30f, 1, 15, 0..2))
+    }
+
+    @Test
     fun `span crossing midnight splits into day segments`() {
         val span = GridSpan(23 * 60, 25 * 60)
         assertEquals(GridSpan(23 * 60, MINUTES_PER_DAY), span.segmentOn(0))

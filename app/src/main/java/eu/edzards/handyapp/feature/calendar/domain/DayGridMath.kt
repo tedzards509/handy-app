@@ -41,6 +41,23 @@ data class GridSpan(val start: Int, val end: Int) {
     }
 }
 
+/** Moves the span by [days] whole days, keeping its start day within [bounds]. */
+fun GridSpan.shiftedDays(days: Int, bounds: IntRange): GridSpan {
+    val startDay = Math.floorDiv(start, MINUTES_PER_DAY)
+    val shift = ((startDay + days).coerceIn(bounds) - startDay) * MINUTES_PER_DAY
+    return GridSpan(start + shift, end + shift)
+}
+
+/** What a drag on an event outline changes: its start, its end, or its position. */
+enum class DragMode { START, END, MOVE }
+
+/** The span after a drag by [deltaMinutes] and, for [DragMode.MOVE], [deltaDays] within [dayBounds]; snapped to [step]. */
+fun GridSpan.dragged(mode: DragMode, deltaMinutes: Float, deltaDays: Int, step: Int, dayBounds: IntRange): GridSpan = when (mode) {
+    DragMode.START -> withStartMovedBy(deltaMinutes, step)
+    DragMode.END -> withEndMovedBy(deltaMinutes, step)
+    DragMode.MOVE -> moved(deltaMinutes, step).shiftedDays(deltaDays, dayBounds)
+}
+
 /** Horizontal placement within a day column: [left] and [width] are fractions of the column width. */
 data class Placement(val left: Float, val width: Float, val depth: Int)
 

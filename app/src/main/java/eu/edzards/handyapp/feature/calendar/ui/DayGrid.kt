@@ -77,9 +77,11 @@ import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.ui.DateBadge
 import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.calendar.domain.Event
+import eu.edzards.handyapp.feature.calendar.domain.DragMode
 import eu.edzards.handyapp.feature.calendar.domain.GridSpan
 import eu.edzards.handyapp.feature.calendar.domain.MINUTES_PER_DAY
 import eu.edzards.handyapp.feature.calendar.domain.Placement
+import eu.edzards.handyapp.feature.calendar.domain.dragged
 import eu.edzards.handyapp.feature.calendar.domain.layoutOverlaps
 import eu.edzards.handyapp.feature.calendar.domain.minutesToPx
 import eu.edzards.handyapp.feature.calendar.domain.pxToMinutes
@@ -101,8 +103,6 @@ private val TimeColumnWidth = 48.dp
 private val HandleTouch = 14.dp
 
 private data class GridDraft(val span: GridSpan, val event: Event?)
-
-private enum class DragMode { START, END, MOVE }
 
 private data class PlacedEvent(val event: Event, val day: Int, val segment: GridSpan, val placement: Placement)
 
@@ -264,12 +264,8 @@ fun DayGrid(
                     ) {
                         val columnPx = constraints.maxWidth / rendered.size.toFloat()
                         val dayShiftBounds = buffer until buffer + days.size
-                        fun shiftDays(span: GridSpan, dx: Float): GridSpan {
-                            val startDay = Math.floorDiv(span.start, MINUTES_PER_DAY)
-                            val target = (startDay + (dx / columnPx).roundToInt()).coerceIn(dayShiftBounds)
-                            val shift = (target - startDay) * MINUTES_PER_DAY
-                            return GridSpan(span.start + shift, span.end + shift)
-                        }
+                        fun GridSpan.dragged(mode: DragMode, total: Offset) =
+                            dragged(mode, pxToMinutes(total.y, hourPx), (total.x / columnPx).roundToInt(), SNAP_MINUTES, dayShiftBounds)
 
                         Box(
                             Modifier
@@ -312,7 +308,7 @@ fun DayGrid(
                                     },
                                     onDrag = { total ->
                                         val base = item.event.gridSpan(origin, zone)
-                                        setDraft(shiftDays(base.moved(pxToMinutes(total.y, hourPx), SNAP_MINUTES), total.x), item.event)
+                                        setDraft(base.dragged(DragMode.MOVE, total), item.event)
                                     },
                                     onRelease = { moved ->
                                         val span = draft?.span
@@ -376,15 +372,7 @@ fun DayGrid(
                                                 ?: onCreate(instant(current.span.start), instant(current.span.end))
                                         },
                                         onDragStart = { draft?.span },
-                                        onDrag = { mode, base, total ->
-                                            val dm = pxToMinutes(total.y, hourPx)
-                                            val span = when (mode) {
-                                                DragMode.START -> base.withStartMovedBy(dm, SNAP_MINUTES)
-                                                DragMode.END -> base.withEndMovedBy(dm, SNAP_MINUTES)
-                                                DragMode.MOVE -> shiftDays(base.moved(dm, SNAP_MINUTES), total.x)
-                                            }
-                                            setDraft(span, draft?.event)
-                                        },
+                                        onDrag = { mode, base, total -> setDraft(base.dragged(mode, total), draft?.event) },
                                         onDragEnd = {
                                             val d = draft
                                             val event = d?.event
