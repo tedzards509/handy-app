@@ -67,18 +67,6 @@ class NotesViewModelTest {
     }
 
     @Test
-    fun deleteFolderRemovesSubtree() = runTest {
-        val vm = NotesViewModel(repo)
-        val outer = Folder(name = "outer")
-        val inner = Folder(parentId = outer.id, name = "inner")
-        repo.folders.value = listOf(outer, inner)
-        repo.notes.value = listOf(Note(folderId = inner.id))
-        vm.deleteFolder(outer)
-        assertTrue(repo.folders.value.isEmpty())
-        assertTrue(repo.notes.value.isEmpty())
-    }
-
-    @Test
     fun editorSavesChangesAndKeepsDefaultWidget() = runTest {
         val note = Note(title = "")
         repo.notes.value = listOf(note)

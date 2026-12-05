@@ -19,6 +19,9 @@ interface ActivityDao {
     @Query("UPDATE activity_lists SET deleted = 1, updatedAt = :now WHERE id = :id")
     suspend fun deleteList(id: String, now: Long)
 
+    @Query("UPDATE activity_ideas SET deleted = 1, updatedAt = :now WHERE listId = :listId AND deleted = 0")
+    suspend fun deleteIdeas(listId: String, now: Long)
+
     @Query("SELECT * FROM activity_ideas WHERE deleted = 0 AND listId = :listId ORDER BY motivation DESC, title")
     fun observeIdeas(listId: String): Flow<List<ActivityIdeaEntity>>
 

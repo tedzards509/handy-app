@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -80,13 +79,7 @@ class NotesViewModel(private val repository: NoteRepository) : ViewModel() {
     }
 
     fun deleteFolder(folder: Folder) {
-        viewModelScope.launch { deleteTree(folder.id) }
-    }
-
-    private suspend fun deleteTree(folderId: String) {
-        repository.observeFolders(folderId).first().forEach { deleteTree(it.id) }
-        repository.observeNotes(folderId).first().forEach { repository.deleteNote(it.id) }
-        repository.deleteFolder(folderId)
+        viewModelScope.launch { repository.deleteFolder(folder.id) }
     }
 
     private val pickerPath = MutableStateFlow<List<Folder>>(emptyList())

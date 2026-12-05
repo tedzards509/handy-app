@@ -6,6 +6,8 @@ interface ActivityRepository {
     fun observeLists(): Flow<List<ActivityList>>
     fun observeList(id: String): Flow<ActivityList?>
     suspend fun saveList(list: ActivityList)
+
+    /** Also deletes the list's ideas. */
     suspend fun deleteList(id: String)
 
     fun observeIdeas(listId: String): Flow<List<ActivityIdea>>

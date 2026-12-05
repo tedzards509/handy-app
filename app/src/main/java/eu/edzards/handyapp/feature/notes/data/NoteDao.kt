@@ -19,6 +19,12 @@ interface NoteDao {
     @Query("SELECT * FROM note_widgets WHERE deleted = 0 AND noteId = :noteId ORDER BY position")
     fun observeWidgets(noteId: String): Flow<List<NoteWidgetEntity>>
 
+    @Query("SELECT id FROM folders WHERE deleted = 0 AND parentId = :parentId")
+    suspend fun folderIds(parentId: String): List<String>
+
+    @Query("SELECT id FROM notes WHERE deleted = 0 AND folderId = :folderId")
+    suspend fun noteIds(folderId: String): List<String>
+
     @Upsert
     suspend fun upsertFolder(folder: FolderEntity)
 
@@ -36,6 +42,9 @@ interface NoteDao {
 
     @Query("UPDATE notes SET updatedAt = :now WHERE id = :id")
     suspend fun touchNote(id: String, now: Long)
+
+    @Query("UPDATE note_widgets SET deleted = 1, updatedAt = :now WHERE noteId = :noteId AND deleted = 0")
+    suspend fun deleteWidgets(noteId: String, now: Long)
 
     @Query("UPDATE note_widgets SET deleted = 1, updatedAt = :now WHERE noteId = :noteId AND deleted = 0 AND id NOT IN (:keepIds)")
     suspend fun deleteWidgetsExcept(noteId: String, keepIds: List<String>, now: Long)
