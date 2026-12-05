@@ -5,7 +5,7 @@ a Google-Calendar-style calendar with weekly schedule templates, and one-shot or
 one Room database so they can cross-reference each other (activity lists fill calendar category slots, etc.).
 Full product spec: [concept.md](concept.md).
 
-Kotlin, Jetpack Compose, Material 3, Room, Navigation Compose, WorkManager. Single Gradle module, minSdk 33.
+Kotlin, Jetpack Compose, Material 3, Room, Navigation Compose. Single Gradle module, minSdk 33.
 
 ## Architecture
 
