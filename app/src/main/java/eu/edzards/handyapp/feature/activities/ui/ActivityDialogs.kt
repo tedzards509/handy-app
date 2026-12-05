@@ -18,6 +18,7 @@ import eu.edzards.handyapp.feature.activities.domain.ActivityList
 import eu.edzards.handyapp.feature.activities.domain.MAX_MOTIVATION
 import eu.edzards.handyapp.feature.activities.domain.MIN_MOTIVATION
 import eu.edzards.handyapp.feature.calendar.domain.Category
+import kotlin.math.roundToInt
 
 @Composable
 fun ListDialog(
@@ -59,13 +60,13 @@ fun IdeaDialog(
     var motivation by remember { mutableFloatStateOf(existing.motivation.toFloat()) }
     EditorDialog(
         onDismiss = onDismiss,
-        onSave = { onSave(existing.copy(title = title.trim(), ideas = ideas, motivation = motivation.toInt())) },
+        onSave = { onSave(existing.copy(title = title.trim(), ideas = ideas, motivation = motivation.roundToInt())) },
         saveEnabled = title.isNotBlank(),
         onDelete = onDelete,
     ) {
-        OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.note_title)) }, singleLine = true)
+        OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.idea_title)) }, singleLine = true)
         OutlinedTextField(ideas, { ideas = it }, label = { Text(stringResource(R.string.idea_ideas)) }, minLines = 2)
-        Text(stringResource(R.string.idea_motivation, motivation.toInt()))
+        Text(stringResource(R.string.idea_motivation, motivation.roundToInt()))
         Slider(motivation, { motivation = it }, valueRange = MIN_MOTIVATION.toFloat()..MAX_MOTIVATION.toFloat(), steps = MAX_MOTIVATION - MIN_MOTIVATION - 1)
     }
 }

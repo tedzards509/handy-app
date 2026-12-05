@@ -1,6 +1,5 @@
 package eu.edzards.handyapp.feature.activities.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,7 +46,7 @@ fun ActivitiesScreen(onOpenDrawer: () -> Unit, onOpenList: (String) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(lists, key = { it.list.id }) { (list, ideas) ->
-                Card(Modifier.clickable { onOpenList(list.id) }) {
+                Card(onClick = { onOpenList(list.id) }) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(list.name, style = MaterialTheme.typography.titleMedium)
                         categories.firstOrNull { it.id == list.categoryId }?.let {

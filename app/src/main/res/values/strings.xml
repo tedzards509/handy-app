@@ -122,7 +122,8 @@
     <string name="new_activity_list">New list</string>
     <string name="edit_activity_list">Edit list</string>
     <string name="add_idea">Add idea</string>
-        <string name="idea_ideas">Ideas</string>
+    <string name="idea_title">Activity</string>
+    <string name="idea_ideas">Ideas</string>
     <string name="idea_motivation">Motivation %1$d/10</string>
     <string name="delete_list_ideas">Delete %1$s and its %2$d ideas?</string>
     <string name="quick_add_idea">Quick add</string>

@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -87,7 +89,10 @@ fun ActivityListScreen(listId: String, onBack: () -> Unit) {
                     ListItem(
                         headlineContent = { Text(idea.title) },
                         supportingContent = idea.ideas.takeIf { it.isNotBlank() }?.let { { Text(it, maxLines = 2) } },
-                        trailingContent = { Text(idea.motivation.toString()) },
+                        trailingContent = {
+                            val label = stringResource(R.string.idea_motivation, idea.motivation)
+                            Text(idea.motivation.toString(), Modifier.semantics { contentDescription = label })
+                        },
                         modifier = Modifier.clickable { editingIdea = idea },
                     )
                 }
