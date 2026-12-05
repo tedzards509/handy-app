@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
+import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.calendar.domain.ScheduleTemplate
 import java.time.LocalDate
 
@@ -37,6 +38,7 @@ fun AssignWeeksSheet(vm: WeekTemplatesViewModel, templates: List<ScheduleTemplat
     var selected by remember { mutableStateOf(emptySet<LocalDate>()) }
     val names = remember(templates) { templates.associate { it.id to it.name } }
     val defaultCalendarName = stringResource(R.string.calendar_default_name)
+    val haptics = rememberHaptics()
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Row(Modifier.padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -69,6 +71,7 @@ fun AssignWeeksSheet(vm: WeekTemplatesViewModel, templates: List<ScheduleTemplat
                     supportingContent = assignments[week]?.let { id -> names[id]?.let { { Text(it) } } },
                     leadingContent = { Checkbox(checked = checked, onCheckedChange = null) },
                     modifier = Modifier.toggleable(checked, role = Role.Checkbox) {
+                        haptics.toggle(it)
                         selected = if (it) selected + week else selected - week
                     },
                 )
