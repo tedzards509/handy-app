@@ -35,7 +35,7 @@ core/
                          popFrom/navigateFrom guards, screen<Route>() destinations)
   notification/          notification rules for events, reminders and the daily diary prompt
   ui/                    shared UI, check here first:
-                           ScreenScaffold, AddFab, ExpandableFab (+ FabAction), SectionHeader, CheckRow, PlainTextField
+                           ScreenScaffold, SubScreenScaffold (back button), AddFab, ExpandableFab (+ FabAction), SectionHeader, CheckRow, PlainTextField
                            SingleChoiceButtonGroup / MultiChoiceButtonGroup (M3E option groups; connected or wrapping),
                            ChoiceChips (legacy, replace with a button group)
                            EditorDialog (Delete left, Cancel, primary Save), ConfirmDialog, NameDialog

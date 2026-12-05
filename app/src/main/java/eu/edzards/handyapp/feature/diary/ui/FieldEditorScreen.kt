@@ -5,16 +5,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,13 +24,13 @@ import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.di.appViewModel
 import eu.edzards.handyapp.core.ui.AddFab
 import eu.edzards.handyapp.core.ui.DragReorderColumn
+import eu.edzards.handyapp.core.ui.SubScreenScaffold
 import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.diary.domain.DiaryField
 
 /** [editing] false hides the dialog; a null-field [FieldDraft] means a new field. */
 private data class FieldDraft(val field: DiaryField?)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FieldEditorScreen(onBack: () -> Unit) {
     val vm = appViewModel { FieldEditorViewModel(diaryRepository) }
@@ -42,17 +38,9 @@ fun FieldEditorScreen(onBack: () -> Unit) {
     var draft by remember { mutableStateOf<FieldDraft?>(null) }
     val haptics = rememberHaptics()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.diary_fields_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-                    }
-                },
-            )
-        },
+    SubScreenScaffold(
+        title = { Text(stringResource(R.string.diary_fields_title)) },
+        onBack = onBack,
         floatingActionButton = { AddFab(stringResource(R.string.diary_add_field), { draft = FieldDraft(null) }) },
     ) { padding ->
         DragReorderColumn(

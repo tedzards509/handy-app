@@ -9,17 +9,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,10 +31,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.di.appViewModel
 import eu.edzards.handyapp.core.ui.ConfirmDialog
+import eu.edzards.handyapp.core.ui.SubScreenScaffold
 import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.feature.activities.domain.ActivityIdea
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActivityListScreen(listId: String, onBack: () -> Unit) {
     val vm = appViewModel(key = listId) { ActivityListViewModel(listId, activityRepository, calendarRepository) }
@@ -56,17 +52,11 @@ fun ActivityListScreen(listId: String, onBack: () -> Unit) {
         quick = ""
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(current?.name.orEmpty()) },
-                navigationIcon = {
-                    IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) }
-                },
-                actions = {
-                    IconButton({ editingList = true }) { Icon(Icons.Outlined.Edit, stringResource(R.string.edit)) }
-                },
-            )
+    SubScreenScaffold(
+        title = { Text(current?.name.orEmpty()) },
+        onBack = onBack,
+        actions = {
+            IconButton({ editingList = true }) { Icon(Icons.Outlined.Edit, stringResource(R.string.edit)) }
         },
     ) { padding ->
         Column(Modifier.padding(padding)) {

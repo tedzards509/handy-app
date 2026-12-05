@@ -36,6 +36,15 @@ class SharedComponentsTest {
     @get:Rule val rule = createComposeRule()
 
     @Test
+    fun subScreenScaffoldShowsTitleAndGoesBack() {
+        var back = 0
+        rule.setContent { SubScreenScaffold(title = { Text("Fields") }, onBack = { back++ }) }
+        rule.onNodeWithText("Fields").assertExists()
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.runOnIdle { assertEquals(1, back) }
+    }
+
+    @Test
     fun editorDialogShowsDeleteOnlyWithHandlerAndGatesSave() {
         var saved = false
         var deleted = false

@@ -11,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.MoreVert
@@ -20,16 +19,13 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -49,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.di.appViewModel
 import eu.edzards.handyapp.core.ui.DragReorderColumn
+import eu.edzards.handyapp.core.ui.SubScreenScaffold
 import eu.edzards.handyapp.core.ui.rememberHaptics
 import eu.edzards.handyapp.core.ui.transparentTextFieldColors
 import eu.edzards.handyapp.feature.notes.domain.ChecklistItem
@@ -56,7 +53,6 @@ import eu.edzards.handyapp.feature.notes.domain.NoteWidget
 import eu.edzards.handyapp.feature.notes.domain.WidgetContent
 import eu.edzards.handyapp.feature.notes.domain.moved
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoteEditorScreen(noteId: String, onBack: () -> Unit) {
     val vm = appViewModel(key = noteId) { handle -> NoteEditorViewModel(noteRepository, handle) }
@@ -64,27 +60,19 @@ fun NoteEditorScreen(noteId: String, onBack: () -> Unit) {
     val haptics = rememberHaptics()
     var addMenu by remember { mutableStateOf(false) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    TextField(
-                        value = state.title,
-                        onValueChange = vm::setTitle,
-                        placeholder = { Text(stringResource(R.string.untitled_note)) },
-                        textStyle = MaterialTheme.typography.titleLarge,
-                        singleLine = true,
-                        colors = transparentTextFieldColors(),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
+    SubScreenScaffold(
+        title = {
+            TextField(
+                value = state.title,
+                onValueChange = vm::setTitle,
+                placeholder = { Text(stringResource(R.string.untitled_note)) },
+                textStyle = MaterialTheme.typography.titleLarge,
+                singleLine = true,
+                colors = transparentTextFieldColors(),
+                modifier = Modifier.fillMaxWidth(),
             )
         },
+        onBack = onBack,
         floatingActionButton = {
             Box {
                 ExtendedFloatingActionButton(
