@@ -1,6 +1,7 @@
 package eu.edzards.handyapp.core.notification
 
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -15,6 +16,7 @@ import eu.edzards.handyapp.feature.calendar.domain.Calendar
 import eu.edzards.handyapp.feature.calendar.domain.Category
 import eu.edzards.handyapp.feature.calendar.domain.Event
 import eu.edzards.handyapp.feature.reminders.data.ReminderRepositoryImpl
+import eu.edzards.handyapp.feature.reminders.domain.Reminder
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -29,14 +31,15 @@ import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 
 @RunWith(AndroidJUnit4::class)
-class RescheduleAllTest {
+class NotificationSchedulerTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
     private val now = Instant.parse("2026-11-16T08:00:00Z")
     private val clock = Clock.fixed(now, ZoneOffset.UTC)
     private val calendar = CalendarRepositoryImpl(db, clock, ExternalCalendars(context))
     private val rules = NotificationRuleRepositoryImpl(db, clock)
-    private val scheduler = NotificationScheduler(context, rules, ReminderRepositoryImpl(db, clock), calendar, clock)
+    private val reminders = ReminderRepositoryImpl(db, clock)
+    private val scheduler = NotificationScheduler(context, rules, reminders, calendar, clock)
 
     @After
     fun close() = db.close()
@@ -76,6 +79,33 @@ class RescheduleAllTest {
 
         assertEquals(listOf(near.start.toEpochMilli()), armed(NotificationReceiver.ACTION_FIRE))
         assertEquals(listOf(now.plus(1, ChronoUnit.DAYS).toEpochMilli()), armed(NotificationReceiver.ACTION_REFRESH))
+    }
+
+    @Test
+    fun firedEventPostsAndArmsItsNextOffset() = runBlocking {
+        calendar.saveCalendar(Calendar("c", "C", 0))
+        val meeting = event("m", "c", null, hours = 2)
+        calendar.saveEvent(meeting)
+        listOf(60, 10).forEach { rules.saveRule(NotificationRule(target = NotificationTarget.EVENT, targetId = meeting.id, minutesBefore = it)) }
+        val firstFire = meeting.start.minus(60, ChronoUnit.MINUTES)
+        val later = Clock.fixed(firstFire.plusSeconds(1), ZoneOffset.UTC)
+
+        NotificationScheduler(context, rules, reminders, calendar, later).onFire(NotificationTarget.EVENT, meeting.id)
+
+        assertEquals(listOf(meeting.start.minus(10, ChronoUnit.MINUTES).toEpochMilli()), armed(NotificationReceiver.ACTION_FIRE))
+        assertEquals(1, shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.size)
+    }
+
+    @Test
+    fun reminderWithoutRulesFiresAtItsDueTimeAndDisablingDisarms() = runBlocking {
+        val reminder = Reminder(title = "Water plants", anchorAt = now.plus(2, ChronoUnit.HOURS))
+        reminders.saveReminder(reminder)
+
+        scheduler.schedule(reminder)
+        assertEquals(listOf(reminder.nextDueAt.toEpochMilli()), armed(NotificationReceiver.ACTION_FIRE))
+
+        scheduler.schedule(reminder.copy(enabled = false))
+        assertEquals(emptyList<Long>(), armed(NotificationReceiver.ACTION_FIRE))
     }
 
     private fun armed(action: String) = shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms
