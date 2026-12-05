@@ -1,9 +1,10 @@
 package eu.edzards.handyapp.feature.calendar.domain
 
 import eu.edzards.handyapp.core.notification.domain.EventNotifier
-import eu.edzards.handyapp.core.notification.domain.NotificationRule
 import eu.edzards.handyapp.core.notification.domain.NotificationRuleRepository
 import eu.edzards.handyapp.core.notification.domain.NotificationTarget
+import eu.edzards.handyapp.core.notification.domain.deleteRules
+import eu.edzards.handyapp.core.notification.domain.setOffsets
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.ZoneId
@@ -29,9 +30,7 @@ class ApplyScheduleTemplate(
                 val event = item.toEvent(week, zone, item.calendarId ?: defaultCalendarId)
                 calendar.saveEvent(event)
                 if (item.notificationOffsets.isNotEmpty()) {
-                    item.notificationOffsets.distinct().forEach {
-                        rules.saveRule(NotificationRule(target = NotificationTarget.EVENT, targetId = event.id, minutesBefore = it))
-                    }
+                    rules.setOffsets(NotificationTarget.EVENT, event.id, item.notificationOffsets)
                     notifier.schedule(event)
                 }
             }
@@ -51,7 +50,7 @@ class ApplyScheduleTemplate(
         calendar.templateCopies(week.atStartOfDay(zone).toInstant(), week.plusWeeks(1).atStartOfDay(zone).toInstant())
             .forEach { copy ->
                 calendar.deleteEvent(copy.id)
-                rules.observeRules(NotificationTarget.EVENT, copy.id).first().forEach { rules.deleteRule(it.id) }
+                rules.deleteRules(NotificationTarget.EVENT, copy.id)
                 notifier.cancel(copy.id)
             }
 }

@@ -2,6 +2,7 @@ package eu.edzards.handyapp.core.notification.domain
 
 import eu.edzards.handyapp.core.newId
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 enum class NotificationTarget { EVENT, REMINDER, DIARY }
 
@@ -23,3 +24,16 @@ interface NotificationRuleRepository {
     suspend fun saveRule(rule: NotificationRule)
     suspend fun deleteRule(id: String)
 }
+
+/** Replaces the [target]'s rules with one per distinct offset in [minutesBefore], keeping rules that stay. */
+suspend fun NotificationRuleRepository.setOffsets(target: NotificationTarget, targetId: String, minutesBefore: List<Int>) {
+    val existing = observeRules(target, targetId).first()
+    existing.filter { it.minutesBefore !in minutesBefore }.forEach { deleteRule(it.id) }
+    val kept = existing.map { it.minutesBefore }.toSet()
+    minutesBefore.distinct().filter { it !in kept }.forEach {
+        saveRule(NotificationRule(target = target, targetId = targetId, minutesBefore = it))
+    }
+}
+
+suspend fun NotificationRuleRepository.deleteRules(target: NotificationTarget, targetId: String) =
+    observeRules(target, targetId).first().forEach { deleteRule(it.id) }

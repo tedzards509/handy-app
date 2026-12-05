@@ -7,9 +7,10 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.edzards.handyapp.core.notification.domain.EventNotifier
-import eu.edzards.handyapp.core.notification.domain.NotificationRule
 import eu.edzards.handyapp.core.notification.domain.NotificationRuleRepository
 import eu.edzards.handyapp.core.notification.domain.NotificationTarget
+import eu.edzards.handyapp.core.notification.domain.deleteRules
+import eu.edzards.handyapp.core.notification.domain.setOffsets
 import eu.edzards.handyapp.core.ui.COLOR_PRESETS
 import eu.edzards.handyapp.feature.calendar.domain.Calendar
 import eu.edzards.handyapp.feature.calendar.domain.CalendarRepository
@@ -99,7 +100,7 @@ class CalendarViewModel(
     fun open(event: Event) {
         viewModelScope.launch {
             val editable = isEditable(event)
-            val reminders = if (editable) currentRules(event.id).map { it.minutesBefore }.sorted() else emptyList()
+            val reminders = if (editable) rules.observeRules(NotificationTarget.EVENT, event.id).first().map { it.minutesBefore }.sorted() else emptyList()
             editor = EventDraft(event, reminders, isNew = false, readOnly = !editable)
         }
     }
@@ -119,12 +120,7 @@ class CalendarViewModel(
                 event = event.copy(calendarId = calendar.id)
             }
             repository.saveEvent(event)
-            val existing = currentRules(event.id)
-            existing.filter { it.minutesBefore !in draft.reminders }.forEach { rules.deleteRule(it.id) }
-            val kept = existing.map { it.minutesBefore }.toSet()
-            draft.reminders.distinct().filter { it !in kept }.forEach {
-                rules.saveRule(NotificationRule(target = NotificationTarget.EVENT, targetId = event.id, minutesBefore = it))
-            }
+            rules.setOffsets(NotificationTarget.EVENT, event.id, draft.reminders)
             notifier.schedule(event)
         }
     }
@@ -133,7 +129,7 @@ class CalendarViewModel(
         editor = null
         viewModelScope.launch {
             repository.deleteEvent(eventId)
-            currentRules(eventId).forEach { rules.deleteRule(it.id) }
+            rules.deleteRules(NotificationTarget.EVENT, eventId)
             notifier.cancel(eventId)
         }
     }
@@ -165,8 +161,6 @@ class CalendarViewModel(
     fun deleteCategory(id: String) {
         viewModelScope.launch { repository.deleteCategory(id) }
     }
-
-    private suspend fun currentRules(eventId: String) = rules.observeRules(NotificationTarget.EVENT, eventId).first()
 
     private fun <T> Flow<T>.stateInScope(initial: T) =
         stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)

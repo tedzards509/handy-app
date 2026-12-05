@@ -49,14 +49,13 @@ class NotificationScheduler(
     }
 
     override suspend fun schedule(event: Event) {
-        val offsets = rules.observeRules(NotificationTarget.EVENT, event.id).first().filter { it.enabled }.map { it.minutesBefore }
-        arm(NotificationTarget.EVENT, event.id, nextFireTime(event.start, offsets, now()))
+        arm(NotificationTarget.EVENT, event.id, nextFireTime(event.start, enabledOffsets(NotificationTarget.EVENT, event.id), now()))
     }
 
     override suspend fun cancel(eventId: String) = disarm(NotificationTarget.EVENT, eventId)
 
     suspend fun schedule(reminder: Reminder) {
-        val offsets = rules.observeRules(NotificationTarget.REMINDER, reminder.id).first().filter { it.enabled }.map { it.minutesBefore }
+        val offsets = enabledOffsets(NotificationTarget.REMINDER, reminder.id)
         val fire = if (reminder.enabled) nextFireTime(reminder.nextDueAt, offsets.ifEmpty { listOf(0) }, now()) else null
         arm(NotificationTarget.REMINDER, reminder.id, fire)
     }
@@ -105,6 +104,9 @@ class NotificationScheduler(
     }
 
     private fun now(): Instant = clock.instant()
+
+    private suspend fun enabledOffsets(target: NotificationTarget, id: String) =
+        rules.observeRules(target, id).first().filter { it.enabled }.map { it.minutesBefore }
 
     private fun arm(target: NotificationTarget, id: String, at: Instant?) {
         if (at == null) return disarm(target, id)

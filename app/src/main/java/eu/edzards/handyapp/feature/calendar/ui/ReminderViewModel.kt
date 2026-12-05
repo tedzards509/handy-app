@@ -6,9 +6,10 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.edzards.handyapp.core.notification.NotificationScheduler
-import eu.edzards.handyapp.core.notification.domain.NotificationRule
 import eu.edzards.handyapp.core.notification.domain.NotificationRuleRepository
 import eu.edzards.handyapp.core.notification.domain.NotificationTarget
+import eu.edzards.handyapp.core.notification.domain.deleteRules
+import eu.edzards.handyapp.core.notification.domain.setOffsets
 import eu.edzards.handyapp.feature.reminders.domain.Reminder
 import eu.edzards.handyapp.feature.reminders.domain.ReminderRepository
 import eu.edzards.handyapp.feature.reminders.domain.ReminderType
@@ -77,19 +78,12 @@ class ReminderViewModel(
                 .copy(title = title, type = type, intervalAmount = amount, intervalUnit = unit, anchorAt = anchor, enabled = true)
             val reminder = edited.copy(nextDueAt = edited.dueAfterEdit(existing, now, zone))
             repository.saveReminder(reminder)
-            val current = currentRules(reminder.id)
-            current.filter { it.minutesBefore !in offsets }.forEach { rules.deleteRule(it.id) }
-            val kept = current.map { it.minutesBefore }.toSet()
-            offsets.distinct().filter { it !in kept }.forEach {
-                rules.saveRule(NotificationRule(target = NotificationTarget.REMINDER, targetId = reminder.id, minutesBefore = it))
-            }
+            rules.setOffsets(NotificationTarget.REMINDER, reminder.id, offsets)
             scheduler.schedule(reminder)
         }
     }
 
-    private suspend fun offsets(id: String) = currentRules(id).map { it.minutesBefore }.sorted()
-
-    private suspend fun currentRules(id: String) = rules.observeRules(NotificationTarget.REMINDER, id).first()
+    private suspend fun offsets(id: String) = rules.observeRules(NotificationTarget.REMINDER, id).first().map { it.minutesBefore }.sorted()
 
     fun complete(id: String) = viewModelScope.launch { scheduler.complete(id) }
 
@@ -97,7 +91,7 @@ class ReminderViewModel(
         editor = null
         viewModelScope.launch {
             repository.deleteReminder(id)
-            currentRules(id).forEach { rules.deleteRule(it.id) }
+            rules.deleteRules(NotificationTarget.REMINDER, id)
             scheduler.cancelReminder(id)
         }
     }
