@@ -5,9 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import eu.edzards.handyapp.core.notification.NotificationScheduler
 import eu.edzards.handyapp.core.notification.domain.NotificationRuleRepository
 import eu.edzards.handyapp.core.notification.domain.NotificationTarget
+import eu.edzards.handyapp.core.notification.domain.ReminderNotifier
 import eu.edzards.handyapp.core.notification.domain.deleteRules
 import eu.edzards.handyapp.core.notification.domain.setOffsets
 import eu.edzards.handyapp.feature.reminders.domain.Reminder
@@ -30,7 +30,7 @@ data class ReminderDraft(val existing: Reminder?, val date: LocalDate, val offse
 class ReminderViewModel(
     private val repository: ReminderRepository,
     private val rules: NotificationRuleRepository,
-    private val scheduler: NotificationScheduler,
+    private val notifier: ReminderNotifier,
     private val clock: Clock,
 ) : ViewModel() {
     /** Open reminders: completed one-shot reminders are hidden. */
@@ -78,20 +78,22 @@ class ReminderViewModel(
             val reminder = edited.copy(nextDueAt = edited.dueAfterEdit(existing, now, zone))
             repository.saveReminder(reminder)
             rules.setOffsets(NotificationTarget.REMINDER, reminder.id, offsets)
-            scheduler.schedule(reminder)
+            notifier.schedule(reminder)
         }
     }
 
     private suspend fun offsets(id: String) = rules.observeRules(NotificationTarget.REMINDER, id).first().map { it.minutesBefore }.sorted()
 
-    fun complete(id: String) = viewModelScope.launch { scheduler.complete(id) }
+    fun complete(id: String) {
+        viewModelScope.launch { notifier.complete(id) }
+    }
 
     fun delete(id: String) {
         editor = null
         viewModelScope.launch {
             repository.deleteReminder(id)
             rules.deleteRules(NotificationTarget.REMINDER, id)
-            scheduler.cancelReminder(id)
+            notifier.cancelReminder(id)
         }
     }
 }

@@ -15,6 +15,7 @@ import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.notification.domain.NotificationRule
 import eu.edzards.handyapp.core.notification.domain.NotificationRuleRepository
 import eu.edzards.handyapp.core.notification.domain.NotificationTarget
+import eu.edzards.handyapp.core.notification.domain.ReminderNotifier
 import eu.edzards.handyapp.core.notification.domain.nextDailyFire
 import eu.edzards.handyapp.core.notification.domain.nextFireTime
 import eu.edzards.handyapp.feature.calendar.domain.CalendarRepository
@@ -36,7 +37,7 @@ class NotificationScheduler(
     private val reminders: ReminderRepository,
     private val calendar: CalendarRepository,
     private val clock: Clock,
-) : EventNotifier {
+) : EventNotifier, ReminderNotifier {
     private val app = context.applicationContext
     private val alarms = app.getSystemService(AlarmManager::class.java)
     private val notifications = app.getSystemService(NotificationManager::class.java)
@@ -56,13 +57,13 @@ class NotificationScheduler(
 
     override suspend fun cancel(eventId: String) = disarm(NotificationTarget.EVENT, eventId)
 
-    suspend fun schedule(reminder: Reminder) {
+    override suspend fun schedule(reminder: Reminder) {
         val offsets = enabledOffsets(NotificationTarget.REMINDER, reminder.id)
         val fire = if (reminder.enabled) nextFireTime(reminder.nextDueAt, offsets.ifEmpty { listOf(0) }, now()) else null
         arm(NotificationTarget.REMINDER, reminder.id, fire)
     }
 
-    fun cancelReminder(id: String) = disarm(NotificationTarget.REMINDER, id)
+    override fun cancelReminder(id: String) = disarm(NotificationTarget.REMINDER, id)
 
     suspend fun scheduleDiary() {
         val rule = rules.observeRules(NotificationTarget.DIARY, null).first().firstOrNull { it.enabled }
@@ -101,7 +102,7 @@ class NotificationScheduler(
         }
     }
 
-    suspend fun complete(reminderId: String) {
+    override suspend fun complete(reminderId: String) {
         reminders.complete(reminderId)
         notifications.cancel(reminderId.hashCode())
         reminders.getReminder(reminderId)?.let { schedule(it) }

@@ -33,7 +33,7 @@ import java.time.LocalTime
 fun calendarViewModel() = appViewModel { CalendarViewModel(calendarRepository, notificationRuleRepository, eventNotifier, clock) }
 
 @Composable
-fun reminderViewModel() = appViewModel { ReminderViewModel(reminderRepository, notificationRuleRepository, notificationScheduler, clock) }
+fun reminderViewModel() = appViewModel { ReminderViewModel(reminderRepository, notificationRuleRepository, reminderNotifier, clock) }
 
 /**
  * Shared calendar screen frame: top bar with today, date selector, search and calendar visibility; FAB adding an
