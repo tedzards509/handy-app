@@ -94,24 +94,25 @@ private fun EntryScreen(onOpenDrawer: () -> Unit, onEditFields: () -> Unit) {
             )
             AnimatedContent(
                 modifier = Modifier.weight(1f),
-                targetState = s.date,
+                targetState = s,
+                contentKey = { it.date },
                 transitionSpec = {
-                    val dir = if (targetState > initialState) 1 else -1
+                    val dir = if (targetState.date > initialState.date) 1 else -1
                     (slideInHorizontally { it / 6 * dir } + fadeIn()) togetherWith
                         (slideOutHorizontally { -it / 6 * dir } + fadeOut()) using SizeTransform(clip = false)
                 },
                 label = "diaryDay",
-            ) {
+            ) { day ->
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(s.fields, key = { it.field.id }) { fs ->
+                    items(day.fields, key = { it.field.id }) { fs ->
                         OutlinedCard(Modifier.fillMaxWidth()) {
                             FieldInput(
                                 fs,
-                                entryKey = s.date.toString(),
+                                entryKey = day.date.toString(),
                                 archived = fs.field.archived,
                                 onNumber = { vm.setNumber(fs.field.id, it) },
                                 onOptions = { vm.setOptions(fs.field.id, it) },
