@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -645,7 +646,8 @@ private fun ReminderMarker(title: String, x: Float, y: Float, width: Float, onCl
             Icons.Outlined.Check,
             contentDescription = stringResource(R.string.reminder_done),
             tint = colors.primary,
-            modifier = Modifier.fillMaxHeight().clickable(onClick = onDone).padding(horizontal = 4.dp).size(14.dp),
+            // full marker height and as wide as narrow columns allow; 48 dp would hide the title in a week view
+            modifier = Modifier.fillMaxHeight().width(32.dp).clickable(onClick = onDone).wrapContentSize().size(14.dp),
         )
     }
 }
