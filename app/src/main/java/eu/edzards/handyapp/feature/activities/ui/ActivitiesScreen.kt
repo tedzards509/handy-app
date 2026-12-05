@@ -52,7 +52,7 @@ fun ActivitiesScreen(onOpenDrawer: () -> Unit, onOpenList: (String) -> Unit) {
                         categories.firstOrNull { it.id == list.categoryId }?.let {
                             Text(it.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         }
-                        ideas.sortedByDescending { it.motivation }.take(4).forEach {
+                        ideas.take(4).forEach {
                             Text(it.title, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }

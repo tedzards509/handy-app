@@ -34,7 +34,7 @@ class NotesViewModel(private val repository: NoteRepository, private val clock: 
     val state: StateFlow<BrowserState> = path.flatMapLatest { path ->
         val id = path.lastOrNull()?.id
         combine(repository.observeFolders(id), repository.observeNotes(id)) { folders, notes ->
-            BrowserState(path, folders.sortedBy { it.name.lowercase() }, notes.sortedByDescending { it.updatedAt })
+            BrowserState(path, folders, notes)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BrowserState())
 
@@ -88,7 +88,7 @@ class NotesViewModel(private val repository: NoteRepository, private val clock: 
 
     val picker: StateFlow<PickerState> = pickerPath.flatMapLatest { path ->
         combine(repository.observeFolders(path.lastOrNull()?.id), pickerExcluded) { folders, excluded ->
-            PickerState(path.lastOrNull(), folders.filter { it.id != excluded }.sortedBy { it.name.lowercase() })
+            PickerState(path.lastOrNull(), folders.filter { it.id != excluded })
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PickerState())
 

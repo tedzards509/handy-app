@@ -85,7 +85,7 @@ fun ActivityListScreen(listId: String, onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
             )
             LazyColumn {
-                items(ideas.sortedByDescending { it.motivation }, key = { it.id }) { idea ->
+                items(ideas, key = { it.id }) { idea ->
                     ListItem(
                         headlineContent = { Text(idea.title) },
                         supportingContent = idea.ideas.takeIf { it.isNotBlank() }?.let { { Text(it, maxLines = 2) } },
