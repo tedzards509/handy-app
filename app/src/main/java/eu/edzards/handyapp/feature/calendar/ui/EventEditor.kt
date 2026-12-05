@@ -1,6 +1,7 @@
 package eu.edzards.handyapp.feature.calendar.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -182,12 +184,12 @@ fun EventEditor(
                     },
                     actions = {
                         if (!draft.isNew && !readOnly) {
-                            IconButton(onClick = { onDelete(event.id) }) {
+                            IconButton(onClick = { haptics.reject(); onDelete(event.id) }) {
                                 Icon(Icons.Outlined.Delete, stringResource(R.string.delete))
                             }
                         }
                         if (!readOnly) {
-                            TextButton(onClick = ::save, enabled = valid) { Text(stringResource(R.string.save)) }
+                            TextButton(onClick = { haptics.confirm(); save() }, enabled = valid) { Text(stringResource(R.string.save)) }
                         }
                     },
                 )
@@ -201,10 +203,7 @@ fun EventEditor(
                     .verticalScroll(rememberScrollState()),
             ) {
                 if (!readOnly) {
-                    KindToggle(kind, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        haptics.tick()
-                        kind = it
-                    }
+                    KindToggle(kind, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { kind = it }
                 }
                 if (!isSlot) {
                     PlainTextField(
@@ -223,6 +222,7 @@ fun EventEditor(
                     val noCategory = stringResource(R.string.no_category)
                     MenuRow(
                         icon = Icons.AutoMirrored.Outlined.Label,
+                        label = stringResource(R.string.category),
                         text = category?.name ?: noCategory,
                         color = category?.let { Color(it.color) },
                         enabled = !readOnly,
@@ -252,9 +252,15 @@ fun EventEditor(
                     TemplateTimeRows(start, end, onStart = ::moveStart, onEnd = { end = it })
                 } else {
                     if (!isSlot) {
-                        FormRow(Icons.Outlined.Schedule) {
+                        FormRow(
+                            Icons.Outlined.Schedule,
+                            Modifier.toggleable(allDay, enabled = !readOnly, role = Role.Switch) {
+                                haptics.toggle(it)
+                                allDay = it
+                            },
+                        ) {
                             Text(stringResource(R.string.all_day), Modifier.weight(1f))
-                            Switch(checked = allDay, onCheckedChange = { allDay = it }, enabled = !readOnly)
+                            Switch(checked = allDay, onCheckedChange = null, enabled = !readOnly)
                         }
                     }
                     DateTimeRow(start, !timed, readOnly, onDate = { moveStart(it.atTime(start.toLocalTime())) }, onTime = {
@@ -271,6 +277,7 @@ fun EventEditor(
                     val calendar = calendars.firstOrNull { it.id == calendarId }
                     MenuRow(
                         icon = Icons.Outlined.Event,
+                        label = stringResource(R.string.calendar),
                         text = calendar?.name ?: defaultCalendarName,
                         color = calendar?.let { Color(it.color) },
                         enabled = !readOnly && local.size > if (template) 0 else 1,
@@ -300,13 +307,7 @@ fun EventEditor(
                 }
 
                 if (!isSlot) {
-                    Row(Modifier.padding(start = 16.dp, top = 8.dp), verticalAlignment = Alignment.Top) {
-                        Icon(
-                            Icons.AutoMirrored.Outlined.Notes,
-                            contentDescription = null,
-                            modifier = Modifier.padding(top = 16.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    FormRow(Icons.AutoMirrored.Outlined.Notes, verticalAlignment = Alignment.Top) {
                         PlainTextField(
                             value = description,
                             onValueChange = { description = it },
@@ -382,16 +383,22 @@ fun FillSlotDialog(
     )
 }
 
+/** Editor row with a leading [icon] column; a top-aligned row lowers the icon to a text field's first line. */
 @Composable
-fun FormRow(icon: ImageVector?, content: @Composable RowScope.() -> Unit) {
+fun FormRow(
+    icon: ImageVector?,
+    modifier: Modifier = Modifier,
+    verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
+    content: @Composable RowScope.() -> Unit,
+) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 8.dp)
             .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = verticalAlignment,
     ) {
-        Box(Modifier.width(40.dp)) {
+        Box(Modifier.width(40.dp).padding(top = if (verticalAlignment == Alignment.Top) 16.dp else 0.dp)) {
             if (icon != null) Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         content()
@@ -404,6 +411,7 @@ private fun TemplateTimeRows(start: LocalDateTime, end: LocalDateTime, onStart: 
     var picking by remember { mutableStateOf<Boolean?>(null) }
     MenuRow(
         icon = Icons.Outlined.Schedule,
+        label = stringResource(R.string.weekday),
         text = start.dayOfWeek.displayName(),
         color = null,
         enabled = true,
@@ -457,12 +465,12 @@ private fun DateTimeRow(
 @Composable
 fun <T> MenuRow(
     icon: ImageVector?,
+    label: String,
     text: String,
     color: Color?,
     enabled: Boolean,
     options: List<Triple<T, String, Color?>>,
     onPick: (T) -> Unit,
-    textColor: Color = MaterialTheme.colorScheme.onSurface,
     addLabel: String? = null,
     onAdd: (() -> Unit)? = null,
 ) {
@@ -471,7 +479,7 @@ fun <T> MenuRow(
         Row(
             Modifier
                 .fillMaxWidth()
-                .clickable(enabled = enabled) { open = true }
+                .clickable(enabled = enabled, onClickLabel = label, role = Role.DropdownList) { open = true }
                 .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -482,7 +490,7 @@ fun <T> MenuRow(
                 ColorDot(color)
                 Spacer(Modifier.width(12.dp))
             }
-            Text(text, color = textColor)
+            Text(text)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { (value, label, optionColor) ->

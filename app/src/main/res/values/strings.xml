@@ -144,6 +144,9 @@
     <string name="week_range">%1$s – %2$s</string>
     <string name="time_range">%1$s – %2$s</string>
     <string name="range_separator">–</string>
+    <string name="category">Category</string>
+    <string name="calendar">Calendar</string>
+    <string name="weekday">Weekday</string>
     <string name="reorder">Reorder</string>
     <string name="color_peacock">Peacock</string>
     <string name="color_lavender">Lavender</string>

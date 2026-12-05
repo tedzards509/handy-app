@@ -1,0 +1,63 @@
+package eu.edzards.handyapp.feature.calendar.ui
+
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import eu.edzards.handyapp.feature.calendar.domain.Event
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.LocalDate
+import java.time.ZoneId
+
+@RunWith(AndroidJUnit4::class)
+class EventEditorTest {
+    @get:Rule val rule = createComposeRule()
+
+    private val zone = ZoneId.of("Europe/Berlin")
+    private var saved: EventDraft? = null
+
+    private fun setEditor() {
+        val day = LocalDate.parse("2030-01-07")
+        val event = Event(calendarId = "c", title = "Run", start = day.atTime(9, 0).atZone(zone).toInstant(), end = day.atTime(10, 0).atZone(zone).toInstant())
+        rule.setContent {
+            EventEditor(
+                draft = EventDraft(event, reminders = emptyList(), isNew = true, readOnly = false),
+                calendars = emptyList(),
+                categories = emptyList(),
+                zone = zone,
+                onSave = { saved = it },
+                onDelete = {},
+                onDismiss = {},
+                onAddCategory = {},
+            )
+        }
+    }
+
+    @Test
+    fun slotKindHidesEventOnlyRows() {
+        setEditor()
+        rule.onNodeWithText("Category slot").performClick()
+        rule.onNodeWithText("All day").assertDoesNotExist()
+        rule.onNodeWithText("Event").performClick()
+        rule.onNodeWithText("All day").assertExists()
+    }
+
+    @Test
+    fun allDayRowIsALabelledSwitch() {
+        setEditor()
+        val switch = rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+        switch.assertIsOff()
+        rule.onNodeWithText("All day").performClick()
+        switch.assertIsOn()
+        rule.onNodeWithText("Save").performClick()
+        rule.runOnIdle { assertTrue(checkNotNull(saved).event.allDay) }
+    }
+}
