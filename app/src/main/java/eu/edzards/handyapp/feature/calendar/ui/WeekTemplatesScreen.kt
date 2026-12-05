@@ -22,6 +22,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.di.appViewModel
@@ -72,9 +74,11 @@ fun WeekTemplatesScreen(onOpenDrawer: () -> Unit) {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options)) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     templates.forEach { option ->
+                        val isSelected = option.id == template?.id
                         DropdownMenuItem(
                             text = { Text(option.name) },
-                            leadingIcon = { if (option.id == template?.id) Icon(Icons.Outlined.Check, null) },
+                            leadingIcon = { if (isSelected) Icon(Icons.Outlined.Check, null) },
+                            modifier = Modifier.semantics { selected = isSelected },
                             onClick = {
                                 menu = false
                                 vm.select(option.id)
