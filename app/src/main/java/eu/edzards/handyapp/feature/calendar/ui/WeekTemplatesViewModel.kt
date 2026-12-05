@@ -26,7 +26,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -67,9 +66,12 @@ class WeekTemplatesViewModel(
         combine(templates, selectedId) { list, id -> list.firstOrNull { it.id == id } ?: list.firstOrNull() }.stateInScope(null)
     val items: StateFlow<List<ScheduleItem>> =
         template.flatMapLatest { it?.let { schedules.observeItems(it.id) } ?: flowOf(emptyList()) }.stateInScope(emptyList())
-    val assignments: StateFlow<Map<LocalDate, String>> = schedules.observeAssignments(weeks.first(), weeks.last())
-        .map { list -> list.associate { it.weekStart to it.templateId } }
-        .stateInScope(emptyMap())
+    /** Assignments of deleted templates are left out. */
+    val assignments: StateFlow<Map<LocalDate, String>> =
+        combine(schedules.observeAssignments(weeks.first(), weeks.last()), templates) { list, existing ->
+            val ids = existing.map { it.id }.toSet()
+            list.filter { it.templateId in ids }.associate { it.weekStart to it.templateId }
+        }.stateInScope(emptyMap())
     val calendars: StateFlow<List<Calendar>> = calendar.observeCalendars().stateInScope(emptyList())
     val categories: StateFlow<List<Category>> = calendar.observeCategories().stateInScope(emptyList())
 
@@ -82,8 +84,10 @@ class WeekTemplatesViewModel(
 
     fun createTemplate(name: String) {
         val created = ScheduleTemplate(name = name)
-        selectedId.value = created.id
-        viewModelScope.launch { schedules.saveTemplate(created) }
+        viewModelScope.launch {
+            schedules.saveTemplate(created)
+            selectedId.value = created.id
+        }
     }
 
     fun renameTemplate(name: String) {
