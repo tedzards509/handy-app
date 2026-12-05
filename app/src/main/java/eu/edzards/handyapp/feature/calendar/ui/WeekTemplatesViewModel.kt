@@ -10,11 +10,11 @@ import eu.edzards.handyapp.feature.calendar.domain.ApplyScheduleTemplate
 import eu.edzards.handyapp.core.ui.COLOR_PRESETS
 import eu.edzards.handyapp.feature.calendar.domain.Calendar
 import eu.edzards.handyapp.feature.calendar.domain.CalendarRepository
-import eu.edzards.handyapp.feature.calendar.domain.CalendarSource
 import eu.edzards.handyapp.feature.calendar.domain.Category
 import eu.edzards.handyapp.feature.calendar.domain.ScheduleItem
 import eu.edzards.handyapp.feature.calendar.domain.ScheduleRepository
 import eu.edzards.handyapp.feature.calendar.domain.ScheduleTemplate
+import eu.edzards.handyapp.feature.calendar.domain.defaultLocalCalendarId
 import eu.edzards.handyapp.feature.calendar.domain.retimed
 import eu.edzards.handyapp.feature.calendar.domain.toEvent
 import eu.edzards.handyapp.feature.calendar.domain.toScheduleItem
@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -136,17 +135,13 @@ class WeekTemplatesViewModel(
     /** [defaultCalendarName] names the local calendar created when none exists yet. */
     fun assign(weeks: Set<LocalDate>, defaultCalendarName: String) {
         val templateId = template.value?.id ?: return
-        viewModelScope.launch { apply.assign(templateId, weeks, defaultCalendarId(defaultCalendarName), zone) }
+        viewModelScope.launch {
+            apply.assign(templateId, weeks, calendar.defaultLocalCalendarId(defaultCalendarName, COLOR_PRESETS.first()), zone)
+        }
     }
 
     fun clear(weeks: Set<LocalDate>) {
         viewModelScope.launch { apply.clear(weeks, zone) }
-    }
-
-    private suspend fun defaultCalendarId(name: String): String {
-        val local = calendar.observeCalendars().first().filter { it.source == CalendarSource.LOCAL }
-        return (local.firstOrNull { it.visible } ?: local.firstOrNull())?.id
-            ?: Calendar(name = name, color = COLOR_PRESETS.first()).also { calendar.saveCalendar(it) }.id
     }
 
     private fun <T> Flow<T>.stateInScope(initial: T) = stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)

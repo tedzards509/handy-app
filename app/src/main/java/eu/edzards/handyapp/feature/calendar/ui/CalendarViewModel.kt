@@ -17,6 +17,8 @@ import eu.edzards.handyapp.feature.calendar.domain.CalendarRepository
 import eu.edzards.handyapp.feature.calendar.domain.CalendarSource
 import eu.edzards.handyapp.feature.calendar.domain.Category
 import eu.edzards.handyapp.feature.calendar.domain.Event
+import eu.edzards.handyapp.feature.calendar.domain.defaultLocal
+import eu.edzards.handyapp.feature.calendar.domain.defaultLocalCalendarId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
@@ -66,7 +68,8 @@ class CalendarViewModel(
     var editor by mutableStateOf<EventDraft?>(null)
         private set
 
-    val calendars: StateFlow<List<Calendar>> = repository.observeCalendars().stateInScope(emptyList())
+    /** Eager: [isEditable] and [openNew] read it synchronously. */
+    val calendars: StateFlow<List<Calendar>> = repository.observeCalendars().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val categories: StateFlow<List<Category>> = repository.observeCategories().stateInScope(emptyList())
 
     private val range = MutableStateFlow<Pair<Instant, Instant>?>(null)
@@ -94,8 +97,7 @@ class CalendarViewModel(
         calendars.value.firstOrNull { it.id == event.calendarId }?.source.let { it == null || it == CalendarSource.LOCAL }
 
     fun openNew(start: Instant, end: Instant, allDay: Boolean = false) {
-        val local = calendars.value.filter { it.source == CalendarSource.LOCAL }
-        val calendarId = (local.firstOrNull { it.visible } ?: local.firstOrNull())?.id.orEmpty()
+        val calendarId = calendars.value.defaultLocal()?.id.orEmpty()
         editor = EventDraft(Event(calendarId = calendarId, title = "", start = start, end = end, allDay = allDay), listOf(10), isNew = true, readOnly = false)
     }
 
@@ -115,12 +117,8 @@ class CalendarViewModel(
     fun save(draft: EventDraft, defaultCalendarName: String) {
         editor = null
         viewModelScope.launch {
-            var event = draft.event
-            if (event.calendarId.isEmpty()) {
-                val calendar = Calendar(name = defaultCalendarName, color = COLOR_PRESETS.first())
-                repository.saveCalendar(calendar)
-                event = event.copy(calendarId = calendar.id)
-            }
+            val event = draft.event.takeIf { it.calendarId.isNotEmpty() }
+                ?: draft.event.copy(calendarId = repository.defaultLocalCalendarId(defaultCalendarName, COLOR_PRESETS.first()))
             repository.saveEvent(event)
             rules.setOffsets(NotificationTarget.EVENT, event.id, draft.reminders)
             notifier.schedule(event)

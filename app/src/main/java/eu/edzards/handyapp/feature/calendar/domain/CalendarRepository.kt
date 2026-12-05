@@ -1,6 +1,7 @@
 package eu.edzards.handyapp.feature.calendar.domain
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import java.time.Instant
 
 interface CalendarRepository {
@@ -30,3 +31,11 @@ interface CalendarRepository {
     suspend fun saveEvent(event: Event)
     suspend fun deleteEvent(id: String)
 }
+
+/** Where new local events go: the first visible local calendar, else any local one. */
+fun List<Calendar>.defaultLocal(): Calendar? =
+    filter { it.source == CalendarSource.LOCAL }.let { local -> local.firstOrNull { it.visible } ?: local.firstOrNull() }
+
+/** [defaultLocal], creating a local calendar named [name] when there is none. */
+suspend fun CalendarRepository.defaultLocalCalendarId(name: String, color: Int): String =
+    observeCalendars().first().defaultLocal()?.id ?: Calendar(name = name, color = color).also { saveCalendar(it) }.id
