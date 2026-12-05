@@ -63,7 +63,7 @@ fun SearchDialog(vm: CalendarViewModel, onDismiss: () -> Unit) {
                         ListItem(
                             headlineContent = { Text(event.title) },
                             supportingContent = {
-                                Text("${event.start.atZone(vm.zone).format(dateFormatter)}  ${eventTimeText(event, vm.zone)}")
+                                Text("${event.start.atZone(vm.zone).format(rememberDateFormatter())}  ${eventTimeText(event, vm.zone)}")
                             },
                             leadingContent = { ColorDot(colorOf(event)) },
                             modifier = Modifier.clickable {

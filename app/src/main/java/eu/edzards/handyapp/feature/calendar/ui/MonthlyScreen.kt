@@ -65,7 +65,7 @@ fun MonthlyScreen(onOpenDrawer: () -> Unit) {
     val vm = calendarViewModel()
     val listState = rememberLazyListState(weekIndex(YearMonth.from(vm.date).atDay(1)))
     val month by remember { derivedStateOf { shownMonth(listState.firstVisibleItemIndex) } }
-    CalendarFrame(vm, month.atDay(1).format(monthFormatter), onOpenDrawer) { padding ->
+    CalendarFrame(vm, month.atDay(1).format(rememberMonthFormatter()), onOpenDrawer) { padding ->
         MonthView(vm, listState, month, Modifier.padding(padding))
     }
 }
@@ -139,7 +139,7 @@ private fun WeekdayHeader(weekStart: LocalDate) {
     Row {
         (0 until 7).forEach {
             Text(
-                weekStart.plusDays(it.toLong()).format(weekdayFormatter),
+                weekStart.plusDays(it.toLong()).format(rememberWeekdayFormatter()),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f).padding(vertical = 4.dp),

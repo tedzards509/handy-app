@@ -41,7 +41,8 @@ core/
                            DateBadge (day number, filled circle for today)
                            ColorPicker (+ COLOR_PRESETS, ColorDot, ColorPickerDialog, colorToHex/parseHexColor), NotificationOffsetPicker (+ reminderText, splitOffset, OFFSET_UNITS)
                            DragReorderColumn (handle drag + a11y moves), DatePickerFor, TimePickerFor,
-                           TimePickerButton, rememberHaptics, theme/
+                           TimePickerButton, rememberSkeletonFormatter / rememberClockFormatter / rememberTimeFormatter
+                           (configuration locale, device 24-hour setting), rememberHaptics, theme/
 feature/
   notes/                 folders, notes, ordered widgets (type + JSON payload)
   diary/                 field definitions, entries per day, field values

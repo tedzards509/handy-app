@@ -29,7 +29,7 @@ internal fun DayHeader(date: LocalDate, isToday: Boolean, showDate: Boolean, mod
     val colors = MaterialTheme.colorScheme
     Column(modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            date.format(weekdayFormatter),
+            date.format(rememberWeekdayFormatter()),
             style = MaterialTheme.typography.labelSmall,
             color = if (isToday) colors.primary else colors.onSurfaceVariant,
         )
@@ -62,7 +62,7 @@ internal fun AllDayCell(events: List<Event>, colorOf: (Event) -> Color, onClick:
 
 @Composable
 internal fun TimeLabels(hourDp: Float) {
-    val formatter = hourFormatter
+    val formatter = rememberHourFormatter()
     Box(Modifier.width(TimeColumnWidth).fillMaxHeight()) {
         for (h in 1 until 24) {
             Text(

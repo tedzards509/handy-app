@@ -24,8 +24,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,9 +66,6 @@ fun TimePickerFor(initial: LocalTime, onPick: (LocalTime) -> Unit, onDismiss: ()
 @Composable
 fun TimePickerButton(time: LocalTime, onTimeChange: (LocalTime) -> Unit, modifier: Modifier = Modifier) {
     var picking by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-    val skeleton = if (DateFormat.is24HourFormat(context)) "Hm" else "hm"
-    val formatter = remember(skeleton) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), skeleton)) }
-    OutlinedButton(onClick = { picking = true }, modifier = modifier) { Text(time.format(formatter)) }
+    OutlinedButton(onClick = { picking = true }, modifier = modifier) { Text(time.format(rememberTimeFormatter())) }
     if (picking) TimePickerFor(time, onTimeChange) { picking = false }
 }

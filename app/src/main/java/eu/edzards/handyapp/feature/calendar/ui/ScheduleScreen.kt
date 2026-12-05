@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.ui.DateBadge
 import eu.edzards.handyapp.core.ui.rememberHaptics
+import eu.edzards.handyapp.core.ui.rememberTimeFormatter
 import eu.edzards.handyapp.feature.calendar.domain.Event
 import eu.edzards.handyapp.feature.reminders.domain.Reminder
 import java.time.Instant
@@ -70,7 +71,7 @@ fun ScheduleScreen(onOpenDrawer: () -> Unit) {
     }
     LaunchedEffect(nearEnd, days) { if (nearEnd && days < MAX_DAYS) days += PAGE_DAYS }
 
-    CalendarFrame(vm = vm, title = vm.date.format(monthFormatter), onOpenDrawer = onOpenDrawer) { padding ->
+    CalendarFrame(vm = vm, title = vm.date.format(rememberMonthFormatter()), onOpenDrawer = onOpenDrawer) { padding ->
         LazyColumn(state = listState, contentPadding = padding) {
             byDay.forEachIndexed { index, day ->
                 val date = day.date
@@ -78,7 +79,7 @@ fun ScheduleScreen(onOpenDrawer: () -> Unit) {
                 if (index == 0 || YearMonth.from(byDay[index - 1].date) != month) {
                     item(key = "m$month") {
                         Text(
-                            month.atDay(1).format(monthFormatter),
+                            month.atDay(1).format(rememberMonthFormatter()),
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(start = 72.dp, top = 20.dp, bottom = 8.dp),
                         )
@@ -138,7 +139,7 @@ private fun AgendaDay(
     Row(modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
         Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                date.format(weekdayFormatter),
+                date.format(rememberWeekdayFormatter()),
                 style = MaterialTheme.typography.labelSmall,
                 color = if (isToday) colors.primary else colors.onSurfaceVariant,
             )
@@ -197,7 +198,7 @@ private fun ReminderRow(reminder: Reminder, overdue: Boolean, zone: ZoneId, onCl
             modifier = Modifier.weight(1f).padding(start = 12.dp),
         )
         Text(
-            reminder.nextDueAt.atZone(zone).format(if (overdue) dateTimeFormatter else timeFormatter),
+            reminder.nextDueAt.atZone(zone).format(if (overdue) rememberDateTimeFormatter() else rememberTimeFormatter()),
             style = MaterialTheme.typography.bodySmall,
             color = if (overdue) colors.error else colors.onSurfaceVariant,
         )

@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -34,12 +35,12 @@ import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.ui.ColorDot
 import eu.edzards.handyapp.core.ui.DatePickerFor
 import eu.edzards.handyapp.core.ui.TimePickerFor
+import eu.edzards.handyapp.core.ui.rememberTimeFormatter
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.TextStyle
-import java.util.Locale
 
 /** Editor row with a leading [icon] column; a top-aligned row lowers the icon to a text field's first line. */
 @Composable
@@ -77,9 +78,9 @@ internal fun TemplateTimeRows(start: LocalDateTime, end: LocalDateTime, onStart:
         onPick = { onStart(start.with(it)) },
     )
     FormRow(null) {
-        TextButton(onClick = { picking = true }) { Text(start.toLocalTime().format(timeFormatter)) }
+        TextButton(onClick = { picking = true }) { Text(start.toLocalTime().format(rememberTimeFormatter())) }
         Text(stringResource(R.string.range_separator))
-        TextButton(onClick = { picking = false }) { Text(end.toLocalTime().format(timeFormatter)) }
+        TextButton(onClick = { picking = false }) { Text(end.toLocalTime().format(rememberTimeFormatter())) }
     }
     picking?.let { isStart ->
         TimePickerFor(if (isStart) start.toLocalTime() else end.toLocalTime(), { time ->
@@ -92,7 +93,8 @@ internal fun TemplateTimeRows(start: LocalDateTime, end: LocalDateTime, onStart:
     }
 }
 
-private fun DayOfWeek.displayName() = getDisplayName(TextStyle.FULL, Locale.getDefault())
+@Composable
+private fun DayOfWeek.displayName() = getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0])
 
 @Composable
 internal fun DateTimeRow(
@@ -108,11 +110,11 @@ internal fun DateTimeRow(
     val color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     FormRow(null) {
         TextButton(onClick = { pickDate = true }, enabled = !readOnly, modifier = Modifier.weight(1f)) {
-            Text(value.toLocalDate().format(dateFormatter), color = color, modifier = Modifier.fillMaxWidth())
+            Text(value.toLocalDate().format(rememberDateFormatter()), color = color, modifier = Modifier.fillMaxWidth())
         }
         if (!allDay) {
             TextButton(onClick = { pickTime = true }, enabled = !readOnly) {
-                Text(value.toLocalTime().format(timeFormatter), color = color)
+                Text(value.toLocalTime().format(rememberTimeFormatter()), color = color)
             }
         }
     }

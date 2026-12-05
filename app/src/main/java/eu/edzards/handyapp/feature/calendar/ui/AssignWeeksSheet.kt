@@ -64,7 +64,7 @@ fun AssignWeeksSheet(vm: WeekTemplatesViewModel, templates: List<ScheduleTemplat
                 ListItem(
                     headlineContent = {
                         Text(
-                            stringResource(R.string.week_range, week.format(dayMonthFormatter), week.plusDays(6).format(dateFormatter)),
+                            stringResource(R.string.week_range, week.format(rememberDayMonthFormatter()), week.plusDays(6).format(rememberDateFormatter())),
                             fontWeight = if (week == vm.thisWeek) FontWeight.SemiBold else null,
                         )
                     },

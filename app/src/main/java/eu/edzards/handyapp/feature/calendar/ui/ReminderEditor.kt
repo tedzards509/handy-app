@@ -70,7 +70,7 @@ fun ReminderEditor(draft: ReminderDraft, vm: ReminderViewModel) {
         SingleChoiceButtonGroup(types.map { it.first }, type, { type = it }, { stringResource(types.toMap().getValue(it)) })
         if (type != ReminderType.COOLDOWN) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { pickingDate = true }) { Text(date.format(dateFormatter)) }
+                OutlinedButton(onClick = { pickingDate = true }) { Text(date.format(rememberDateFormatter())) }
                 TimePickerButton(LocalTime.of(minute / 60, minute % 60), { minute = it.hour * 60 + it.minute })
             }
         }

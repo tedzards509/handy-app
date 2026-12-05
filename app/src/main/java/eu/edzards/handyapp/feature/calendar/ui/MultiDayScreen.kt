@@ -17,7 +17,7 @@ fun MultiDayScreen(onOpenDrawer: () -> Unit) {
     val days = remember(start, count) { List(count) { start.plusDays(it.toLong()) } }
     // The grid composes one page of days on each side for swiping.
     LaunchedEffect(start, count) { vm.showRange(start.minusDays(count.toLong()), 3 * count) }
-    CalendarFrame(vm, start.format(monthFormatter), onOpenDrawer) { padding ->
+    CalendarFrame(vm, start.format(rememberMonthFormatter()), onOpenDrawer) { padding ->
         CalendarDayGrid(vm, days, Modifier.padding(padding)) { vm.date = vm.date.plusDays(it.toLong()) }
     }
 }

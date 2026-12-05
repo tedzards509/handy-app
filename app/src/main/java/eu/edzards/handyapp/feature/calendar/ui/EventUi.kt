@@ -1,6 +1,5 @@
 package eu.edzards.handyapp.feature.calendar.ui
 
-import android.text.format.DateFormat
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,11 +18,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
+import eu.edzards.handyapp.core.ui.rememberTimeFormatter
 import eu.edzards.handyapp.feature.calendar.domain.Calendar
 import eu.edzards.handyapp.feature.calendar.domain.Category
 import eu.edzards.handyapp.feature.calendar.domain.Event
@@ -37,34 +35,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAccessor
-
-@Composable
-private fun rememberSkeletonFormatter(skeleton: String): DateTimeFormatter {
-    val locale = LocalConfiguration.current.locales[0]
-    return remember(locale, skeleton) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale) }
-}
-
-private val is24Hour: Boolean
-    @Composable get() = DateFormat.is24HourFormat(LocalContext.current)
-
-val timeFormatter: DateTimeFormatter
-    @Composable get() = rememberSkeletonFormatter(if (is24Hour) "Hm" else "hm")
-
-/** Hour-only pattern ("3 PM", "15"), short enough for the grid's time column. */
-val hourFormatter: DateTimeFormatter
-    @Composable get() = rememberSkeletonFormatter(if (is24Hour) "H" else "h")
-val dateFormatter: DateTimeFormatter
-    @Composable get() = rememberSkeletonFormatter("yMMMd")
-val dateTimeFormatter: DateTimeFormatter
-    @Composable get() = rememberSkeletonFormatter(if (is24Hour) "yMMMdHm" else "yMMMdhm")
-val monthFormatter: DateTimeFormatter
-    @Composable get() = rememberSkeletonFormatter("yMMMM")
-val dayMonthFormatter: DateTimeFormatter
-    @Composable get() = rememberSkeletonFormatter("dMMM")
-val weekdayFormatter: DateTimeFormatter
-    @Composable get() = rememberSkeletonFormatter("EEE")
 
 /** Current local time of [clock], refreshed every 30 seconds so "today" and "now" markers move on. */
 @Composable
@@ -167,6 +138,6 @@ fun eventTimeText(event: Event, zone: ZoneId): String =
 
 @Composable
 fun timeRangeText(start: TemporalAccessor, end: TemporalAccessor): String {
-    val formatter = timeFormatter
+    val formatter = rememberTimeFormatter()
     return stringResource(R.string.time_range, formatter.format(start), formatter.format(end))
 }
