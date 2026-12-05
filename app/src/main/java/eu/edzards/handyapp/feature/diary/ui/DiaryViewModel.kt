@@ -8,7 +8,10 @@ import eu.edzards.handyapp.feature.diary.domain.DiaryRepository
 import eu.edzards.handyapp.feature.diary.domain.DiaryValue
 import eu.edzards.handyapp.feature.diary.domain.fieldsForEntry
 import eu.edzards.handyapp.feature.diary.domain.followToday
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +38,8 @@ class DiaryViewModel(private val repository: DiaryRepository, private val clock:
 
     private val today = MutableStateFlow(currentDiaryDay())
     private val date = MutableStateFlow(today.value)
-    private val textJobs = mutableMapOf<String, Job>()
+    private val pendingText = mutableMapOf<Pair<LocalDate, String>, String>()
+    private val textJobs = mutableMapOf<Pair<LocalDate, String>, Job>()
 
     val state: StateFlow<DiaryUiState?> = combine(date, today, ::Pair).flatMapLatest { (d, t) ->
         combine(repository.observeFields(includeArchived = true), repository.observeEntry(d)) { fields, entry ->
@@ -68,13 +72,23 @@ class DiaryViewModel(private val repository: DiaryRepository, private val clock:
     fun setOptions(fieldId: String, optionIds: List<String>) = save(DiaryValue(fieldId, optionIds = optionIds))
 
     fun setText(fieldId: String, text: String) {
-        val d = date.value
-        textJobs[fieldId]?.cancel()
-        textJobs[fieldId] = viewModelScope.launch {
+        val key = date.value to fieldId
+        pendingText[key] = text
+        textJobs[key]?.cancel()
+        textJobs[key] = viewModelScope.launch {
             delay(TEXT_DEBOUNCE_MS)
-            repository.saveValue(d, DiaryValue(fieldId, text = text))
+            saveText(key, text)
+            pendingText.remove(key, text)
         }
     }
+
+    override fun onCleared() {
+        val pending = pendingText.toMap()
+        CoroutineScope(Dispatchers.IO + NonCancellable).launch { pending.forEach { (key, text) -> saveText(key, text) } }
+    }
+
+    private suspend fun saveText(key: Pair<LocalDate, String>, text: String) =
+        repository.saveValue(key.first, DiaryValue(key.second, text = text))
 
     private fun save(value: DiaryValue) {
         val d = date.value
