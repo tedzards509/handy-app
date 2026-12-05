@@ -31,7 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -100,8 +99,8 @@ fun ColorPicker(color: Int, onColorChange: (Int) -> Unit, modifier: Modifier = M
 fun ColorPickerDialog(initial: Int, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
     val haptics = rememberHaptics()
     // HSV kept separately so hue survives while saturation or brightness is zero.
-    var hsv by remember { mutableStateOf(FloatArray(3).also { AndroidColor.colorToHSV(initial, it) }.toList()) }
-    var hex by remember { mutableStateOf(colorToHex(initial)) }
+    var hsv by rememberSaveable { mutableStateOf(FloatArray(3).also { AndroidColor.colorToHSV(initial, it) }.toList()) }
+    var hex by rememberSaveable { mutableStateOf(colorToHex(initial)) }
     val color = AndroidColor.HSVToColor(hsv.toFloatArray())
     fun setHsv(h: Float = hsv[0], s: Float = hsv[1], v: Float = hsv[2]) {
         hsv = listOf(h, s.coerceIn(0f, 1f), v.coerceIn(0f, 1f))
