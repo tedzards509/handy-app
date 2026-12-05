@@ -52,7 +52,7 @@ fun AppShell() {
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            ModalDrawerSheet {
+            ModalDrawerSheet(drawerState) {
                 // Scroll inside the sheet: a scrolling sheet modifier would shrink the sheet to its content height.
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     drawerSections.forEachIndexed { index, section ->
