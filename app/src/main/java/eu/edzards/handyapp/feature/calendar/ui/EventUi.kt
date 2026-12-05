@@ -4,6 +4,7 @@ import android.text.format.DateFormat
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.background
@@ -28,9 +29,11 @@ import eu.edzards.handyapp.feature.calendar.domain.Event
 import eu.edzards.handyapp.feature.calendar.domain.EventKind
 import eu.edzards.handyapp.feature.calendar.domain.GridSpan
 import eu.edzards.handyapp.feature.calendar.domain.isFilledSlot
+import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAccessor
@@ -60,6 +63,18 @@ val dayMonthFormatter: DateTimeFormatter
     @Composable get() = rememberSkeletonFormatter("dMMM")
 val weekdayFormatter: DateTimeFormatter
     @Composable get() = rememberSkeletonFormatter("EEE")
+
+/** Current local time in [zone], refreshed every 30 seconds so "today" and "now" markers move on. */
+@Composable
+fun currentDateTime(zone: ZoneId): LocalDateTime {
+    val now by produceState(LocalDateTime.now(zone), zone) {
+        while (true) {
+            delay(30_000)
+            value = LocalDateTime.now(zone)
+        }
+    }
+    return now
+}
 
 fun minutesFrom(origin: LocalDate, instant: Instant, zone: ZoneId): Int =
     Duration.between(origin.atStartOfDay(), instant.atZone(zone).toLocalDateTime()).toMinutes().toInt()

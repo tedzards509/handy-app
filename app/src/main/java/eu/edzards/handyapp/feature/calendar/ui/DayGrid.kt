@@ -46,7 +46,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -86,10 +85,8 @@ import eu.edzards.handyapp.feature.calendar.domain.minutesToPx
 import eu.edzards.handyapp.feature.calendar.domain.pxToMinutes
 import eu.edzards.handyapp.feature.calendar.domain.snapDays
 import eu.edzards.handyapp.feature.reminders.domain.Reminder
-import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import kotlin.math.abs
@@ -157,12 +154,7 @@ fun DayGrid(
         draft = GridDraft(span, event)
     }
 
-    val now by produceState(LocalDateTime.now(zone)) {
-        while (true) {
-            delay(30_000)
-            value = LocalDateTime.now(zone)
-        }
-    }
+    val now = currentDateTime(zone)
     LaunchedEffect(viewport) {
         if (viewport > 0 && scrollY < 0) {
             val hour = if (now.toLocalDate() in days) now.hour - 1 else 7

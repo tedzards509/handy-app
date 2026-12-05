@@ -62,7 +62,8 @@ fun ScheduleScreen(onOpenDrawer: () -> Unit) {
     val reminders by reminderVm.reminders.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     val colorOf = rememberEventColors(vm)
-    val today = LocalDate.now(vm.zone)
+    val now = currentDateTime(vm.zone)
+    val today = now.toLocalDate()
     val byDay = remember(events, reminders, vm.date, days, today) { agendaDays(events, reminders, vm.date, days, today, vm.zone) }
     val listState = rememberLazyListState()
     LaunchedEffect(vm.date, vm.jumps) { listState.scrollToItem(0) }
@@ -89,7 +90,7 @@ fun ScheduleScreen(onOpenDrawer: () -> Unit) {
                     AgendaDay(
                         day = day,
                         isToday = date == today,
-                        now = Instant.now(),
+                        now = now.atZone(vm.zone).toInstant(),
                         zone = vm.zone,
                         colorOf = colorOf,
                         onClick = vm::open,
