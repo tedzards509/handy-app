@@ -362,7 +362,7 @@ private fun KindToggle(kind: EventKind, modifier: Modifier, onPick: (EventKind) 
 
 /** Accept/reject one activity suggestion for a slot; [suggestion] null means none are left. */
 @Composable
-fun FillSlotDialog(
+internal fun FillSlotDialog(
     suggestion: ActivityIdea?,
     onAccept: (ActivityIdea) -> Unit,
     onReject: (ActivityIdea) -> Unit,
@@ -385,7 +385,7 @@ fun FillSlotDialog(
 
 /** Editor row with a leading [icon] column; a top-aligned row lowers the icon to a text field's first line. */
 @Composable
-fun FormRow(
+internal fun FormRow(
     icon: ImageVector?,
     modifier: Modifier = Modifier,
     verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
@@ -463,7 +463,7 @@ private fun DateTimeRow(
 }
 
 @Composable
-fun <T> MenuRow(
+internal fun <T> MenuRow(
     icon: ImageVector?,
     label: String,
     text: String,

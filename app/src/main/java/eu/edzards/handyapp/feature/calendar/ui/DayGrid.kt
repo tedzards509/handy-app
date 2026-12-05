@@ -47,7 +47,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -134,7 +133,6 @@ fun DayGrid(
     val origin = rendered.first()
     val density = LocalDensity.current
     val haptics = rememberHaptics()
-    val scope = rememberCoroutineScope()
 
     var hourDp by rememberSaveable { mutableFloatStateOf(DEFAULT_HOUR_DP) }
     var scrollY by rememberSaveable { mutableFloatStateOf(-1f) }
