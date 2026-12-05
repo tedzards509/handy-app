@@ -32,8 +32,10 @@ class CalendarRepositoryImpl(
     override suspend fun deleteCalendar(id: String) = dao.deleteCalendar(id, clock.millis())
 
     override suspend fun refreshExternalCalendars() {
-        if (!external.canReadAny()) return
-        val stored = dao.getAllCalendarsIncludingDeleted().filter { it.source != CalendarSource.LOCAL }
+        val readable = external.readableSources()
+        if (readable.isEmpty()) return
+        // Rows of a source without permission stay untouched: it offers nothing, which is not a removal.
+        val stored = dao.getAllCalendarsIncludingDeleted().filter { it.source in readable }
         val (save, delete) = syncExternalCalendars(stored, external.calendars())
         save.forEach { saveCalendar(it) }
         delete.forEach { deleteCalendar(it) }

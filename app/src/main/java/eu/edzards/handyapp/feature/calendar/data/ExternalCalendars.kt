@@ -28,7 +28,10 @@ class ExternalCalendars(private val context: Context) {
     private fun granted(permission: String) =
         context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
-    fun canReadAny() = granted(Manifest.permission.READ_CALENDAR) || granted(Manifest.permission.READ_CONTACTS)
+    fun readableSources(): Set<CalendarSource> = buildSet {
+        if (granted(Manifest.permission.READ_CALENDAR)) add(CalendarSource.SYSTEM)
+        if (granted(Manifest.permission.READ_CONTACTS)) add(CalendarSource.BIRTHDAYS)
+    }
 
     /** Calendars currently offered by the providers; rows keep deterministic ids so visibility survives re-syncs. */
     suspend fun calendars(): List<Calendar> = withContext(Dispatchers.IO) {
