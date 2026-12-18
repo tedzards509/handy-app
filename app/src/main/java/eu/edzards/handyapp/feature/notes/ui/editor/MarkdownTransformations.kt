@@ -26,22 +26,35 @@ import eu.edzards.handyapp.feature.notes.domain.markdown.isActive
 import eu.edzards.handyapp.feature.notes.domain.markdown.renumber
 import eu.edzards.handyapp.feature.notes.domain.markdown.smartEdit
 
-/** Runs the smart-editing rules and renumbering inside the keystroke's edit, so one undo reverts both. */
+/**
+ * Runs the smart-editing rules and renumbering inside the keystroke's edit, so one undo reverts both. It leaves the
+ * user's change in place and only adds edits; any edit ends the keyboard's composition, so rules act only on a pure
+ * newline, space or backspace (see [smartEdit]) and renumbering writes only numbers that are wrong.
+ */
 class SmartInputTransformation(private val controller: EditorController) : InputTransformation {
     override fun TextFieldBuffer.transformInput() {
         if (changes.changeCount == 0) return
         if (changes.changeCount == 1) {
             val range = changes.getRange(0)
             val original = changes.getOriginalRange(0)
-            val change = TextEdit(original.min, original.max, asCharSequence().substring(range.min, range.max))
+            var inserted = asCharSequence().substring(range.min, range.max)
+            if ('\r' in inserted) {
+                inserted = inserted.replace("\r\n", "\n").replace('\r', '\n')
+                replace(range.min, range.max, inserted)
+            }
+            val change = TextEdit(original.min, original.max, inserted)
             val selection = Selection(originalSelection.start, originalSelection.end)
             smartEdit(originalText, selection, change, controller.parse(originalText))?.let { result ->
-                revertAllChanges()
                 result.edits.asReversed().forEach { replace(it.start, it.end, it.text) }
                 this.selection = TextRange(result.selection.start, result.selection.end)
+                // An insertion would merge with the typing before it into one undo step; rewriting the character
+                // before it records a replacement, which undo never merges.
+                val start = changes.getRange(0).min
+                if (changes.changeCount == 1 && changes.getOriginalRange(0).collapsed && start > 0) {
+                    replace(start - 1, start, asCharSequence().substring(start - 1, start))
+                }
             }
         }
-        if (changes.changeCount == 0) return
         val text = asCharSequence()
         val from = changes.getRange(0).min
         val to = changes.getRange(changes.changeCount - 1).max

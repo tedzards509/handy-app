@@ -9,11 +9,11 @@ class SmartEditsTest {
     private fun type(marked: String, typed: String): String {
         val (text, selection) = parseCursor(marked)
         val change = if (typed == "\b") TextEdit(selection.start - 1, selection.start, "") else TextEdit(selection.min, selection.max, typed)
-        val result = smartEdit(text, selection, change)
-            ?: EditResult(listOf(change), Selection(change.start + change.text.length))
-        val edited = text.applyEdits(result.edits)
-        val from = result.edits.first().start
-        val to = result.edits.last().let { it.start + it.text.length }
+        val changed = text.applyEdits(listOf(change))
+        val result = smartEdit(text, selection, change) ?: EditResult(emptyList(), Selection(change.start + change.text.length))
+        val edited = changed.applyEdits(result.edits)
+        val from = minOf(change.start, result.edits.firstOrNull()?.start ?: change.start)
+        val to = maxOf(change.start + change.text.length, result.edits.lastOrNull()?.let { it.start + it.text.length } ?: 0)
         val renumbered = renumber(parseMarkdown(edited), edited, from, to)
         return withCursor(edited.applyEdits(renumbered), result.selection.mappedThrough(renumbered))
     }
@@ -30,6 +30,22 @@ class SmartEditsTest {
     @Test
     fun enterInTheMiddleMovesTextToNewItem() {
         assertEquals("- ab\n- |cd", type("- ab|cd", "\n"))
+        assertEquals("- alpha\n- |beta", type("- alpha| beta", "\n"))
+        assertEquals("2. alpha\n3. |beta", type("2. alpha|  beta", "\n"))
+    }
+
+    @Test
+    fun ruleEditsKeepTheUsersChangeInPlace() {
+        val result = smartEdit("- a", Selection(3), TextEdit(3, 3, "\n"))!!
+        assertEquals(listOf(TextEdit(4, 4, "- ")), result.edits)
+        assertEquals(Selection(6), result.selection)
+    }
+
+    @Test
+    fun replacementsAndCompositionTriggerNothing() {
+        assertNull(smartEdit("- a", Selection(3), TextEdit(2, 3, "a\n")))
+        assertNull(smartEdit("- ab", Selection(4), TextEdit(2, 4, "abc")))
+        assertNull(smartEdit("- ab", Selection(3, 4), TextEdit(3, 4, "\n")))
     }
 
     @Test
@@ -75,6 +91,14 @@ class SmartEditsTest {
         assertEquals("    |a", type("    - |a", "\b"))
         assertEquals("|a", type("- [ ] |a", "\b"))
         assertEquals("|q", type("> |q", "\b"))
+        assertEquals("1. a\n|b", type("1. a\n2. |b", "\b"))
+    }
+
+    @Test
+    fun backspaceElsewhereIsPlain() {
+        assertEquals("- |b", type("- a|b", "\b"))
+        assertEquals("- a|", type("- a\n|", "\b"))
+        assertEquals("a|b", type("a\n|b", "\b"))
     }
 
     @Test
