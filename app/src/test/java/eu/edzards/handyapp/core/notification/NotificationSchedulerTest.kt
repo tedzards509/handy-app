@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
@@ -45,7 +44,7 @@ class NotificationSchedulerTest {
     fun close() = db.close()
 
     @Test
-    fun eventsInHiddenCalendarsAndCategoriesAreArmed() = runBlocking {
+    fun eventsInHiddenOwnCalendarsAndCategoriesAreArmed() = runBlocking {
         calendar.saveCalendar(Calendar("hidden", "Hidden", 0, visible = false))
         calendar.saveCalendar(Calendar("shown", "Shown", 0))
         calendar.saveCategory(Category("cat", "Sport", 0, visible = false))
@@ -56,7 +55,7 @@ class NotificationSchedulerTest {
             rules.saveRule(NotificationRule(target = NotificationTarget.EVENT, targetId = it.id, minutesBefore = 10))
         }
 
-        assertTrue(calendar.observeEvents(now, now.plus(1, ChronoUnit.DAYS)).first().isEmpty())
+        assertEquals(listOf("a"), calendar.observeEvents(now, now.plus(1, ChronoUnit.DAYS)).first().map { it.id })
         scheduler.rescheduleAll()
 
         val armed = armed(NotificationReceiver.ACTION_FIRE)

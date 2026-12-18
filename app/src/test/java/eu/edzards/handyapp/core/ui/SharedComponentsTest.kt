@@ -11,7 +11,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -43,6 +50,18 @@ class SharedComponentsTest {
         rule.onNodeWithText("Fields").assertExists()
         rule.onNodeWithContentDescription("Back").performClick()
         rule.runOnIdle { assertEquals(1, back) }
+    }
+
+    @Test
+    fun screenScaffoldTitleIsALabelledButtonOnlyWithHandler() {
+        var clicks = 0
+        rule.setContent { ScreenScaffold(title = "May 2030", onOpenDrawer = {}, onTitleClick = { clicks++ }, titleClickLabel = "Select date") }
+        rule.onNode(hasText("May 2030") and hasClickAction()).assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button),
+        ).assert(
+            SemanticsMatcher("click label") { it.config[SemanticsActions.OnClick].label == "Select date" },
+        ).performSemanticsAction(SemanticsActions.OnClick)
+        rule.runOnIdle { assertEquals(1, clicks) }
     }
 
     @Test

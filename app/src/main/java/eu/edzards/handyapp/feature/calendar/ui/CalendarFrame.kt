@@ -2,11 +2,9 @@ package eu.edzards.handyapp.feature.calendar.ui
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,7 +34,7 @@ fun calendarViewModel() = appViewModel { CalendarViewModel(calendarRepository, n
 fun reminderViewModel() = appViewModel { ReminderViewModel(reminderRepository, notificationRuleRepository, reminderNotifier, clock) }
 
 /**
- * Shared calendar screen frame: top bar with today, date selector, search and calendar visibility; FAB adding an
+ * Shared calendar screen frame: top bar with the date selector on the title, today and calendar visibility; FAB adding an
  * event or a reminder on the selected date; event and reminder editors.
  */
 @Composable
@@ -48,21 +46,16 @@ fun CalendarFrame(
 ) {
     val reminders = reminderViewModel()
     var picking by rememberSaveable { mutableStateOf(false) }
-    var searching by rememberSaveable { mutableStateOf(false) }
     var managing by rememberSaveable { mutableStateOf(false) }
 
     ScreenScaffold(
         title = title,
         onOpenDrawer = onOpenDrawer,
+        onTitleClick = { picking = true },
+        titleClickLabel = stringResource(R.string.select_date),
         actions = {
             IconButton(onClick = { vm.jumpTo(LocalDate.now(vm.clock)) }) {
                 Icon(Icons.Outlined.Today, stringResource(R.string.today))
-            }
-            IconButton(onClick = { picking = true }) {
-                Icon(Icons.Outlined.CalendarMonth, stringResource(R.string.select_date))
-            }
-            IconButton(onClick = { searching = true }) {
-                Icon(Icons.Outlined.Search, stringResource(R.string.search_events))
             }
             IconButton(onClick = { managing = true }) {
                 Icon(Icons.Outlined.Layers, stringResource(R.string.calendars))
@@ -84,7 +77,6 @@ fun CalendarFrame(
     )
 
     if (picking) DatePickerFor(vm.date, vm::jumpTo, { picking = false })
-    if (searching) SearchDialog(vm) { searching = false }
     if (managing) CalendarsSheet(vm) { managing = false }
     vm.editor?.let { EventEditor(it, vm) }
     reminders.editor?.let { key(it) { ReminderEditor(it, reminders) } }

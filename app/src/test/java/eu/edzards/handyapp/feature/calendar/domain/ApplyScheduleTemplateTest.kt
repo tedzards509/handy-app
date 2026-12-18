@@ -147,6 +147,8 @@ private class FakeSchedules(items: List<ScheduleItem>) : ScheduleRepository {
     override suspend fun saveAssignment(assignment: WeekAssignment) {
         assignments[assignment.weekStart] = assignment.templateId
     }
+    override fun observeWeekNotes(from: LocalDate, to: LocalDate) = flowOf(emptyList<WeekNote>())
+    override suspend fun saveWeekNote(note: WeekNote) = Unit
     override suspend fun deleteAssignment(weekStart: LocalDate) {
         assignments.remove(weekStart)
     }

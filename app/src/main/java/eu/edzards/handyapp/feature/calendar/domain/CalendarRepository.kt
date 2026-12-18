@@ -7,7 +7,6 @@ import java.time.Instant
 interface CalendarRepository {
     fun observeCalendars(): Flow<List<Calendar>>
     suspend fun saveCalendar(calendar: Calendar)
-    suspend fun deleteCalendar(id: String)
 
     /** Syncs SYSTEM and BIRTHDAYS calendar rows with the device providers the app has permission to read. */
     suspend fun refreshExternalCalendars()
@@ -16,14 +15,12 @@ interface CalendarRepository {
     suspend fun saveCategory(category: Category)
     suspend fun deleteCategory(id: String)
 
-    /** Events overlapping [from, to) in visible calendars. */
+    /** Local events overlapping [from, to) in visible categories, plus events of shown device calendars. */
     fun observeEvents(from: Instant, to: Instant): Flow<List<Event>>
 
     /** Local events overlapping [from, to) including hidden calendars and categories: notifications ignore visibility. */
     suspend fun notifiableEvents(from: Instant, to: Instant): List<Event>
 
-    /** Local events in visible calendars whose title, description, location or activity contains [query], newest first. */
-    fun searchEvents(query: String): Flow<List<Event>>
     suspend fun getEvent(id: String): Event?
 
     /** Events copied from a schedule template starting in [from, to), in any calendar. */
@@ -32,9 +29,8 @@ interface CalendarRepository {
     suspend fun deleteEvent(id: String)
 }
 
-/** Where new local events go: the first visible local calendar, else any local one. */
-fun List<Calendar>.defaultLocal(): Calendar? =
-    filter { it.source == CalendarSource.LOCAL }.let { local -> local.firstOrNull { it.visible } ?: local.firstOrNull() }
+/** Where new local events go: the implicit own calendar (the first local one; older data may hold several). */
+fun List<Calendar>.defaultLocal(): Calendar? = firstOrNull { it.source == CalendarSource.LOCAL }
 
 /** [defaultLocal], creating a local calendar named [name] when there is none. */
 suspend fun CalendarRepository.defaultLocalCalendarId(name: String, color: Int): String =

@@ -35,7 +35,7 @@ core/
                          popFrom/navigateFrom guards, screen<Route>() destinations)
   notification/          notification rules for events, reminders and the daily diary prompt
   ui/                    shared UI, check here first:
-                           ScreenScaffold, SubScreenScaffold (back button), AddFab, ExpandableFab (+ FabAction), SectionHeader, CheckRow, PlainTextField
+                           ScreenScaffold (optional tappable title), SubScreenScaffold (back button), AddFab, ExpandableFab (+ FabAction), SectionHeader, CheckRow, PlainTextField
                            SingleChoiceButtonGroup / MultiChoiceButtonGroup (M3E option groups; connected or wrapping),
                            EditorDialog (Delete left, Cancel, primary Save), ConfirmDialog, NameDialog, NameColorDialog
                            DateBadge (day number, filled circle for today)
@@ -47,8 +47,9 @@ feature/
   notes/                 folders, notes, ordered widgets (type + JSON payload)
   diary/                 field definitions, entries per day, field values
   activities/            activity lists (linked to calendar categories), ideas with motivation (1-10)
-  calendar/              calendars, categories (visibility like calendars), events, schedule templates, week
-                         assignments; a filled category slot is one event carrying its activity (activityTitle);
+  calendar/              one implicit own calendar (not user-managed; its visibility filters nothing) plus read-only
+                         device and birthday calendars (toggle, recolour), categories, events, schedule templates,
+                         week assignments and per-week notes (Weeks screen); a filled category slot is one event carrying its activity (activityTitle);
                          EventEditor also edits template items (template = true); reminder UI (agenda rows, grid
                          markers at the due time, editor, created from the calendar FAB)
   reminders/             ONCE, FIXED_TIME and COOLDOWN reminders, completion history (domain and data only)
@@ -62,7 +63,8 @@ Each feature has `data/` (entities, DAO, repository impl), `domain/` (models, re
 `core/navigation/Routes.kt`. Four areas, each a nested graph with its own back stack:
 
 - `CalendarGraph` (home, bottom of the stack): `ScheduleRoute`, `DailyRoute`, `MultiDayRoute`, `MonthlyRoute`,
-  `WeekTemplatesRoute` (drawer, replace each other). Reminders live in the calendar views, not a route.
+  `WeeksRoute` (drawer, replace each other); `WeekTemplatesRoute` (template list, pushed from Weeks) and
+  `WeekTemplateRoute(templateId)` (template editor). Reminders live in the calendar views, not a route.
 - `NotesGraph`: `NotesRoute` (root), `NoteEditorRoute(noteId)`. The pinned Diary/Activities tiles switch areas.
 - `DiaryGraph`: `DiaryRoute` (root), `DiaryFieldsRoute`.
 - `ActivitiesGraph`: `ActivitiesRoute` (root), `ActivityListRoute(listId)`. Category slots are filled from the slot's

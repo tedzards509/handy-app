@@ -88,3 +88,9 @@ data class WeekAssignment(
     val weekStart: LocalDate,
     val templateId: String,
 )
+
+/** Free text for a week, independent of its template assignment. */
+data class WeekNote(
+    val weekStart: LocalDate,
+    val text: String,
+)

@@ -32,17 +32,6 @@ class CalendarRepositoryImplTest {
     fun close() = db.close()
 
     @Test
-    fun searchMatchesWildcardCharactersLiterally() = runBlocking {
-        repository.saveCalendar(Calendar("c", "C", 0))
-        listOf("50% off", "500 off", "a_b", "axb").forEach {
-            repository.saveEvent(Event(calendarId = "c", title = it, start = now, end = now.plusSeconds(3600)))
-        }
-
-        assertEquals(listOf("50% off"), repository.searchEvents("0%").first().map { it.title })
-        assertEquals(listOf("a_b"), repository.searchEvents("a_").first().map { it.title })
-    }
-
-    @Test
     fun refreshKeepsCalendarsOfASourceWithoutPermission() = runBlocking {
         repository.saveCalendar(Calendar("system-1", "Work", 0, CalendarSource.SYSTEM, "1"))
         shadowOf(context as Application).grantPermissions(Manifest.permission.READ_CONTACTS)

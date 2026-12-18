@@ -18,6 +18,7 @@ import eu.edzards.handyapp.feature.calendar.data.ScheduleDao
 import eu.edzards.handyapp.feature.calendar.data.ScheduleItemEntity
 import eu.edzards.handyapp.feature.calendar.data.ScheduleTemplateEntity
 import eu.edzards.handyapp.feature.calendar.data.WeekAssignmentEntity
+import eu.edzards.handyapp.feature.calendar.data.WeekNoteEntity
 import eu.edzards.handyapp.feature.diary.data.DiaryDao
 import eu.edzards.handyapp.feature.diary.data.DiaryEntryEntity
 import eu.edzards.handyapp.feature.diary.data.DiaryFieldEntity
@@ -47,6 +48,7 @@ import eu.edzards.handyapp.feature.reminders.data.ReminderEntity
         ScheduleTemplateEntity::class,
         ScheduleItemEntity::class,
         WeekAssignmentEntity::class,
+        WeekNoteEntity::class,
         ReminderEntity::class,
         ReminderCompletionEntity::class,
         NotificationRuleEntity::class,

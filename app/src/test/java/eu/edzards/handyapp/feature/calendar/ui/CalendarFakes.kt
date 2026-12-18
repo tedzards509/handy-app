@@ -17,14 +17,12 @@ class FakeCalendarRepository : CalendarRepository {
     val events = MutableStateFlow(emptyMap<String, Event>())
     override fun observeCalendars() = flowOf(emptyList<Calendar>())
     override suspend fun saveCalendar(calendar: Calendar) = Unit
-    override suspend fun deleteCalendar(id: String) = Unit
     override suspend fun refreshExternalCalendars() = Unit
     override fun observeCategories() = flowOf(emptyList<Category>())
     override suspend fun saveCategory(category: Category) = Unit
     override suspend fun deleteCategory(id: String) = Unit
     override fun observeEvents(from: Instant, to: Instant) = events.map { it.values.filter { e -> e.start < to && e.end > from } }
     override suspend fun notifiableEvents(from: Instant, to: Instant) = events.value.values.toList()
-    override fun searchEvents(query: String) = flowOf(emptyList<Event>())
     override suspend fun getEvent(id: String) = events.value[id]
     override suspend fun templateCopies(from: Instant, to: Instant) =
         events.value.values.filter { it.templateItemId != null && it.start >= from && it.start < to }

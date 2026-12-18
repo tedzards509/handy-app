@@ -13,7 +13,6 @@ import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.EmojiObjects
-import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Schedule
@@ -45,13 +44,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.di.appViewModel
 import eu.edzards.handyapp.core.ui.COLOR_PRESETS
+import eu.edzards.handyapp.core.ui.ConfirmDialog
 import eu.edzards.handyapp.core.ui.NameColorDialog
 import eu.edzards.handyapp.core.ui.NotificationOffsetPicker
 import eu.edzards.handyapp.core.ui.PlainTextField
 import eu.edzards.handyapp.core.ui.SingleChoiceButtonGroup
 import eu.edzards.handyapp.core.ui.rememberHaptics
-import eu.edzards.handyapp.feature.calendar.domain.Calendar
-import eu.edzards.handyapp.feature.calendar.domain.CalendarSource
 import eu.edzards.handyapp.feature.calendar.domain.Category
 import eu.edzards.handyapp.feature.calendar.domain.EventKind
 import java.time.Duration
@@ -60,14 +58,12 @@ import java.time.ZoneId
 
 @Composable
 fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
-    val calendars by vm.calendars.collectAsStateWithLifecycle()
     val categories by vm.categories.collectAsStateWithLifecycle()
     val defaultCalendarName = stringResource(R.string.calendar_default_name)
     val filler = appViewModel(key = "slotFill") { SlotFillViewModel(activityRepository) }
     DisposableEffect(filler) { onDispose(filler::cancel) }
     EventEditor(
         draft = draft,
-        calendars = calendars,
         categories = categories,
         zone = vm.zone,
         onSave = { vm.save(it, defaultCalendarName) },
@@ -79,15 +75,14 @@ fun EventEditor(draft: EventDraft, vm: CalendarViewModel) {
 }
 
 /**
- * Event and slot editor. [template] edits a week template item drawn on the template week: a weekday instead of
- * dates, at most a day long, never all-day, and the calendar may stay empty for the default one. Slots offer
- * activity suggestions only with a [filler].
+ * Event and slot editor; the calendar is not editable (new events go into the implicit own calendar). [template]
+ * edits a week template item drawn on the template week: a weekday instead of dates, at most a day long, never
+ * all-day. Slots offer activity suggestions only with a [filler].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventEditor(
     draft: EventDraft,
-    calendars: List<Calendar>,
     categories: List<Category>,
     zone: ZoneId,
     onSave: (EventDraft) -> Unit,
@@ -99,7 +94,6 @@ fun EventEditor(
 ) {
     val event = draft.event
     val readOnly = draft.readOnly
-    val defaultCalendarName = stringResource(if (template) R.string.default_calendar else R.string.calendar_default_name)
     val haptics = rememberHaptics()
 
     val initialStart = event.start.atZone(zone).toLocalDateTime()
@@ -112,13 +106,13 @@ fun EventEditor(
     var end by remember(draft) {
         mutableStateOf(if (event.allDay) initialEnd.minusDays(1).coerceAtLeast(initialStart) else initialEnd)
     }
-    var calendarId by remember(draft) { mutableStateOf(event.calendarId) }
     var categoryId by remember(draft) { mutableStateOf(event.categoryId) }
     var kind by remember(draft) { mutableStateOf(event.kind) }
     var activityIdeaId by remember(draft) { mutableStateOf(event.activityIdeaId) }
     var activityTitle by remember(draft) { mutableStateOf(event.activityTitle) }
     var reminders by remember(draft) { mutableStateOf(draft.reminders) }
     var addingCategory by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     val isSlot = kind == EventKind.SLOT
     val timed = isSlot || !allDay
 
@@ -139,7 +133,6 @@ fun EventEditor(
                     allDay = !timed,
                     start = s.toInstant(),
                     end = e.toInstant(),
-                    calendarId = calendarId,
                     categoryId = categoryId,
                     activityIdeaId = activityIdeaId.takeIf { isSlot },
                     activityTitle = activityTitle.takeIf { isSlot },
@@ -163,7 +156,7 @@ fun EventEditor(
                     },
                     actions = {
                         if (!draft.isNew && !readOnly) {
-                            IconButton(onClick = { haptics.reject(); onDelete(event.id) }) {
+                            IconButton(onClick = { confirmDelete = true }) {
                                 Icon(Icons.Outlined.Delete, stringResource(R.string.delete))
                             }
                         }
@@ -252,18 +245,6 @@ fun EventEditor(
                 HorizontalDivider()
 
                 if (!isSlot) {
-                    val local = calendars.filter { it.source == CalendarSource.LOCAL }
-                    val calendar = calendars.firstOrNull { it.id == calendarId }
-                    MenuRow(
-                        icon = Icons.Outlined.Event,
-                        label = stringResource(R.string.calendar),
-                        text = calendar?.name ?: defaultCalendarName,
-                        color = calendar?.let { Color(it.color) },
-                        enabled = !readOnly && local.size > if (template) 0 else 1,
-                        options = (if (template) listOf(Triple("", defaultCalendarName, null)) else emptyList()) +
-                            local.map { Triple(it.id, it.name, Color(it.color)) },
-                        onPick = { calendarId = it },
-                    )
                     if (!readOnly || location.isNotBlank()) {
                         FormRow(Icons.Outlined.LocationOn) {
                             PlainTextField(
@@ -314,6 +295,16 @@ fun EventEditor(
                 filler.reject(idea)
             },
             onDismiss = filler::cancel,
+        )
+    }
+    if (confirmDelete) {
+        ConfirmDialog(
+            title = stringResource(R.string.delete_event),
+            onConfirm = {
+                confirmDelete = false
+                onDelete(event.id)
+            },
+            onDismiss = { confirmDelete = false },
         )
     }
     if (addingCategory) {

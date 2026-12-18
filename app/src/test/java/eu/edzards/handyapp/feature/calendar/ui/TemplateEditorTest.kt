@@ -27,7 +27,6 @@ class TemplateEditorTest {
         rule.setContent {
             EventEditor(
                 draft = item.toDraft(isNew = false),
-                calendars = emptyList(),
                 categories = emptyList(),
                 zone = TEMPLATE_ZONE,
                 onSave = { saved = it },
@@ -38,7 +37,6 @@ class TemplateEditorTest {
             )
         }
         rule.onNodeWithText("Wednesday").assertExists()
-        rule.onNodeWithText("Default calendar").assertExists()
         rule.onNodeWithText("All day").assertDoesNotExist()
         rule.onNode(hasSetTextAction() and hasText("Location")).performTextInput("Hall")
         rule.onNodeWithText("Save").performClick()

@@ -15,4 +15,7 @@ interface ScheduleRepository {
     fun observeAssignments(from: LocalDate, to: LocalDate): Flow<List<WeekAssignment>>
     suspend fun saveAssignment(assignment: WeekAssignment)
     suspend fun deleteAssignment(weekStart: LocalDate)
+
+    fun observeWeekNotes(from: LocalDate, to: LocalDate): Flow<List<WeekNote>>
+    suspend fun saveWeekNote(note: WeekNote)
 }

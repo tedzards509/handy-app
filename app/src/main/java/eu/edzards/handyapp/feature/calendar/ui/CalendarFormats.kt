@@ -1,8 +1,11 @@
 package eu.edzards.handyapp.feature.calendar.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.ui.rememberClockFormatter
 import eu.edzards.handyapp.core.ui.rememberSkeletonFormatter
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 /** Hour-only pattern ("3 PM", "15"), short enough for the grid's time column. */
@@ -23,3 +26,8 @@ fun rememberDayMonthFormatter(): DateTimeFormatter = rememberSkeletonFormatter("
 
 @Composable
 fun rememberWeekdayFormatter(): DateTimeFormatter = rememberSkeletonFormatter("EEE")
+
+/** "Dec 14 – Dec 20, 2026" for the week starting on [weekStart]. */
+@Composable
+fun weekRangeText(weekStart: LocalDate): String =
+    stringResource(R.string.week_range, weekStart.format(rememberDayMonthFormatter()), weekStart.plusDays(6).format(rememberDateFormatter()))

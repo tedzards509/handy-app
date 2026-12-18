@@ -20,16 +20,13 @@ import eu.edzards.handyapp.feature.calendar.domain.Event
 import eu.edzards.handyapp.feature.calendar.domain.defaultLocal
 import eu.edzards.handyapp.feature.calendar.domain.defaultLocalCalendarId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -45,7 +42,7 @@ data class EventDraft(
     val readOnly: Boolean,
 )
 
-@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 class CalendarViewModel(
     private val repository: CalendarRepository,
     private val rules: NotificationRuleRepository,
@@ -75,11 +72,6 @@ class CalendarViewModel(
     private val range = MutableStateFlow<Pair<Instant, Instant>?>(null)
     val events: StateFlow<List<Event>> =
         range.filterNotNull().flatMapLatest { (from, to) -> repository.observeEvents(from, to) }.stateInScope(emptyList())
-
-    val query = MutableStateFlow("")
-    val searchResults: StateFlow<List<Event>> = query.debounce(200)
-        .flatMapLatest { if (it.isBlank()) flowOf(emptyList()) else repository.searchEvents(it.trim()) }
-        .stateInScope(emptyList())
 
     init {
         refreshExternalCalendars()
@@ -148,10 +140,6 @@ class CalendarViewModel(
 
     fun saveCalendar(calendar: Calendar) {
         viewModelScope.launch { repository.saveCalendar(calendar) }
-    }
-
-    fun deleteCalendar(id: String) {
-        viewModelScope.launch { repository.deleteCalendar(id) }
     }
 
     fun saveCategory(category: Category) {
