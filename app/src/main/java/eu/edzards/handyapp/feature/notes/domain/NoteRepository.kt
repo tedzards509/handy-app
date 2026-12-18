@@ -4,19 +4,19 @@ import kotlinx.coroutines.flow.Flow
 
 interface NoteRepository {
     fun observeFolders(parentId: String?): Flow<List<Folder>>
-    fun observeNotes(folderId: String?): Flow<List<Note>>
+
+    /** Most recently changed first. */
+    fun observeNotes(folderId: String?): Flow<List<NoteSummary>>
     fun observeNote(id: String): Flow<Note?>
-    fun observeWidgets(noteId: String): Flow<List<NoteWidget>>
 
     suspend fun saveFolder(folder: Folder)
 
-    /** Also deletes the folder's subfolders, notes and widgets. */
+    /** Also deletes the folder's subfolders and notes. */
     suspend fun deleteFolder(id: String)
-    suspend fun saveNote(note: Note)
+    suspend fun createNote(note: Note)
 
-    /** Also deletes the note's widgets. */
+    /** Bumps updatedAt only when [body] differs from the stored body. */
+    suspend fun saveBody(id: String, body: String)
+    suspend fun moveNote(id: String, folderId: String?)
     suspend fun deleteNote(id: String)
-
-    /** Replaces the note's widgets: positions follow list order, widgets not in the list are deleted. */
-    suspend fun saveWidgets(noteId: String, widgets: List<NoteWidget>)
 }

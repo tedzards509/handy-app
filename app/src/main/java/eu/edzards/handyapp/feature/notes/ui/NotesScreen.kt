@@ -106,9 +106,8 @@ fun NotesScreen(
                     }
                 }
                 items(state.notes, key = { it.id }) { note ->
-                    val preview by remember(note.id) { vm.preview(note.id) }.collectAsState(initial = "")
                     WithItemMenu(
-                        onRename = { dialog = NotesDialog.RenameNote(note) },
+                        onRename = null,
                         onMove = {
                             vm.startPicker(null)
                             dialog = NotesDialog.MoveNote(note)
@@ -117,8 +116,8 @@ fun NotesScreen(
                         modifier = Modifier.animateItem(),
                     ) { onLongClick ->
                         NoteCard(
-                            note.title.ifBlank { stringResource(R.string.untitled_note) },
-                            preview,
+                            note.title.ifBlank { stringResource(R.string.new_note) },
+                            note.preview,
                             onClick = { onOpenNote(note.id) },
                             onLongClick = onLongClick,
                         )

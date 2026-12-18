@@ -29,7 +29,7 @@ Read [concept.md](concept.md) (spec) and [README.md](README.md) (architecture, p
 - Diary fields are never mutated in meaning: archive and replace (see `DiaryField` KDoc).
 - Schema version 1 is the first stable release and holds real data. Never edit a shipped schema: bump `version`,
   add an `AutoMigration` (or a `Migration` with a test), commit the new `app/schemas/.../N.json`, never use
-  destructive fallback. Persisted JSON (widget payloads, diary options) has no Room migration: only add fields with
+  destructive fallback. Persisted JSON (diary options) has no Room migration: only add fields with
   defaults, never rename them.
 
 ## UI

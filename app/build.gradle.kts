@@ -62,6 +62,8 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+    // MigrationTestHelper (Robolectric) reads the exported schemas from the app's assets; debug builds only.
+    sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
 }
 
 room {
@@ -91,6 +93,7 @@ dependencies {
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.room.testing)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

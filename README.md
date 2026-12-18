@@ -1,6 +1,6 @@
 # Handy app
 
-Personal Android assistant: widget-based notes, a daily diary with self-defined fields, activity idea lists,
+Personal Android assistant: markdown notes, a daily diary with self-defined fields, activity idea lists,
 a Google-Calendar-style calendar with weekly schedule templates, and one-shot or recurring reminders. All features share
 one Room database so they can cross-reference each other (activity lists fill calendar category slots, etc.).
 Full product spec: [concept.md](concept.md).
@@ -35,7 +35,7 @@ core/
                          popFrom/navigateFrom guards, screen<Route>() destinations)
   notification/          notification rules for events, reminders and the daily diary prompt
   ui/                    shared UI, check here first:
-                           ScreenScaffold (optional tappable title), SubScreenScaffold (back button), AddFab, ExpandableFab (+ FabAction), SectionHeader, CheckRow, PlainTextField
+                           ScreenScaffold (optional tappable title), SubScreenScaffold (back button, optional snackbar host), AddFab, ExpandableFab (+ FabAction), SectionHeader, CheckRow, PlainTextField
                            SingleChoiceButtonGroup / MultiChoiceButtonGroup (M3E option groups; connected or wrapping),
                            EditorDialog (Delete left, Cancel, primary Save), ConfirmDialog, NameDialog, NameColorDialog
                            DateBadge (day number, filled circle for today)
@@ -44,7 +44,9 @@ core/
                            TimePickerButton, rememberSkeletonFormatter / rememberClockFormatter / rememberTimeFormatter
                            (configuration locale, device 24-hour setting), rememberHaptics, theme/
 feature/
-  notes/                 folders, notes, ordered widgets (type + JSON payload)
+  notes/                 folders, notes (one markdown body each; title and preview derived), domain/markdown/ (line
+                         parser, smart edits, live preview + DisplayMap, checklists, toolbar formatting), ui/editor/
+                         (one BasicTextField: input/output transformations, drawn overlay, tap handling, toolbar)
   diary/                 field definitions, entries per day, field values
   activities/            activity lists (linked to calendar categories), ideas with motivation (1-10)
   calendar/              one implicit own calendar (not user-managed; its visibility filters nothing) plus read-only
@@ -79,9 +81,6 @@ Logic and guards in `core/navigation/Navigation.kt`, tested in `NavigationTest`.
 - **Feature / screen**: add a `@Serializable` route in `core/navigation/Routes.kt`, a `screen<Route>(navController)` in
   the right area graph in `AppShell` (and `NavigationTest`), and the screen in `feature/<name>/ui/`. Top-level screens use `ScreenScaffold`. Get a
   ViewModel with `appViewModel { handle -> XxxViewModel(xxxRepository, handle) }`.
-- **Note widget type**: add a `@Serializable` subclass of `WidgetContent` (`feature/notes/domain/NoteModels.kt`),
-  a type key + branch in `WidgetCodec`, and its editor branch in `NoteEditorScreen`.
-  No schema change needed.
 - **Diary field type**: add a value to `DiaryFieldType`, decide which `DiaryValue` column it uses
   (`number`, `text` or `optionIds`), and render it in the diary UI. Enums are stored by name: never rename.
 - **Table**: add the entity to `AppDatabase.entities`, its DAO accessor, and wire a repository in `AppContainer`.
@@ -110,4 +109,6 @@ build only; debug Compose builds are much slower.
 - Event alarms are armed only for fire times within three days (events up to a year out are checked, so long offsets
   work); a daily refresh alarm, armed first on every reschedule, arms later ones.
 - Applying a schedule template is not one transaction; re-assigning the week repairs a partial copy.
+- The note editor's typing latency on long notes and keyboard (IME) behaviour around smart edits are covered by JVM
+  tests only (parsing and live preview of a 50,000-character note).
 - No sync, server or desktop client yet (the schema is shaped for it: UUID ids, `updatedAt`, soft delete).

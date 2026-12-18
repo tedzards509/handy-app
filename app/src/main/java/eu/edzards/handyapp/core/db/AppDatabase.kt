@@ -26,17 +26,15 @@ import eu.edzards.handyapp.feature.diary.data.DiaryValueEntity
 import eu.edzards.handyapp.feature.notes.data.FolderEntity
 import eu.edzards.handyapp.feature.notes.data.NoteDao
 import eu.edzards.handyapp.feature.notes.data.NoteEntity
-import eu.edzards.handyapp.feature.notes.data.NoteWidgetEntity
 import eu.edzards.handyapp.feature.reminders.data.ReminderCompletionEntity
 import eu.edzards.handyapp.feature.reminders.data.ReminderDao
 import eu.edzards.handyapp.feature.reminders.data.ReminderEntity
 
 @Database(
-    version = 1,
+    version = 2,
     entities = [
         FolderEntity::class,
         NoteEntity::class,
-        NoteWidgetEntity::class,
         DiaryFieldEntity::class,
         DiaryEntryEntity::class,
         DiaryValueEntity::class,
@@ -66,6 +64,6 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         fun create(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "handyapp.db").build()
+            Room.databaseBuilder(context, AppDatabase::class.java, "handyapp.db").addMigrations(MIGRATION_1_2).build()
     }
 }

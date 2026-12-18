@@ -25,16 +25,15 @@ import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.ui.ConfirmDialog
 import eu.edzards.handyapp.core.ui.NameDialog
 import eu.edzards.handyapp.feature.notes.domain.Folder
-import eu.edzards.handyapp.feature.notes.domain.Note
+import eu.edzards.handyapp.feature.notes.domain.NoteSummary
 
 internal sealed interface NotesDialog {
     data object CreateFolder : NotesDialog
     data class RenameFolder(val folder: Folder) : NotesDialog
-    data class RenameNote(val note: Note) : NotesDialog
     data class MoveFolder(val folder: Folder) : NotesDialog
-    data class MoveNote(val note: Note) : NotesDialog
+    data class MoveNote(val note: NoteSummary) : NotesDialog
     data class DeleteFolder(val folder: Folder) : NotesDialog
-    data class DeleteNote(val note: Note) : NotesDialog
+    data class DeleteNote(val note: NoteSummary) : NotesDialog
 }
 
 @Composable
@@ -55,20 +54,13 @@ internal fun NotesDialogHost(dialog: NotesDialog?, vm: NotesViewModel, onDismiss
             onDismiss = onDismiss,
             onConfirm = { vm.renameFolder(dialog.folder, it); onDismiss() },
         )
-        is NotesDialog.RenameNote -> NameDialog(
-            stringResource(R.string.rename),
-            label = stringResource(R.string.note_title),
-            initial = dialog.note.title,
-            onDismiss = onDismiss,
-            onConfirm = { vm.renameNote(dialog.note, it); onDismiss() },
-        )
         is NotesDialog.DeleteFolder -> ConfirmDialog(
             stringResource(R.string.delete_named, dialog.folder.name),
             onDismiss = onDismiss,
             onConfirm = { vm.deleteFolder(dialog.folder); onDismiss() },
         )
         is NotesDialog.DeleteNote -> ConfirmDialog(
-            stringResource(R.string.delete_named, dialog.note.title.ifBlank { stringResource(R.string.untitled_note) }),
+            stringResource(R.string.delete_named, dialog.note.title.ifBlank { stringResource(R.string.new_note) }),
             onDismiss = onDismiss,
             onConfirm = { vm.deleteNote(dialog.note); onDismiss() },
         )

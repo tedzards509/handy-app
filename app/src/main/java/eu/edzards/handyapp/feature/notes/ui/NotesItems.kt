@@ -74,10 +74,10 @@ internal fun PinnedTile(name: String, icon: ImageVector, onClick: () -> Unit, mo
     )
 }
 
-/** Wraps a folder or note; [content] receives the long-press handler that opens the rename/move/delete menu. */
+/** Wraps a folder or note; [content] receives the long-press handler that opens the (rename/)move/delete menu. */
 @Composable
 internal fun WithItemMenu(
-    onRename: () -> Unit,
+    onRename: (() -> Unit)?,
     onMove: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
@@ -88,7 +88,7 @@ internal fun WithItemMenu(
     Box(modifier) {
         content { haptics.longPress(); open = true }
         DropdownMenu(open, onDismissRequest = { open = false }) {
-            listOf(R.string.rename to onRename, R.string.move to onMove, R.string.delete to onDelete).forEach { (label, action) ->
+            listOfNotNull(onRename?.let { R.string.rename to it }, R.string.move to onMove, R.string.delete to onDelete).forEach { (label, action) ->
                 DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = { open = false; action() })
             }
         }

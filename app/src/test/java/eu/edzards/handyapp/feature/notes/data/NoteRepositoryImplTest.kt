@@ -7,8 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import eu.edzards.handyapp.core.db.AppDatabase
 import eu.edzards.handyapp.feature.notes.domain.Folder
 import eu.edzards.handyapp.feature.notes.domain.Note
-import eu.edzards.handyapp.feature.notes.domain.NoteWidget
-import eu.edzards.handyapp.feature.notes.domain.WidgetContent
+import eu.edzards.handyapp.feature.notes.domain.NoteSummary
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -26,44 +25,58 @@ class NoteRepositoryImplTest {
         .allowMainThreadQueries().build()
     private val t0 = Instant.parse("2026-01-01T00:00:00Z")
     private val t1 = t0.plusSeconds(60)
+    private val t2 = t0.plusSeconds(120)
     private val repo = NoteRepositoryImpl(db, Clock.fixed(t0, ZoneOffset.UTC))
     private val later = NoteRepositoryImpl(db, Clock.fixed(t1, ZoneOffset.UTC))
+    private val latest = NoteRepositoryImpl(db, Clock.fixed(t2, ZoneOffset.UTC))
 
     @After
     fun close() = db.close()
 
     @Test
-    fun savingWidgetsBumpsNoteUpdatedAt() = runBlocking {
+    fun savingBodyBumpsUpdatedAtOnlyWhenChanged() = runBlocking {
         val note = Note(createdAt = t0)
-        repo.saveNote(note)
-        later.saveWidgets(note.id, listOf(NoteWidget(noteId = note.id, position = 0, content = WidgetContent.Text("x"))))
-        assertEquals(t1, repo.observeNote(note.id).first()!!.updatedAt)
+        repo.createNote(note)
+        later.saveBody(note.id, "# Title")
+        latest.saveBody(note.id, "# Title")
+        val saved = repo.observeNote(note.id).first()!!
+        assertEquals("# Title", saved.body)
+        assertEquals(t1, saved.updatedAt)
     }
 
     @Test
-    fun deletingFolderDeletesSubtreeWithWidgets() = runBlocking {
+    fun listDerivesTitleAndPreviewFromBodyPrefix() = runBlocking {
+        val note = Note(createdAt = t0, body = "# Shop\n- [ ] milk\n" + "x".repeat(2000))
+        repo.createNote(note)
+        val summary = repo.observeNotes(null).first().single()
+        assertEquals("Shop", summary.title)
+        assertTrue(summary.preview.startsWith("milk\nxxx"))
+        assertTrue(summary.preview.length <= 200)
+    }
+
+    @Test
+    fun movingKeepsBody() = runBlocking {
+        val folder = Folder(name = "f")
+        val note = Note(createdAt = t0, body = "a")
+        repo.saveFolder(folder)
+        repo.createNote(note)
+        repo.moveNote(note.id, folder.id)
+        assertEquals(listOf(NoteSummary(note.id, folder.id, "a", "")), repo.observeNotes(folder.id).first())
+    }
+
+    @Test
+    fun deletingFolderDeletesSubtree() = runBlocking {
         val outer = Folder(name = "outer")
         val inner = Folder(parentId = outer.id, name = "inner")
         val note = Note(folderId = inner.id, createdAt = t0)
         repo.saveFolder(outer)
         repo.saveFolder(inner)
-        repo.saveNote(note)
-        repo.saveWidgets(note.id, listOf(NoteWidget(noteId = note.id, position = 0, content = WidgetContent.Text("x"))))
+        repo.createNote(note)
         later.deleteFolder(outer.id)
         assertTrue(repo.observeFolders(null).first().isEmpty())
         assertTrue(repo.observeFolders(outer.id).first().isEmpty())
         assertTrue(repo.observeNotes(inner.id).first().isEmpty())
-        assertTrue(repo.observeWidgets(note.id).first().isEmpty())
-        val widgetUpdatedAt = db.openHelper.readableDatabase.query("SELECT updatedAt FROM note_widgets").use { it.moveToFirst(); it.getLong(0) }
-        assertEquals(t1.toEpochMilli(), widgetUpdatedAt)
-    }
-
-    @Test
-    fun deletingNoteDeletesWidgets() = runBlocking {
-        val note = Note(createdAt = t0)
-        repo.saveNote(note)
-        repo.saveWidgets(note.id, listOf(NoteWidget(noteId = note.id, position = 0, content = WidgetContent.Text("x"))))
-        repo.deleteNote(note.id)
-        assertTrue(repo.observeWidgets(note.id).first().isEmpty())
+        val noteUpdatedAt = db.openHelper.readableDatabase.query("SELECT updatedAt FROM notes").use { it.moveToFirst(); it.getLong(0) }
+        assertEquals(t1.toEpochMilli(), noteUpdatedAt)
     }
 }

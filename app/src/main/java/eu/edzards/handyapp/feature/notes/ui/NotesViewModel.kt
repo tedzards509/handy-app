@@ -5,14 +5,13 @@ import androidx.lifecycle.viewModelScope
 import eu.edzards.handyapp.feature.notes.domain.Folder
 import eu.edzards.handyapp.feature.notes.domain.Note
 import eu.edzards.handyapp.feature.notes.domain.NoteRepository
-import eu.edzards.handyapp.feature.notes.domain.preview
+import eu.edzards.handyapp.feature.notes.domain.NoteSummary
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -21,7 +20,7 @@ import java.time.Clock
 data class BrowserState(
     val path: List<Folder> = emptyList(),
     val folders: List<Folder> = emptyList(),
-    val notes: List<Note> = emptyList(),
+    val notes: List<NoteSummary> = emptyList(),
 )
 
 /** Move destination picker: lists subfolders of [parent] (null = root), excluding the folder being moved. */
@@ -49,12 +48,10 @@ class NotesViewModel(private val repository: NoteRepository, private val clock: 
 
     fun navigateUp(): Boolean = navigateTo(path.value.size - 1)
 
-    fun preview(noteId: String) = repository.observeWidgets(noteId).map { it.preview() }
-
     fun createNote(onCreated: (String) -> Unit) {
         val note = Note(folderId = path.value.lastOrNull()?.id, createdAt = clock.instant())
         viewModelScope.launch {
-            repository.saveNote(note)
+            repository.createNote(note)
             onCreated(note.id)
         }
     }
@@ -71,11 +68,7 @@ class NotesViewModel(private val repository: NoteRepository, private val clock: 
         viewModelScope.launch { repository.saveFolder(renamed) }
     }
 
-    fun renameNote(note: Note, title: String) {
-        viewModelScope.launch { repository.saveNote(note.copy(title = title.trim())) }
-    }
-
-    fun deleteNote(note: Note) {
+    fun deleteNote(note: NoteSummary) {
         viewModelScope.launch { repository.deleteNote(note.id) }
     }
 
@@ -102,8 +95,8 @@ class NotesViewModel(private val repository: NoteRepository, private val clock: 
 
     fun pickerUp() = pickerPath.update { it.dropLast(1) }
 
-    fun moveNote(note: Note) {
-        viewModelScope.launch { repository.saveNote(note.copy(folderId = pickerPath.value.lastOrNull()?.id)) }
+    fun moveNote(note: NoteSummary) {
+        viewModelScope.launch { repository.moveNote(note.id, pickerPath.value.lastOrNull()?.id) }
     }
 
     fun moveFolder(folder: Folder) {
