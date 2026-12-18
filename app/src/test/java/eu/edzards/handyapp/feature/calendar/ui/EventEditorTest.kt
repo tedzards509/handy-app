@@ -34,7 +34,6 @@ class EventEditorTest {
         rule.setContent {
             EventEditor(
                 draft = EventDraft(event, reminders = emptyList(), isNew = isNew, readOnly = false),
-                calendars = emptyList(),
                 categories = emptyList(),
                 zone = zone,
                 onSave = { saved = it },

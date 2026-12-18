@@ -17,7 +17,6 @@ class FakeCalendarRepository : CalendarRepository {
     val events = MutableStateFlow(emptyMap<String, Event>())
     override fun observeCalendars() = flowOf(emptyList<Calendar>())
     override suspend fun saveCalendar(calendar: Calendar) = Unit
-    override suspend fun deleteCalendar(id: String) = Unit
     override suspend fun refreshExternalCalendars() = Unit
     override fun observeCategories() = flowOf(emptyList<Category>())
     override suspend fun saveCategory(category: Category) = Unit

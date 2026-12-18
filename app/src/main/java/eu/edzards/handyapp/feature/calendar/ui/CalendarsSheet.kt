@@ -44,19 +44,15 @@ import eu.edzards.handyapp.feature.calendar.domain.Calendar
 import eu.edzards.handyapp.feature.calendar.domain.CalendarSource
 import eu.edzards.handyapp.feature.calendar.domain.Category
 
-/** Name and color being edited; [calendar] and [category] are null when adding, [showName] is false for device calendars. */
-private data class ColorEdit(
-    val isCalendar: Boolean,
-    val calendar: Calendar? = null,
-    val category: Category? = null,
-    val showName: Boolean = true,
-)
+/** Color of a device [calendar], or name and color of a [category] (null when adding one). */
+private data class ColorEdit(val calendar: Calendar? = null, val category: Category? = null)
 
-/** Calendar and category visibility toggles, device sources, and editing of both. */
+/** Device calendar visibility and colors, device sources, and category visibility and editing. Own calendars are implicit. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarsSheet(vm: CalendarViewModel, onDismiss: () -> Unit) {
-    val calendars by vm.calendars.collectAsStateWithLifecycle()
+    val allCalendars by vm.calendars.collectAsStateWithLifecycle()
+    val calendars = allCalendars.filter { it.source != CalendarSource.LOCAL }
     val categories by vm.categories.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var editing by remember { mutableStateOf<ColorEdit?>(null) }
@@ -68,20 +64,13 @@ fun CalendarsSheet(vm: CalendarViewModel, onDismiss: () -> Unit) {
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn(Modifier.navigationBarsPadding()) {
-            item { SectionHeader(stringResource(R.string.calendars), Modifier.padding(top = 8.dp)) { editing = ColorEdit(isCalendar = true) } }
+            item { SectionHeader(stringResource(R.string.calendars), Modifier.padding(top = 8.dp)) }
             items(calendars, key = { it.id }) { calendar ->
                 CheckRow(calendar.name, calendar.visible, { vm.setVisible(calendar, it) }, color = Color(calendar.color)) {
-                    val local = calendar.source == CalendarSource.LOCAL
-                    IconButton(onClick = { editing = ColorEdit(isCalendar = true, calendar = calendar, showName = local) }) {
+                    IconButton(onClick = { editing = ColorEdit(calendar = calendar) }) {
                         Icon(Icons.Outlined.Edit, stringResource(R.string.edit))
                     }
-                    if (calendar.source == CalendarSource.LOCAL) {
-                        IconButton(onClick = { confirmDelete = calendar.name to { vm.deleteCalendar(calendar.id) } }) {
-                            Icon(Icons.Outlined.Delete, stringResource(R.string.delete))
-                        }
-                    } else {
-                        Spacer(Modifier.size(48.dp))
-                    }
+                    Spacer(Modifier.size(48.dp))
                 }
             }
             if (!granted(Manifest.permission.READ_CALENDAR)) {
@@ -99,10 +88,10 @@ fun CalendarsSheet(vm: CalendarViewModel, onDismiss: () -> Unit) {
                 }
             }
 
-            item { SectionHeader(stringResource(R.string.categories), Modifier.padding(top = 8.dp)) { editing = ColorEdit(isCalendar = false) } }
+            item { SectionHeader(stringResource(R.string.categories), Modifier.padding(top = 8.dp)) { editing = ColorEdit() } }
             items(categories, key = { it.id }) { category ->
                 CheckRow(category.name, category.visible, { vm.saveCategory(category.copy(visible = it)) }, color = Color(category.color)) {
-                    IconButton(onClick = { editing = ColorEdit(isCalendar = false, category = category) }) {
+                    IconButton(onClick = { editing = ColorEdit(category = category) }) {
                         Icon(Icons.Outlined.Edit, stringResource(R.string.edit))
                     }
                     IconButton(onClick = { confirmDelete = category.name to { vm.deleteCategory(category.id) } }) {
@@ -116,22 +105,15 @@ fun CalendarsSheet(vm: CalendarViewModel, onDismiss: () -> Unit) {
     editing?.let { edit ->
         val adding = edit.calendar == null && edit.category == null
         NameColorDialog(
-            title = stringResource(
-                when {
-                    !adding -> R.string.edit
-                    edit.isCalendar -> R.string.add_calendar
-                    else -> R.string.add_category
-                },
-            ),
+            title = stringResource(if (adding) R.string.add_category else R.string.edit),
             initialName = edit.calendar?.name ?: edit.category?.name.orEmpty(),
             initialColor = edit.calendar?.color ?: edit.category?.color ?: COLOR_PRESETS.first(),
-            showName = edit.showName,
+            showName = edit.calendar == null,
             onDismiss = { editing = null },
             onConfirm = { name, color ->
                 when {
                     edit.calendar != null -> vm.saveCalendar(edit.calendar.copy(name = name, color = color))
                     edit.category != null -> vm.saveCategory(edit.category.copy(name = name, color = color))
-                    edit.isCalendar -> vm.saveCalendar(Calendar(name = name, color = color))
                     else -> vm.saveCategory(Category(name = name, color = color))
                 }
                 editing = null

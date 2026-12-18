@@ -29,8 +29,6 @@ class CalendarRepositoryImpl(
         dao.upsertCalendar(CalendarEntity(id, name, color, source, externalId, visible, clock.millis()))
     }
 
-    override suspend fun deleteCalendar(id: String) = dao.deleteCalendar(id, clock.millis())
-
     override suspend fun refreshExternalCalendars() {
         val readable = external.readableSources()
         if (readable.isEmpty()) return
@@ -38,7 +36,7 @@ class CalendarRepositoryImpl(
         val stored = dao.getAllCalendarsIncludingDeleted().filter { it.source in readable }
         val (save, delete) = syncExternalCalendars(stored, external.calendars())
         save.forEach { saveCalendar(it) }
-        delete.forEach { deleteCalendar(it) }
+        delete.forEach { dao.deleteCalendar(it, clock.millis()) }
     }
 
     override fun observeCategories() = dao.observeCategories().map { list -> list.map { it.toDomain() } }

@@ -158,7 +158,6 @@ fun WeekTemplatesScreen(onOpenDrawer: () -> Unit) {
     vm.editor?.let {
         EventEditor(
             draft = it,
-            calendars = calendars,
             categories = categories,
             zone = TEMPLATE_ZONE,
             onSave = vm::save,

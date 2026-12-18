@@ -142,10 +142,6 @@ class CalendarViewModel(
         viewModelScope.launch { repository.saveCalendar(calendar) }
     }
 
-    fun deleteCalendar(id: String) {
-        viewModelScope.launch { repository.deleteCalendar(id) }
-    }
-
     fun saveCategory(category: Category) {
         viewModelScope.launch { repository.saveCategory(category) }
     }

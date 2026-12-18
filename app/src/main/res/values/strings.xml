@@ -84,7 +84,6 @@
     <string name="select_date">Select date</string>
     <string name="calendars">Calendars</string>
     <string name="categories">Categories</string>
-    <string name="add_calendar">New calendar</string>
     <string name="add_category">New category</string>
     <string name="calendar_default_name">Personal</string>
     <string name="calendar_birthdays">Birthdays</string>
@@ -140,12 +139,10 @@
     <string name="assign_weeks">Assign to weeks</string>
     <string name="assign">Assign</string>
     <string name="clear">Clear</string>
-    <string name="default_calendar">Default calendar</string>
     <string name="week_range">%1$s – %2$s</string>
     <string name="time_range">%1$s – %2$s</string>
     <string name="range_separator">–</string>
     <string name="category">Category</string>
-    <string name="calendar">Calendar</string>
     <string name="weekday">Weekday</string>
     <string name="reorder">Reorder</string>
     <string name="color_peacock">Peacock</string>
