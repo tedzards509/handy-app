@@ -72,6 +72,8 @@ class CalendarRepositoryImpl(
         event.resolveTitle(observeCategories().first().firstOrNull { it.id == event.categoryId })
     }
 
+    override fun observeDeadlines() = dao.observeDeadlines().map { list -> list.map { it.toDomain() } }
+
     override suspend fun templateCopies(from: Instant, to: Instant) =
         dao.getTemplateCopies((from - ALL_DAY_SLACK).toEpochMilli(), (to + ALL_DAY_SLACK).toEpochMilli())
             .map { it.toDomain() }

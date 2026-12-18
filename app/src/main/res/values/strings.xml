@@ -87,6 +87,7 @@
     <string name="add_category">New category</string>
     <string name="calendar_default_name">Personal</string>
     <string name="calendar_birthdays">Birthdays</string>
+    <string name="calendar_deadlines">Deadlines</string>
     <string name="show_device_calendars">Device calendars</string>
     <string name="show_birthdays">Contact birthdays</string>
     <string name="new_event">New event</string>

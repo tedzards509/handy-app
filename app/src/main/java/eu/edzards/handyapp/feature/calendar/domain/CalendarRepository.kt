@@ -23,6 +23,9 @@ interface CalendarRepository {
 
     suspend fun getEvent(id: String): Event?
 
+    /** DEADLINE events in any calendar, including hidden ones. */
+    fun observeDeadlines(): Flow<List<Event>>
+
     /** Events copied from a schedule template starting in [from, to), in any calendar. */
     suspend fun templateCopies(from: Instant, to: Instant): List<Event>
     suspend fun saveEvent(event: Event)
@@ -38,3 +41,13 @@ const val OWN_CALENDAR_ID = "local"
 /** [defaultLocal], creating a local calendar named [name] when there is none. */
 suspend fun CalendarRepository.defaultLocalCalendarId(name: String, color: Int): String =
     observeCalendars().first().defaultLocal()?.id ?: Calendar(id = OWN_CALENDAR_ID, name = name, color = color).also { saveCalendar(it) }.id
+
+const val DEADLINES_CALENDAR_ID = "deadlines"
+
+/** The built-in deadlines calendar, created named [name] when missing; never the [defaultLocal] one. */
+suspend fun CalendarRepository.deadlinesCalendarId(name: String, color: Int): String {
+    if (observeCalendars().first().none { it.id == DEADLINES_CALENDAR_ID }) {
+        saveCalendar(Calendar(DEADLINES_CALENDAR_ID, name, color, CalendarSource.DEADLINES))
+    }
+    return DEADLINES_CALENDAR_ID
+}

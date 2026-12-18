@@ -8,6 +8,7 @@ import eu.edzards.handyapp.feature.calendar.domain.Calendar
 import eu.edzards.handyapp.feature.calendar.domain.CalendarRepository
 import eu.edzards.handyapp.feature.calendar.domain.Category
 import eu.edzards.handyapp.feature.calendar.domain.Event
+import eu.edzards.handyapp.feature.calendar.domain.EventKind
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -24,6 +25,7 @@ class FakeCalendarRepository : CalendarRepository {
     override fun observeEvents(from: Instant, to: Instant) = events.map { it.values.filter { e -> e.start < to && e.end > from } }
     override suspend fun notifiableEvents(from: Instant, to: Instant) = events.value.values.toList()
     override suspend fun getEvent(id: String) = events.value[id]
+    override fun observeDeadlines() = events.map { it.values.filter { e -> e.kind == EventKind.DEADLINE } }
     override suspend fun templateCopies(from: Instant, to: Instant) =
         events.value.values.filter { it.templateItemId != null && it.start >= from && it.start < to }
     override suspend fun saveEvent(event: Event) {
