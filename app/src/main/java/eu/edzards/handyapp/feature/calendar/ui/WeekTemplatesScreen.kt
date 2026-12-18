@@ -1,170 +1,71 @@
 package eu.edzards.handyapp.feature.calendar.ui
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.EventRepeat
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
-import eu.edzards.handyapp.core.di.appViewModel
-import eu.edzards.handyapp.core.ui.ConfirmDialog
+import eu.edzards.handyapp.core.ui.AddFab
 import eu.edzards.handyapp.core.ui.NameDialog
-import eu.edzards.handyapp.core.ui.ScreenScaffold
-import eu.edzards.handyapp.core.ui.rememberHaptics
-import eu.edzards.handyapp.feature.calendar.domain.ApplyScheduleTemplate
-import java.time.Instant
+import eu.edzards.handyapp.core.ui.SubScreenScaffold
+import eu.edzards.handyapp.feature.calendar.domain.ScheduleTemplate
 
-private enum class NameTarget { NEW, RENAME }
-
-/** Edits week templates on a Monday to Sunday grid and assigns them to weeks. */
+/** Week templates; tapping one edits it, its trailing button assigns it to weeks. */
 @Composable
-fun WeekTemplatesScreen(onOpenDrawer: () -> Unit) {
-    val vm = appViewModel {
-        WeekTemplatesViewModel(
-            scheduleRepository,
-            calendarRepository,
-            ApplyScheduleTemplate(scheduleRepository, calendarRepository, notificationRuleRepository, eventNotifier),
-            clock,
+fun WeekTemplatesScreen(onOpen: (String) -> Unit, onBack: () -> Unit) {
+    val vm = weeksViewModel()
+    val templates by vm.templates.collectAsStateWithLifecycle()
+    var naming by rememberSaveable { mutableStateOf(false) }
+    var assigningId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    SubScreenScaffold(
+        title = { Text(stringResource(R.string.week_templates)) },
+        onBack = onBack,
+        floatingActionButton = { AddFab(stringResource(R.string.new_template), { naming = true }) },
+    ) { padding ->
+        TemplateList(templates, onOpen, onAssign = { assigningId = it }, Modifier.padding(padding))
+    }
+
+    if (naming) {
+        NameDialog(
+            title = stringResource(R.string.new_template),
+            onDismiss = { naming = false },
+            onConfirm = { name ->
+                naming = false
+                onOpen(vm.createTemplate(name))
+            },
         )
     }
-    val templates by vm.templates.collectAsStateWithLifecycle()
-    val template by vm.template.collectAsStateWithLifecycle()
-    val items by vm.items.collectAsStateWithLifecycle()
-    val calendars by vm.calendars.collectAsStateWithLifecycle()
-    val categories by vm.categories.collectAsStateWithLifecycle()
-    val haptics = rememberHaptics()
-    var menu by remember { mutableStateOf(false) }
-    var naming by rememberSaveable { mutableStateOf<NameTarget?>(null) }
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    var assigning by rememberSaveable { mutableStateOf(false) }
+    templates.firstOrNull { it.id == assigningId }?.let { AssignWeeksSheet(vm, it) { assigningId = null } }
+}
 
-    val days = remember { List(7) { TEMPLATE_WEEK.plusDays(it.toLong()) } }
-    val events = remember(items) { items.map { it.toDraft(isNew = false).event } }
-    fun minutes(instant: Instant) = minutesFrom(TEMPLATE_WEEK, instant, TEMPLATE_ZONE)
-
-    ScreenScaffold(
-        title = template?.name ?: stringResource(R.string.nav_week_templates),
-        onOpenDrawer = onOpenDrawer,
-        actions = {
-            if (template != null) {
-                IconButton(onClick = { assigning = true }) {
-                    Icon(Icons.Outlined.EventRepeat, stringResource(R.string.assign_weeks))
-                }
-            }
-            Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_options)) }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    templates.forEach { option ->
-                        val isSelected = option.id == template?.id
-                        DropdownMenuItem(
-                            text = { Text(option.name) },
-                            leadingIcon = { if (isSelected) Icon(Icons.Outlined.Check, null) },
-                            modifier = Modifier.semantics { selected = isSelected },
-                            onClick = {
-                                menu = false
-                                vm.select(option.id)
-                            },
-                        )
+@Composable
+fun TemplateList(templates: List<ScheduleTemplate>, onOpen: (String) -> Unit, onAssign: (String) -> Unit, modifier: Modifier = Modifier) {
+    LazyColumn(modifier) {
+        items(templates, key = { it.id }) { template ->
+            ListItem(
+                headlineContent = { Text(template.name) },
+                trailingContent = {
+                    IconButton(onClick = { onAssign(template.id) }) {
+                        Icon(Icons.Outlined.EventRepeat, stringResource(R.string.assign_weeks))
                     }
-                    if (templates.isNotEmpty()) HorizontalDivider()
-                    DropdownMenuItem(text = { Text(stringResource(R.string.new_template)) }, onClick = {
-                        menu = false
-                        naming = NameTarget.NEW
-                    })
-                    if (template != null) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, onClick = {
-                            menu = false
-                            naming = NameTarget.RENAME
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, onClick = {
-                            menu = false
-                            confirmDelete = true
-                        })
-                    }
-                }
-            }
-        },
-        floatingActionButton = {
-            if (template == null) {
-                ExtendedFloatingActionButton(
-                    text = { Text(stringResource(R.string.new_template)) },
-                    icon = { Icon(Icons.Outlined.Add, null) },
-                    onClick = {
-                        haptics.confirm()
-                        naming = NameTarget.NEW
-                    },
-                )
-            }
-        },
-    ) { padding ->
-        if (template != null) {
-            DayGrid(
-                days = days,
-                events = events,
-                zone = TEMPLATE_ZONE,
-                colorOf = rememberEventColors(calendars, categories),
-                isEditable = { true },
-                onEventClick = { vm.open(it.id) },
-                onCreate = { start, end -> vm.openNew(minutes(start), minutes(end)) },
-                onRetime = { event, start, end -> vm.retime(event.id, minutes(start), minutes(end)) },
-                modifier = Modifier.padding(padding),
-                showDates = false,
+                },
+                modifier = Modifier.clickable { onOpen(template.id) },
             )
         }
-    }
-
-    naming?.let { target ->
-        NameDialog(
-            title = stringResource(if (target == NameTarget.NEW) R.string.new_template else R.string.rename),
-            initial = if (target == NameTarget.RENAME) template?.name.orEmpty() else "",
-            onDismiss = { naming = null },
-            onConfirm = { name ->
-                naming = null
-                if (target == NameTarget.NEW) vm.createTemplate(name) else vm.renameTemplate(name)
-            },
-        )
-    }
-    if (confirmDelete) {
-        ConfirmDialog(
-            title = stringResource(R.string.delete_named, template?.name.orEmpty()),
-            onConfirm = {
-                confirmDelete = false
-                vm.deleteTemplate()
-            },
-            onDismiss = { confirmDelete = false },
-        )
-    }
-    if (assigning) AssignWeeksSheet(vm, templates) { assigning = false }
-    vm.editor?.let {
-        EventEditor(
-            draft = it,
-            categories = categories,
-            zone = TEMPLATE_ZONE,
-            onSave = vm::save,
-            onDelete = vm::deleteItem,
-            onDismiss = vm::closeEditor,
-            onAddCategory = vm::saveCategory,
-            template = true,
-        )
     }
 }

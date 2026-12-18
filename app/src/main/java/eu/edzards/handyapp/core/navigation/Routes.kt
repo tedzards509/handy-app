@@ -4,7 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarViewMonth
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.EditCalendar
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.ViewAgenda
@@ -24,7 +24,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object DailyRoute
 @Serializable data object MultiDayRoute
 @Serializable data object MonthlyRoute
+@Serializable data object WeeksRoute
 @Serializable data object WeekTemplatesRoute
+@Serializable data class WeekTemplateRoute(val templateId: String)
 @Serializable data object NotesRoute
 @Serializable data object DiaryRoute
 @Serializable data object DiaryFieldsRoute
@@ -46,7 +48,7 @@ val drawerSections = listOf(
             TopLevelDestination(DailyRoute, R.string.nav_daily, Icons.Outlined.ViewDay),
             TopLevelDestination(MultiDayRoute, R.string.nav_multi_day, Icons.Outlined.ViewWeek),
             TopLevelDestination(MonthlyRoute, R.string.nav_monthly, Icons.Outlined.CalendarViewMonth),
-            TopLevelDestination(WeekTemplatesRoute, R.string.nav_week_templates, Icons.Outlined.EditCalendar),
+            TopLevelDestination(WeeksRoute, R.string.nav_weeks, Icons.Outlined.DateRange),
         ),
     ),
     DrawerSection(

@@ -33,7 +33,9 @@ import eu.edzards.handyapp.feature.calendar.ui.DailyScreen
 import eu.edzards.handyapp.feature.calendar.ui.MonthlyScreen
 import eu.edzards.handyapp.feature.calendar.ui.MultiDayScreen
 import eu.edzards.handyapp.feature.calendar.ui.ScheduleScreen
+import eu.edzards.handyapp.feature.calendar.ui.WeekTemplateScreen
 import eu.edzards.handyapp.feature.calendar.ui.WeekTemplatesScreen
+import eu.edzards.handyapp.feature.calendar.ui.WeeksScreen
 import eu.edzards.handyapp.feature.diary.ui.DiaryScreen
 import eu.edzards.handyapp.feature.diary.ui.FieldEditorScreen
 import eu.edzards.handyapp.feature.notes.ui.NoteEditorScreen
@@ -86,7 +88,18 @@ fun AppShell() {
                 screen<DailyRoute>(navController) { DailyScreen(openDrawer) }
                 screen<MultiDayRoute>(navController) { MultiDayScreen(openDrawer) }
                 screen<MonthlyRoute>(navController) { MonthlyScreen(openDrawer) }
-                screen<WeekTemplatesRoute>(navController) { WeekTemplatesScreen(openDrawer) }
+                screen<WeeksRoute>(navController) { entry ->
+                    WeeksScreen(openDrawer) { navController.navigateFrom(entry, WeekTemplatesRoute) }
+                }
+                screen<WeekTemplatesRoute>(navController) { entry ->
+                    WeekTemplatesScreen(
+                        onOpen = { navController.navigateFrom(entry, WeekTemplateRoute(it)) },
+                        onBack = { navController.popFrom(entry) },
+                    )
+                }
+                screen<WeekTemplateRoute>(navController) { entry ->
+                    WeekTemplateScreen(entry.toRoute<WeekTemplateRoute>().templateId) { navController.popFrom(entry) }
+                }
             }
             navigation<NotebookGraph>(startDestination = NotesRoute) {
                 screen<NotesRoute>(navController) { entry ->

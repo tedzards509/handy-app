@@ -5,30 +5,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import eu.edzards.handyapp.core.time.weekStartOf
-import eu.edzards.handyapp.feature.calendar.domain.ApplyScheduleTemplate
-import eu.edzards.handyapp.core.ui.COLOR_PRESETS
 import eu.edzards.handyapp.feature.calendar.domain.Calendar
 import eu.edzards.handyapp.feature.calendar.domain.CalendarRepository
 import eu.edzards.handyapp.feature.calendar.domain.Category
 import eu.edzards.handyapp.feature.calendar.domain.ScheduleItem
 import eu.edzards.handyapp.feature.calendar.domain.ScheduleRepository
 import eu.edzards.handyapp.feature.calendar.domain.ScheduleTemplate
-import eu.edzards.handyapp.feature.calendar.domain.defaultLocalCalendarId
 import eu.edzards.handyapp.feature.calendar.domain.retimed
 import eu.edzards.handyapp.feature.calendar.domain.toEvent
 import eu.edzards.handyapp.feature.calendar.domain.toScheduleItem
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -39,9 +30,6 @@ import java.time.ZoneOffset
 val TEMPLATE_WEEK: LocalDate = LocalDate.of(2001, 1, 1)
 val TEMPLATE_ZONE: ZoneId = ZoneOffset.UTC
 
-private const val WEEKS_BACK = 4L
-private const val WEEKS_AHEAD = 78L
-
 /** The item as an event on [TEMPLATE_WEEK], so it is edited in the shared [EventEditor]. */
 fun ScheduleItem.toDraft(isNew: Boolean) = EventDraft(
     event = toEvent(TEMPLATE_WEEK, TEMPLATE_ZONE, calendarId.orEmpty()).copy(id = id),
@@ -50,61 +38,31 @@ fun ScheduleItem.toDraft(isNew: Boolean) = EventDraft(
     readOnly = false,
 )
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class WeekTemplatesViewModel(
+/** Edits the items of one week template on a Monday to Sunday grid. */
+class WeekTemplateViewModel(
+    private val templateId: String,
     private val schedules: ScheduleRepository,
     private val calendar: CalendarRepository,
-    private val apply: ApplyScheduleTemplate,
-    private val clock: Clock,
 ) : ViewModel() {
-    private val zone get() = clock.zone
-    val thisWeek: LocalDate = weekStartOf(LocalDate.now(clock))
-    val weeks: List<LocalDate> = (-WEEKS_BACK..WEEKS_AHEAD).map { thisWeek.plusWeeks(it) }
-    val thisWeekIndex = WEEKS_BACK.toInt()
-
-    private val selectedId = MutableStateFlow<String?>(null)
-    val templates: StateFlow<List<ScheduleTemplate>> = schedules.observeTemplates().stateInScope(emptyList())
     val template: StateFlow<ScheduleTemplate?> =
-        combine(templates, selectedId) { list, id -> list.firstOrNull { it.id == id } ?: list.firstOrNull() }.stateInScope(null)
-    val items: StateFlow<List<ScheduleItem>> =
-        template.flatMapLatest { it?.let { schedules.observeItems(it.id) } ?: flowOf(emptyList()) }.stateInScope(emptyList())
-    /** Assignments of deleted templates are left out. */
-    val assignments: StateFlow<Map<LocalDate, String>> =
-        combine(schedules.observeAssignments(weeks.first(), weeks.last()), templates) { list, existing ->
-            val ids = existing.map { it.id }.toSet()
-            list.filter { it.templateId in ids }.associate { it.weekStart to it.templateId }
-        }.stateInScope(emptyMap())
+        schedules.observeTemplates().map { list -> list.firstOrNull { it.id == templateId } }.stateInScope(null)
+    val items: StateFlow<List<ScheduleItem>> = schedules.observeItems(templateId).stateInScope(emptyList())
     val calendars: StateFlow<List<Calendar>> = calendar.observeCalendars().stateInScope(emptyList())
     val categories: StateFlow<List<Category>> = calendar.observeCategories().stateInScope(emptyList())
 
     var editor by mutableStateOf<EventDraft?>(null)
         private set
 
-    fun select(id: String) {
-        selectedId.value = id
+    fun rename(name: String) {
+        viewModelScope.launch { schedules.saveTemplate(ScheduleTemplate(templateId, name)) }
     }
 
-    fun createTemplate(name: String) {
-        val created = ScheduleTemplate(name = name)
-        viewModelScope.launch {
-            schedules.saveTemplate(created)
-            selectedId.value = created.id
-        }
-    }
-
-    fun renameTemplate(name: String) {
-        val current = template.value ?: return
-        viewModelScope.launch { schedules.saveTemplate(current.copy(name = name)) }
-    }
-
-    fun deleteTemplate() {
-        val current = template.value ?: return
-        viewModelScope.launch { schedules.deleteTemplate(current.id) }
+    fun delete() {
+        viewModelScope.launch { schedules.deleteTemplate(templateId) }
     }
 
     /** Minutes are counted from Monday 00:00. */
     fun openNew(startMinute: Int, endMinute: Int) {
-        val templateId = template.value?.id ?: return
         val blank = ScheduleItem(templateId = templateId, dayOfWeek = DayOfWeek.MONDAY, start = LocalTime.MIDNIGHT, end = LocalTime.MIDNIGHT)
         editor = blank.retimed(startMinute, endMinute).toDraft(isNew = true).copy(reminders = listOf(10))
     }
@@ -119,7 +77,6 @@ class WeekTemplatesViewModel(
 
     fun save(draft: EventDraft) {
         editor = null
-        val templateId = template.value?.id ?: return
         val item = draft.event.toScheduleItem(templateId, draft.reminders.distinct().sorted(), TEMPLATE_WEEK, TEMPLATE_ZONE)
         viewModelScope.launch { schedules.saveItem(item) }
     }
@@ -136,18 +93,6 @@ class WeekTemplatesViewModel(
     fun retime(itemId: String, startMinute: Int, endMinute: Int) {
         val item = items.value.firstOrNull { it.id == itemId } ?: return
         viewModelScope.launch { schedules.saveItem(item.retimed(startMinute, endMinute)) }
-    }
-
-    /** [defaultCalendarName] names the local calendar created when none exists yet. */
-    fun assign(weeks: Set<LocalDate>, defaultCalendarName: String) {
-        val templateId = template.value?.id ?: return
-        viewModelScope.launch {
-            apply.assign(templateId, weeks, calendar.defaultLocalCalendarId(defaultCalendarName, COLOR_PRESETS.first()), zone)
-        }
-    }
-
-    fun clear(weeks: Set<LocalDate>) {
-        viewModelScope.launch { apply.clear(weeks, zone) }
     }
 
     private fun <T> Flow<T>.stateInScope(initial: T) = stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)

@@ -86,3 +86,13 @@ data class WeekAssignmentEntity(
     val updatedAt: Long,
     val deleted: Boolean = false,
 )
+
+/** id is the ISO week start date (Monday); kept apart from the assignment so it survives applying and clearing. */
+@Entity(tableName = "week_notes", indices = [Index("weekStart")])
+data class WeekNoteEntity(
+    @PrimaryKey val id: String,
+    val weekStart: LocalDate,
+    val text: String,
+    val updatedAt: Long,
+    val deleted: Boolean = false,
+)

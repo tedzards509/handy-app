@@ -37,7 +37,9 @@ class NavigationTest {
                     screen<DailyRoute>(nav) { Screen("Daily") }
                     screen<MultiDayRoute>(nav) { Screen("MultiDay") }
                     screen<MonthlyRoute>(nav) { Screen("Monthly") }
+                    screen<WeeksRoute>(nav) { Screen("Weeks") }
                     screen<WeekTemplatesRoute>(nav) { Screen("WeekTemplates") }
+                    screen<WeekTemplateRoute>(nav) { Screen("WeekTemplate") }
                 }
                 navigation<NotebookGraph>(startDestination = NotesRoute) {
                     screen<NotesRoute>(nav) { Screen("Notes") }
@@ -73,6 +75,17 @@ class NavigationTest {
         act { navigateToDrawerItem(DailyRoute) }
         act { navigateToDrawerItem(MonthlyRoute) }
         assertEquals(listOf("Monthly"), stack())
+    }
+
+    @Test
+    fun templateEditorSitsOnWeeksAndADrawerItemReplacesIt() {
+        act { navigateToDrawerItem(WeeksRoute) }
+        act { navigateFrom(currentBackStackEntry!!, WeekTemplatesRoute) }
+        act { navigateFrom(currentBackStackEntry!!, WeekTemplateRoute("t")) }
+        assertEquals(listOf("Weeks", "WeekTemplates", "WeekTemplate"), stack())
+
+        act { navigateToDrawerItem(DailyRoute) }
+        assertEquals(listOf("Daily"), stack())
     }
 
     @Test

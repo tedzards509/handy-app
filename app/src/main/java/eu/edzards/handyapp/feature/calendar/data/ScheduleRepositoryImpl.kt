@@ -5,6 +5,7 @@ import eu.edzards.handyapp.feature.calendar.domain.ScheduleItem
 import eu.edzards.handyapp.feature.calendar.domain.ScheduleRepository
 import eu.edzards.handyapp.feature.calendar.domain.ScheduleTemplate
 import eu.edzards.handyapp.feature.calendar.domain.WeekAssignment
+import eu.edzards.handyapp.feature.calendar.domain.WeekNote
 import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.time.DayOfWeek
@@ -60,6 +61,12 @@ class ScheduleRepositoryImpl(db: AppDatabase, private val clock: Clock) : Schedu
     )
 
     override suspend fun deleteAssignment(weekStart: LocalDate) = dao.deleteAssignment(weekStart, clock.millis())
+
+    override fun observeWeekNotes(from: LocalDate, to: LocalDate) =
+        dao.observeWeekNotes(from, to).map { list -> list.map { WeekNote(it.weekStart, it.text) } }
+
+    override suspend fun saveWeekNote(note: WeekNote) =
+        dao.upsertWeekNote(WeekNoteEntity(note.weekStart.toString(), note.weekStart, note.text, clock.millis()))
 }
 
 private fun ScheduleItemEntity.toDomain() = ScheduleItem(

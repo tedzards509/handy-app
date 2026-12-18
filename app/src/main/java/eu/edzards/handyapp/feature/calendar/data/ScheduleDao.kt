@@ -34,4 +34,10 @@ interface ScheduleDao {
 
     @Query("UPDATE week_assignments SET deleted = 1, updatedAt = :now WHERE weekStart = :weekStart")
     suspend fun deleteAssignment(weekStart: LocalDate, now: Long)
+
+    @Query("SELECT * FROM week_notes WHERE deleted = 0 AND weekStart BETWEEN :from AND :to ORDER BY weekStart")
+    fun observeWeekNotes(from: LocalDate, to: LocalDate): Flow<List<WeekNoteEntity>>
+
+    @Upsert
+    suspend fun upsertWeekNote(note: WeekNoteEntity)
 }
