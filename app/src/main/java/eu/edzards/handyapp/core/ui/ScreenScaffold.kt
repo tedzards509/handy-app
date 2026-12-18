@@ -60,7 +60,7 @@ fun ScreenScaffold(
     BarScaffold(titleContent, Icons.Filled.Menu, stringResource(R.string.open_navigation), onOpenDrawer, modifier, actions, floatingActionButton, content)
 }
 
-/** Pushed screen frame: top app bar with back button, optional actions and FAB. */
+/** Pushed screen frame: top app bar with back button, optional actions, FAB and snackbar host. */
 @Composable
 fun SubScreenScaffold(
     title: @Composable () -> Unit,
@@ -68,9 +68,10 @@ fun SubScreenScaffold(
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit = {},
 ) {
-    BarScaffold(title, Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack, modifier, actions, floatingActionButton, content)
+    BarScaffold(title, Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack, modifier, actions, floatingActionButton, content, snackbarHost)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,6 +85,7 @@ private fun BarScaffold(
     actions: @Composable RowScope.() -> Unit,
     floatingActionButton: @Composable () -> Unit,
     content: @Composable (PaddingValues) -> Unit,
+    snackbarHost: @Composable () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -97,6 +99,7 @@ private fun BarScaffold(
             )
         },
         floatingActionButton = floatingActionButton,
+        snackbarHost = snackbarHost,
         content = content,
     )
 }
