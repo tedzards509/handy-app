@@ -69,7 +69,13 @@ class MarkdownStyles(colors: ColorScheme) {
     val headingSpacing = listOf(44, 38, 32).map {
         ParagraphStyle(lineHeight = it.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
     }
+
+    /** Small space below the title; nothing sits above it. */
+    val titleSpacing = ParagraphStyle(lineHeight = 44.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Top, LineHeightStyle.Trim.None))
 }
+
+/** Displayed in place of a '\n' next to a paragraph-styled line (see [LivePreviewTransformation]). */
+const val LINE_BREAK = '\u200B'
 
 /** Live preview: hides markers on inactive lines (see [livePreview]) and styles every line. */
 class LivePreviewTransformation(private val controller: EditorController, private val styles: MarkdownStyles) : OutputTransformation {
@@ -81,12 +87,20 @@ class LivePreviewTransformation(private val controller: EditorController, privat
         map.replacements.asReversed().forEach { replace(it.start, it.end, it.text) }
         // A paragraph style turns each '\n' at its edges into an extra empty line, so those '\n' are displayed as a
         // zero-width space (same length: offsets and the DisplayMap stay valid) and the paragraph break is the newline.
-        val headings = lines.filter { it.kind is LineKind.Heading }
-        for (line in headings) {
+        val titleLine = lines.firstOrNull { it.kind != LineKind.Blank }?.takeIf { it.kind == LineKind.Paragraph || it.kind is LineKind.Heading }
+        val spaced = lines.mapNotNull { line ->
+            val kind = line.kind
+            when {
+                line == titleLine -> line to styles.titleSpacing
+                kind is LineKind.Heading -> line to styles.headingSpacing[kind.level - 1]
+                else -> null
+            }
+        }
+        for ((line) in spaced) {
             for (newline in listOf(line.start - 1, line.end)) {
                 if (newline in text.indices && text[newline] == '\n') {
                     val at = map.toDisplayed(newline)
-                    replace(at, at + 1, "\u200B")
+                    replace(at, at + 1, LINE_BREAK.toString())
                 }
             }
         }
@@ -96,12 +110,11 @@ class LivePreviewTransformation(private val controller: EditorController, privat
             val to = map.toDisplayed(end)
             if (to > from) addStyle(style, from, to)
         }
-        for (line in headings) {
+        for ((line, spacing) in spaced) {
             val from = map.toDisplayed(line.start)
             val to = map.toDisplayed(line.end) + if (line.end < text.length) 1 else 0
-            addStyle(styles.headingSpacing[(line.kind as LineKind.Heading).level - 1], from, to)
+            addStyle(spacing, from, to)
         }
-        val titleLine = lines.firstOrNull { it.kind != LineKind.Blank }?.takeIf { it.kind == LineKind.Paragraph || it.kind is LineKind.Heading }
         for (line in lines) {
             val active = line.isActive(cursor)
             when (val kind = line.kind) {

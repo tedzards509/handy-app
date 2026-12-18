@@ -124,6 +124,9 @@ internal sealed interface EditorHit {
     data class Checkbox(val line: Int) : EditorHit
     data class ChecklistMenu(val line: Int, val anchor: Offset) : EditorHit
     data class Link(val span: InlineSpan, val stored: Int) : EditorHit
+
+    /** A tap past the end of a line whose newline is displayed as [LINE_BREAK]; [stored] is that line's end. */
+    data class LineEnd(val stored: Int) : EditorHit
 }
 
 /** What a touch at [position] (in the editor box) hits: a checkbox, a checklist's ⋮ button, a link, or nothing. */
@@ -150,5 +153,8 @@ internal fun Density.hitTest(layout: TextLayoutResult, map: DisplayMap, lines: L
         val span = lines[lines.lineIndexAt(stored)].spans.firstOrNull { it.type.isLink && stored >= it.start && stored < it.end }
         if (span != null) return EditorHit.Link(span, stored)
     }
+    // The field would place the cursor after the zero-width break, which is the start of the next line.
+    val end = layout.getLineEnd(layoutLine)
+    if (near == end && end > 0 && layout.layoutInput.text[end - 1] == LINE_BREAK) return EditorHit.LineEnd(map.toStored(end - 1))
     return null
 }

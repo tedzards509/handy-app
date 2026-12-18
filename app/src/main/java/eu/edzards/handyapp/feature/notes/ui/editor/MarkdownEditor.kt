@@ -105,6 +105,10 @@ fun MarkdownEditor(
                 controller.editing -> controller.state.edit { selection = TextRange(hit.stored) }
                 else -> uriHandler.openUri(hit.span.url!!)
             }
+            is EditorHit.LineEnd -> {
+                controller.state.edit { selection = TextRange(hit.stored) }
+                focusRequester.requestFocus()
+            }
         }
     }
 

@@ -134,4 +134,15 @@ class MarkdownEditorTest {
             assertTrue(heights.toString(), heights[0] > heights[2] && heights[2] > heights[3] && heights[3] > heights[1])
         }
     }
+
+    @Test
+    fun tappingPastTheEndOfLinesAroundAHeadingPlacesCursorAtThatLineEnd() {
+        show("Title\nbefore\n## Head\nafter")
+        for ((lastChar, lineEnd) in listOf(11 to 12, 19 to 20)) { // "before", "## Head"
+            val position = rule.runOnIdle { positionOf(lastChar) }.let { it.copy(x = it.x + 200f) }
+            rule.onRoot().performTouchInput { click(position) }
+            rule.runOnIdle { assertEquals(TextRange(lineEnd), controller.state.selection) }
+        }
+        field().assertIsFocused()
+    }
 }
