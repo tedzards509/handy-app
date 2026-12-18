@@ -8,11 +8,13 @@ import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -62,6 +64,11 @@ class MarkdownStyles(colors: ColorScheme) {
     val code = SpanStyle(fontFamily = FontFamily.Monospace, background = colors.surfaceVariant)
     val codeBlock = SpanStyle(fontFamily = FontFamily.Monospace)
     val link = SpanStyle(color = colors.primary, textDecoration = TextDecoration.Underline)
+
+    /** Space above and below a heading, by its number of '#' (the extra line height is split evenly). */
+    val headingSpacing = listOf(44, 38, 32).map {
+        ParagraphStyle(lineHeight = it.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
+    }
 }
 
 /** Live preview: hides markers on inactive lines (see [livePreview]) and styles every line. */
@@ -72,11 +79,27 @@ class LivePreviewTransformation(private val controller: EditorController, privat
         val lines = controller.parse(text)
         val map = controller.displayMap(text, cursor)
         map.replacements.asReversed().forEach { replace(it.start, it.end, it.text) }
+        // A paragraph style turns each '\n' at its edges into an extra empty line, so those '\n' are displayed as a
+        // zero-width space (same length: offsets and the DisplayMap stay valid) and the paragraph break is the newline.
+        val headings = lines.filter { it.kind is LineKind.Heading }
+        for (line in headings) {
+            for (newline in listOf(line.start - 1, line.end)) {
+                if (newline in text.indices && text[newline] == '\n') {
+                    val at = map.toDisplayed(newline)
+                    replace(at, at + 1, "\u200B")
+                }
+            }
+        }
 
         fun style(style: SpanStyle, start: Int, end: Int) {
             val from = map.toDisplayed(start)
             val to = map.toDisplayed(end)
             if (to > from) addStyle(style, from, to)
+        }
+        for (line in headings) {
+            val from = map.toDisplayed(line.start)
+            val to = map.toDisplayed(line.end) + if (line.end < text.length) 1 else 0
+            addStyle(styles.headingSpacing[(line.kind as LineKind.Heading).level - 1], from, to)
         }
         val titleLine = lines.firstOrNull { it.kind != LineKind.Blank }?.takeIf { it.kind == LineKind.Paragraph || it.kind is LineKind.Heading }
         for (line in lines) {

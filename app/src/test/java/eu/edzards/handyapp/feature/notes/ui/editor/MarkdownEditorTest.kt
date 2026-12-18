@@ -123,4 +123,15 @@ class MarkdownEditorTest {
         show("- a\n- b\n> c\n> d\nend")
         rule.runOnIdle { assertEquals(5, controller.layout!!.invoke()!!.lineCount) }
     }
+
+    @Test
+    fun headingsGetSpacingByLevelWithoutExtraLines() {
+        show("# A\nbody\n## B\n### C\nend")
+        rule.runOnIdle {
+            val layout = controller.layout!!.invoke()!!
+            assertEquals(5, layout.lineCount)
+            val heights = (0 until 5).map { layout.getLineBottom(it) - layout.getLineTop(it) }
+            assertTrue(heights.toString(), heights[0] > heights[2] && heights[2] > heights[3] && heights[3] > heights[1])
+        }
+    }
 }
