@@ -61,7 +61,7 @@ class MarkdownEditorTest {
 
     /** Root position of the stored character [stored] (no toolbar above the editor). */
     private fun positionOf(stored: Int): Offset {
-        val layout = controller.layout()!!
+        val layout = controller.layout!!()!!
         val box = layout.getBoundingBox(controller.currentMap().toDisplayed(stored))
         return with(density) { Offset(TextStart.toPx(), TextTop.toPx()) } + box.center
     }

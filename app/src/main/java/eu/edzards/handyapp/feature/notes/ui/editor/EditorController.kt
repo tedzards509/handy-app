@@ -45,7 +45,8 @@ class EditorController(
     /** True while the field is focused. */
     var editing by mutableStateOf(false)
 
-    var layout: () -> TextLayoutResult? = { null }
+    /** Reads the field's current layout; set once the field is first measured. */
+    var layout: (() -> TextLayoutResult?)? by mutableStateOf(null)
 
     val lines: List<MarkdownLine> get() = cache.parse(state.text)
 

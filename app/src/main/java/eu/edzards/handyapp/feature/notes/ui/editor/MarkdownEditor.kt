@@ -111,7 +111,7 @@ fun MarkdownEditor(
     Box(
         modifier
             .drawWithContent {
-                val layout = controller.layout()
+                val layout = controller.layout?.invoke()
                 if (layout == null) {
                     drawContent()
                     return@drawWithContent
@@ -125,7 +125,7 @@ fun MarkdownEditor(
             .pointerInput(controller) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    val layout = controller.layout() ?: return@awaitEachGesture
+                    val layout = controller.layout?.invoke() ?: return@awaitEachGesture
                     val hit = hitTest(layout, controller.currentMap(), controller.lines, down.position) ?: return@awaitEachGesture
                     down.consume()
                     when (awaitGesture(down)) {
@@ -161,7 +161,7 @@ fun MarkdownEditor(
             outputTransformation = output,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
             cursorBrush = SolidColor(colors.primary),
-            onTextLayout = { getResult -> controller.layout = getResult },
+            onTextLayout = { getResult -> if (controller.layout == null) controller.layout = getResult },
         )
 
         OpenLinkChip(controller, onOpen = { uriHandler.openUri(it) })
@@ -215,7 +215,7 @@ fun ChecklistActions(controller: EditorController, line: Int, onItemsDeleted: (I
 @Composable
 private fun OpenLinkChip(controller: EditorController, onOpen: (String) -> Unit) {
     if (!controller.editing || !controller.selection.collapsed) return
-    val layout = controller.layout() ?: return
+    val layout = controller.layout?.invoke() ?: return
     val cursor = controller.selection.start
     val lines = controller.lines
     val span = lines[lines.lineIndexAt(cursor)].spans.firstOrNull { it.type.isLink && cursor > it.start && cursor < it.end } ?: return
