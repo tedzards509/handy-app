@@ -129,6 +129,8 @@
     <string name="quick_add_idea">Quick add</string>
     <string name="fill_slot">Fill with an activity</string>
     <string name="clear_activity">Clear activity</string>
+    <string name="deadline">Deadline</string>
+    <string name="clear_deadline">Clear deadline</string>
     <string name="location">Location</string>
     <string name="accept">Accept</string>
     <string name="reject">Reject</string>

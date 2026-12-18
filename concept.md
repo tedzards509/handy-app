@@ -19,6 +19,7 @@ No unnecessary text or other annoying marks of vibecoded apps.
   - List of ideas for activities for a specific category
     - Metadata (Motivation, free text for description, space for spontaneous ideas)
     - This list syncs with the calendar and allows you to automatically fill a time slot with suggested activities. Depending on whether the suggestions is you accepted or rejected, the motivation is updated.
+    - Optional deadline with notifications per activity: an all-day event in the activity's category in a built-in "Deadlines" calendar, kept in sync with the activity both ways; its display is toggled with the device calendars and birthdays.
 
 ### Calendar
 - Allows daily, multi-day, monthly and schedule views.

@@ -1,6 +1,24 @@
 package eu.edzards.handyapp.feature.activities.ui
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import eu.edzards.handyapp.core.ui.DatePickerFor
+import eu.edzards.handyapp.core.ui.NotificationOffsetPicker
+import eu.edzards.handyapp.core.ui.rememberHaptics
+import eu.edzards.handyapp.core.ui.rememberSkeletonFormatter
+import java.time.LocalDate
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.ui.SingleChoiceButtonGroup
 import eu.edzards.handyapp.core.ui.EditorDialog
-import eu.edzards.handyapp.feature.activities.domain.ActivityIdea
 import eu.edzards.handyapp.feature.activities.domain.ActivityList
 import eu.edzards.handyapp.feature.activities.domain.MAX_MOTIVATION
 import eu.edzards.handyapp.feature.activities.domain.MIN_MOTIVATION
@@ -48,19 +65,27 @@ fun ListDialog(
     }
 }
 
+/** An activity with its optional deadline date and the deadline's notifications. */
 @Composable
 fun IdeaDialog(
-    existing: ActivityIdea,
+    draft: IdeaDraft,
     onDismiss: () -> Unit,
-    onSave: (ActivityIdea) -> Unit,
+    onSave: (IdeaDraft) -> Unit,
     onDelete: () -> Unit,
 ) {
+    val existing = draft.idea
     var title by remember { mutableStateOf(existing.title) }
     var ideas by remember { mutableStateOf(existing.ideas) }
     var motivation by remember { mutableFloatStateOf(existing.motivation.toFloat()) }
+    var deadline by remember { mutableStateOf(draft.deadline) }
+    var reminders by remember { mutableStateOf(draft.reminders) }
+    var pickingDate by remember { mutableStateOf(false) }
+    val haptics = rememberHaptics()
     EditorDialog(
         onDismiss = onDismiss,
-        onSave = { onSave(existing.copy(title = title.trim(), ideas = ideas, motivation = motivation.roundToInt())) },
+        onSave = {
+            onSave(IdeaDraft(existing.copy(title = title.trim(), ideas = ideas, motivation = motivation.roundToInt()), deadline, reminders))
+        },
         saveEnabled = title.isNotBlank(),
         onDelete = onDelete,
     ) {
@@ -68,5 +93,23 @@ fun IdeaDialog(
         OutlinedTextField(ideas, { ideas = it }, label = { Text(stringResource(R.string.idea_ideas)) }, minLines = 2)
         Text(stringResource(R.string.idea_motivation, motivation.roundToInt()))
         Slider(motivation, { motivation = it }, valueRange = MIN_MOTIVATION.toFloat()..MAX_MOTIVATION.toFloat(), steps = MAX_MOTIVATION - MIN_MOTIVATION - 1)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Event, contentDescription = null)
+            TextButton({ pickingDate = true }, Modifier.weight(1f)) {
+                Text(deadline?.format(rememberSkeletonFormatter("yMMMd")) ?: stringResource(R.string.deadline), Modifier.fillMaxWidth())
+            }
+            if (deadline != null) {
+                IconButton({ haptics.reject(); deadline = null }) { Icon(Icons.Outlined.Close, stringResource(R.string.clear_deadline)) }
+            }
+        }
+        if (deadline != null) {
+            Row {
+                Icon(Icons.Outlined.Notifications, contentDescription = null, Modifier.padding(top = 12.dp))
+                NotificationOffsetPicker(reminders, { reminders = it })
+            }
+        }
+    }
+    if (pickingDate) {
+        DatePickerFor(deadline ?: LocalDate.now(), { deadline = it }, onDismiss = { pickingDate = false })
     }
 }
