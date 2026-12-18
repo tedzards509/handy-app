@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.di.appViewModel
 import eu.edzards.handyapp.core.ui.COLOR_PRESETS
+import eu.edzards.handyapp.core.ui.ConfirmDialog
 import eu.edzards.handyapp.core.ui.NameColorDialog
 import eu.edzards.handyapp.core.ui.NotificationOffsetPicker
 import eu.edzards.handyapp.core.ui.PlainTextField
@@ -119,6 +120,7 @@ fun EventEditor(
     var activityTitle by remember(draft) { mutableStateOf(event.activityTitle) }
     var reminders by remember(draft) { mutableStateOf(draft.reminders) }
     var addingCategory by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     val isSlot = kind == EventKind.SLOT
     val timed = isSlot || !allDay
 
@@ -163,7 +165,7 @@ fun EventEditor(
                     },
                     actions = {
                         if (!draft.isNew && !readOnly) {
-                            IconButton(onClick = { haptics.reject(); onDelete(event.id) }) {
+                            IconButton(onClick = { confirmDelete = true }) {
                                 Icon(Icons.Outlined.Delete, stringResource(R.string.delete))
                             }
                         }
@@ -314,6 +316,16 @@ fun EventEditor(
                 filler.reject(idea)
             },
             onDismiss = filler::cancel,
+        )
+    }
+    if (confirmDelete) {
+        ConfirmDialog(
+            title = stringResource(R.string.delete_event),
+            onConfirm = {
+                confirmDelete = false
+                onDelete(event.id)
+            },
+            onDismiss = { confirmDelete = false },
         )
     }
     if (addingCategory) {

@@ -6,10 +6,13 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import eu.edzards.handyapp.feature.calendar.domain.Event
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -23,18 +26,19 @@ class EventEditorTest {
 
     private val zone = ZoneId.of("Europe/Berlin")
     private var saved: EventDraft? = null
+    private var deleted: String? = null
 
-    private fun setEditor() {
+    private fun setEditor(isNew: Boolean = true) {
         val day = LocalDate.parse("2030-01-07")
         val event = Event(calendarId = "c", title = "Run", start = day.atTime(9, 0).atZone(zone).toInstant(), end = day.atTime(10, 0).atZone(zone).toInstant())
         rule.setContent {
             EventEditor(
-                draft = EventDraft(event, reminders = emptyList(), isNew = true, readOnly = false),
+                draft = EventDraft(event, reminders = emptyList(), isNew = isNew, readOnly = false),
                 calendars = emptyList(),
                 categories = emptyList(),
                 zone = zone,
                 onSave = { saved = it },
-                onDelete = {},
+                onDelete = { deleted = it },
                 onDismiss = {},
                 onAddCategory = {},
             )
@@ -59,5 +63,15 @@ class EventEditorTest {
         switch.assertIsOn()
         rule.onNodeWithText("Save").performClick()
         rule.runOnIdle { assertTrue(checkNotNull(saved).event.allDay) }
+    }
+
+    @Test
+    fun deleteAsksForConfirmation() {
+        setEditor(isNew = false)
+        rule.onNodeWithContentDescription("Delete").performClick()
+        rule.runOnIdle { assertNull(deleted) }
+        rule.onNodeWithText("Delete event?").assertExists()
+        rule.onNodeWithText("Delete").performClick()
+        rule.runOnIdle { assertNotNull(deleted) }
     }
 }

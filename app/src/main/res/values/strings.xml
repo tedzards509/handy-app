@@ -92,6 +92,7 @@
     <string name="show_device_calendars">Device calendars</string>
     <string name="show_birthdays">Contact birthdays</string>
     <string name="new_event">New event</string>
+    <string name="delete_event">Delete event?</string>
     <string name="fab_event">Event</string>
     <string name="fab_reminder">Reminder</string>
     <string name="event_title">Title</string>
