@@ -26,8 +26,8 @@ class MarkdownCache {
     private var lines: List<MarkdownLine> = emptyList()
 
     fun parse(text: CharSequence): List<MarkdownLine> {
-        val string = text.toString()
-        if (string != this.text) {
+        if (this.text?.contentEquals(text) != true) {
+            val string = text.toString()
             lines = parseMarkdown(string)
             this.text = string
         }
@@ -134,8 +134,13 @@ private fun indexOf(text: CharSequence, c: Char, from: Int, to: Int): Int {
 private fun link(text: CharSequence, i: Int, to: Int): InlineSpan? {
     val close = indexOf(text, ']', i + 1, to)
     if (close < 0 || close + 1 >= to || text[close + 1] != '(') return null
-    val paren = indexOf(text, ')', close + 2, to)
-    if (paren <= close + 2) return null
+    var paren = close + 2
+    var depth = 0
+    while (paren < to && (text[paren] != ')' || depth > 0)) {
+        if (text[paren] == '(') depth++ else if (text[paren] == ')') depth--
+        paren++
+    }
+    if (paren >= to || paren == close + 2) return null
     val url = text.substring(close + 2, paren)
     if (url.any { it.isWhitespace() }) return null
     return InlineSpan(InlineType.Link, i, paren + 1, i + 1, close, url)
@@ -143,7 +148,7 @@ private fun link(text: CharSequence, i: Int, to: Int): InlineSpan? {
 
 private fun urlEnd(text: CharSequence, start: Int, to: Int): Int {
     var end = start
-    while (end < to && !text[end].isWhitespace()) end++
+    while (end < to && !text[end].isWhitespace() && text[end] != '<' && text[end] != '>') end++
     while (end > start) {
         val last = text[end - 1]
         val unbalanced = last == ')' && (start until end).count { text[it] == '(' } < (start until end).count { text[it] == ')' }
@@ -172,7 +177,12 @@ private fun delimited(text: CharSequence, i: Int, from: Int, to: Int, out: Mutab
     if (c == '_' && i > from && text[i - 1].isLetterOrDigit()) return open
     var j = open + 1
     while (j + width <= to) {
-        if (text[j] == c) {
+        if (text[j] == '\\') {
+            j += 2
+        } else if (text[j] == '`') {
+            val close = indexOf(text, '`', j + 1, to)
+            j = if (close > j + 1) close + 1 else j + 1
+        } else if (text[j] == c) {
             val run = run(text, j, to, c)
             val fits = if (double) run >= 2 else run == 1
             val valid = fits && !text[j - 1].isWhitespace() && !(c == '_' && j + width < to && text[j + width].isLetterOrDigit())

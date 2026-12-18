@@ -88,6 +88,91 @@ class MarkdownParserTest {
     }
 
     @Test
+    fun emptyTextAndTrailingNewline() {
+        assertEquals(listOf(MarkdownLine(0, 0, LineKind.Blank, 0, 0, 0, emptyList())), parseMarkdown(""))
+        val lines = parseMarkdown("a\n")
+        assertEquals(listOf(LineKind.Paragraph, LineKind.Blank), lines.map { it.kind })
+        assertEquals(2, lines[1].start)
+        assertEquals(2, lines[1].end)
+    }
+
+    @Test
+    fun lineMarkersNeedTheirSpace() {
+        assertEquals(
+            listOf(LineKind.Paragraph, LineKind.Paragraph, LineKind.Paragraph, LineKind.Paragraph, LineKind.Paragraph, LineKind.Paragraph),
+            kinds("#hashtag\n-dash\n1.5 apples\n>quote\n#\n####### seven"),
+        )
+        assertEquals(listOf(LineKind.Heading(1), LineKind.Bullet('-'), LineKind.Bullet('-'), LineKind.Quote), kinds("# \n- \n- [ ]\n> "))
+    }
+
+    @Test
+    fun headingContentCarriesInlineSpans() {
+        val line = parseMarkdown("## a **b**").single()
+        assertEquals(LineKind.Heading(2), line.kind)
+        assertEquals(listOf(InlineType.Bold), line.spans.map { it.type })
+    }
+
+    @Test
+    fun rulesAllowSpacesBetweenDashes() {
+        assertEquals(listOf(LineKind.Rule, LineKind.Rule, LineKind.Paragraph), kinds("---\n - - -\n--"))
+    }
+
+    @Test
+    fun fenceInsideAFenceWithTextIsCode() {
+        assertEquals(
+            listOf(LineKind.FenceOpen, LineKind.CodeLine, LineKind.FenceClose, LineKind.Paragraph),
+            kinds("```\n```kotlin\n```  \ntext"),
+        )
+        assertEquals(listOf(LineKind.FenceOpen, LineKind.CodeLine), kinds("```\n"))
+    }
+
+    @Test
+    fun italicAndBoldEdgeCases() {
+        assertEquals(emptyList<Any>(), spans("a * b * c"))
+        assertEquals(emptyList<Any>(), spans("**unclosed"))
+        assertEquals(listOf(InlineType.Bold to "*x*", InlineType.Italic to "x"), spans("***x***"))
+        assertEquals(listOf(InlineType.Italic to "x_y"), spans("_x_y_"))
+        assertEquals(listOf(InlineType.Strike to "a ~ b"), spans("~~a ~ b~~"))
+    }
+
+    @Test
+    fun escapedAndCodeDelimitersDoNotCloseASpan() {
+        assertEquals(listOf(InlineType.Italic to "a\\* b", InlineType.Escape to "*"), spans("*a\\* b*"))
+        assertEquals(listOf(InlineType.Bold to "a `**` b", InlineType.Code to "**"), spans("**a `**` b**"))
+    }
+
+    @Test
+    fun linksBalanceParenthesesAndRejectSpaces() {
+        val text = "[x](https://e.com/a_(b)) y"
+        assertEquals("https://e.com/a_(b)", parseMarkdown(text).single().spans.single().url)
+        assertEquals(emptyList<Any>(), spans("[x](a b)"))
+        assertEquals(emptyList<Any>(), spans("[x]()"))
+        assertEquals(listOf(InlineType.Link to ""), spans("[](u)"))
+    }
+
+    @Test
+    fun urlTrailingPunctuationAndAutolinkBrackets() {
+        for (text in listOf("https://e.com.", "https://e.com,", "https://e.com;", "https://e.com:", "https://e.com!", "https://e.com?", "<https://e.com>")) {
+            assertEquals(text, "https://e.com", parseMarkdown(text).single().spans.single().url)
+        }
+        assertEquals("https://e.com/?q=1", parseMarkdown("https://e.com/?q=1").single().spans.single().url)
+        assertEquals(emptyList<Any>(), spans("xhttps://e.com"))
+        assertEquals(emptyList<Any>(), spans("www."))
+    }
+
+    @Test
+    fun emailsButNotFileNames() {
+        assertEquals(listOf("mailto:first.last@sub.x.de"), parseMarkdown("to first.last@sub.x.de.").single().spans.map { it.url })
+        assertEquals(emptyList<Any>(), spans("file.txt and a@b"))
+    }
+
+    @Test
+    fun spansInsideBoldAreFound() {
+        assertEquals(listOf(InlineType.Bold, InlineType.Link), parseMarkdown("**[a](u)**").single().spans.map { it.type })
+        assertEquals(listOf(InlineType.Bold, InlineType.Url), parseMarkdown("**https://e.com**").single().spans.map { it.type })
+    }
+
+    @Test
     fun cacheReturnsSameResultForSameText() {
         val cache = MarkdownCache()
         val first = cache.parse(StringBuilder("# a"))
