@@ -52,7 +52,7 @@ feature/
                          ActivityDeadlines keeps an activity's deadline event ("deadline-<id>", kind DEADLINE, the only
                          store of the date) in step with the activity and its list's category
   calendar/              one implicit own calendar (not user-managed; its visibility filters nothing), the built-in
-                         deadlines calendar (toggle, recolour), read-only device and birthday calendars (toggle, recolour), categories, events, schedule templates,
+                         deadlines calendar (read-only; toggle, recolour), read-only device and birthday calendars (toggle, recolour), categories, events, schedule templates,
                          week assignments and per-week notes (Weeks screen); a filled category slot is one event carrying its activity (activityTitle);
                          EventEditor also edits template items (template = true); reminder UI (agenda rows, grid
                          markers at the due time, editor, created from the calendar FAB)
