@@ -8,14 +8,12 @@ import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import eu.edzards.handyapp.feature.notes.domain.markdown.InlineType
@@ -64,10 +62,6 @@ class MarkdownStyles(colors: ColorScheme) {
     val code = SpanStyle(fontFamily = FontFamily.Monospace, background = colors.surfaceVariant)
     val codeBlock = SpanStyle(fontFamily = FontFamily.Monospace)
     val link = SpanStyle(color = colors.primary, textDecoration = TextDecoration.Underline)
-    private val hanging = HashMap<Int, ParagraphStyle>()
-
-    /** Wrapped lines align with the text after an indent plus marker of [columns] characters. */
-    fun hanging(columns: Int) = hanging.getOrPut(columns) { ParagraphStyle(textIndent = TextIndent(restLine = (columns * 0.55).em)) }
 }
 
 /** Live preview: hides markers on inactive lines (see [livePreview]) and styles every line. */
@@ -107,11 +101,6 @@ class LivePreviewTransformation(private val controller: EditorController, privat
                 style(styles.title, line.contentStart, line.end)
             } else if (line.kind is LineKind.Heading) {
                 style(styles.headings[(line.kind as LineKind.Heading).level - 1], line.contentStart, line.end)
-            }
-            if (line.kind.let { it is LineKind.Bullet || it is LineKind.Ordered || it is LineKind.Task || it == LineKind.Quote }) {
-                val from = map.toDisplayed(line.start)
-                val to = map.toDisplayed(line.end)
-                if (to > from) addStyle(styles.hanging(line.contentStart - line.start), from, to)
             }
             for (span in line.spans) {
                 when (span.type) {

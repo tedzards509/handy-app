@@ -117,4 +117,10 @@ class MarkdownEditorTest {
         rule.onNodeWithContentDescription("Text style").performScrollTo().performClick()
         rule.runOnIdle { assertEquals("# **word**", controller.state.text.toString()) }
     }
+
+    @Test
+    fun listAndQuoteLinesRenderWithoutExtraBlankLines() {
+        show("- a\n- b\n> c\n> d\nend")
+        rule.runOnIdle { assertEquals(5, controller.layout!!.invoke()!!.lineCount) }
+    }
 }
