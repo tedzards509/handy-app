@@ -30,11 +30,11 @@ No unnecessary text or other annoying marks of vibecoded apps.
 
 ## UI/UX Design
 Material 3
-Global navigation through navigation drawer. One section for the calendar views (Schedule, daily, multi-day, monthly) and one section for notes, diary and activity ideas. Smooth but subtle animations and haptic feedback where it makes sense.
+Global navigation through navigation drawer. One section for the calendar views (Schedule, daily, multi-day, monthly) and one section for notes, diary and activities. Smooth but subtle animations and haptic feedback where it makes sense.
 
 Notes design should be inspired by default Material 3 file browser
 Notes should be basic cards that are square-ish with a small preview
-Diary and the activity lists should display as two pinned top-level "folders" opening their hardcoded views. Diary opening todays entry from which navigating through the history is possible, activity lists opening all activity lists as "single notes". New notes or activity ideas can be added through a FAB.
+Diary and the activity lists should display as two pinned top-level "folders" opening their hardcoded views. Diary opening todays entry from which navigating through the history is possible, activity lists opening all activity lists as "single notes". New notes or activities can be added through a FAB.
 
 Calendar heavily inspired by Google Calendar:
 - Event management

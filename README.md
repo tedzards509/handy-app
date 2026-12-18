@@ -1,6 +1,6 @@
 # Handy app
 
-Personal Android assistant: widget-based notes, a daily diary with self-defined fields, activity idea lists,
+Personal Android assistant: widget-based notes, a daily diary with self-defined fields, activity lists with deadlines,
 a Google-Calendar-style calendar with weekly schedule templates, and one-shot or recurring reminders. All features share
 one Room database so they can cross-reference each other (activity lists fill calendar category slots, etc.).
 Full product spec: [concept.md](concept.md).
@@ -46,7 +46,7 @@ core/
 feature/
   notes/                 folders, notes, ordered widgets (type + JSON payload)
   diary/                 field definitions, entries per day, field values
-  activities/            activity lists (linked to calendar categories), ideas with motivation (1-10)
+  activities/            activity lists (linked to calendar categories), activities with motivation (1-10)
   calendar/              one implicit own calendar (not user-managed; its visibility filters nothing) plus read-only
                          device and birthday calendars (toggle, recolour), categories, events, schedule templates,
                          week assignments and per-week notes (Weeks screen); a filled category slot is one event carrying its activity (activityTitle);
