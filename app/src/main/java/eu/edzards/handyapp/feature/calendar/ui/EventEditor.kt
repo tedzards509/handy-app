@@ -134,7 +134,7 @@ fun EventEditor(
                     start = s.toInstant(),
                     end = e.toInstant(),
                     categoryId = categoryId,
-                    activityIdeaId = activityIdeaId.takeIf { isSlot },
+                    activityIdeaId = activityIdeaId.takeIf { isSlot || kind == EventKind.DEADLINE },
                     activityTitle = activityTitle.takeIf { isSlot },
                 ),
                 reminders = reminders,
@@ -174,7 +174,7 @@ fun EventEditor(
                     .imePadding()
                     .verticalScroll(rememberScrollState()),
             ) {
-                if (!readOnly) {
+                if (!readOnly && kind != EventKind.DEADLINE) {
                     KindToggle(kind, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { kind = it }
                 }
                 if (!isSlot) {

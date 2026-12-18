@@ -29,10 +29,11 @@ interface CalendarDao {
     @Query("UPDATE categories SET deleted = 1, updatedAt = :now WHERE id = :id")
     suspend fun deleteCategory(id: String, now: Long)
 
-    /** Own calendars are no longer user-managed, so their visibility is ignored. */
+    /** Own calendars are no longer user-managed, so only the deadlines calendar's visibility counts. */
     @Query(
         """SELECT e.* FROM events e JOIN calendars c ON c.id = e.calendarId
         WHERE e.deleted = 0 AND c.deleted = 0 AND e.startAt < :to AND e.endAt > :from
+        AND (c.visible = 1 OR c.source != 'DEADLINES')
         ORDER BY e.startAt""",
     )
     fun observeEvents(from: Long, to: Long): Flow<List<EventEntity>>
@@ -45,6 +46,9 @@ interface CalendarDao {
 
     @Query("SELECT * FROM events WHERE deleted = 0 AND templateItemId IS NOT NULL AND startAt >= :from AND startAt < :to")
     suspend fun getTemplateCopies(from: Long, to: Long): List<EventEntity>
+
+    @Query("SELECT * FROM events WHERE deleted = 0 AND kind = 'DEADLINE'")
+    fun observeDeadlines(): Flow<List<EventEntity>>
 
     @Query("SELECT * FROM events WHERE deleted = 0 AND id = :id")
     suspend fun getEvent(id: String): EventEntity?

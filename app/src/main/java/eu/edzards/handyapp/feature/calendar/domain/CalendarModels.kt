@@ -6,8 +6,11 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** SYSTEM and BIRTHDAYS rows only store display settings; their events are read live from the providers. */
-enum class CalendarSource { LOCAL, SYSTEM, BIRTHDAYS }
+/**
+ * SYSTEM and BIRTHDAYS rows only store display settings; their events are read live from the providers. DEADLINES is
+ * the built-in calendar of activity deadlines: local events, but its visibility is a user toggle.
+ */
+enum class CalendarSource { LOCAL, SYSTEM, BIRTHDAYS, DEADLINES }
 
 data class Calendar(
     val id: String = newId(),
@@ -27,9 +30,10 @@ data class Category(
 
 /**
  * SLOT is a time block reserved for a category. Filling it writes the accepted activity idea onto the slot
- * ([activityIdeaId], [activityTitle]) instead of creating a second event.
+ * ([activityIdeaId], [activityTitle]) instead of creating a second event. DEADLINE is the all-day deadline of the
+ * activity [activityIdeaId]; it is the only place the deadline date is stored.
  */
-enum class EventKind { EVENT, SLOT }
+enum class EventKind { EVENT, SLOT, DEADLINE }
 
 data class Event(
     val id: String = newId(),

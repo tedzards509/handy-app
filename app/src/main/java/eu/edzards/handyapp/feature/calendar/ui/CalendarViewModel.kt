@@ -86,7 +86,7 @@ class CalendarViewModel(
     }
 
     fun isEditable(event: Event) =
-        calendars.value.firstOrNull { it.id == event.calendarId }?.source.let { it == null || it == CalendarSource.LOCAL }
+        calendars.value.firstOrNull { it.id == event.calendarId }?.source.let { it == null || it == CalendarSource.LOCAL || it == CalendarSource.DEADLINES }
 
     fun openNew(start: Instant, end: Instant, allDay: Boolean = false) {
         val calendarId = calendars.value.defaultLocal()?.id.orEmpty()

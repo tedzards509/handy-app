@@ -47,7 +47,10 @@ import eu.edzards.handyapp.feature.calendar.domain.Category
 /** Color of a device [calendar], or name and color of a [category] (null when adding one). */
 private data class ColorEdit(val calendar: Calendar? = null, val category: Category? = null)
 
-/** Device calendar visibility and colors, device sources, and category visibility and editing. Own calendars are implicit. */
+/**
+ * Visibility and colors of device calendars, birthdays and deadlines, device sources, and category visibility and
+ * editing. Own calendars are implicit.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarsSheet(vm: CalendarViewModel, onDismiss: () -> Unit) {

@@ -9,7 +9,7 @@
     <string name="nav_monthly">Monthly</string>
     <string name="nav_notes">Notes</string>
     <string name="nav_diary">Diary</string>
-    <string name="nav_activities">Activity ideas</string>
+    <string name="nav_activities">Activities</string>
     <string name="diary_previous_day">Previous day</string>
     <string name="diary_next_day">Next day</string>
     <string name="diary_edit_fields">Edit fields</string>
@@ -110,6 +110,7 @@
     <string name="add_category">New category</string>
     <string name="calendar_default_name">Personal</string>
     <string name="calendar_birthdays">Birthdays</string>
+    <string name="calendar_deadlines">Deadlines</string>
     <string name="show_device_calendars">Device calendars</string>
     <string name="show_birthdays">Contact birthdays</string>
     <string name="new_event">New event</string>
@@ -143,14 +144,16 @@
     <string name="more_events">+%1$d</string>
     <string name="new_activity_list">New list</string>
     <string name="edit_activity_list">Edit list</string>
-    <string name="add_idea">Add idea</string>
+    <string name="add_idea">Add activity</string>
     <string name="idea_title">Activity</string>
     <string name="idea_ideas">Ideas</string>
     <string name="idea_motivation">Motivation %1$d/10</string>
-    <string name="delete_list_ideas">Delete %1$s and its %2$d ideas?</string>
+    <string name="delete_list_ideas">Delete %1$s and its %2$d activities?</string>
     <string name="quick_add_idea">Quick add</string>
-    <string name="fill_slot">Fill with an idea</string>
+    <string name="fill_slot">Fill with an activity</string>
     <string name="clear_activity">Clear activity</string>
+    <string name="deadline">Deadline</string>
+    <string name="clear_deadline">Clear deadline</string>
     <string name="location">Location</string>
     <string name="accept">Accept</string>
     <string name="reject">Reject</string>

@@ -33,15 +33,24 @@ import eu.edzards.handyapp.core.di.appViewModel
 import eu.edzards.handyapp.core.ui.ConfirmDialog
 import eu.edzards.handyapp.core.ui.SubScreenScaffold
 import eu.edzards.handyapp.core.ui.rememberHaptics
+import eu.edzards.handyapp.core.ui.rememberSkeletonFormatter
+import eu.edzards.handyapp.feature.activities.domain.ActivityDeadlines
 import eu.edzards.handyapp.feature.activities.domain.ActivityIdea
 
 @Composable
 fun ActivityListScreen(listId: String, onBack: () -> Unit) {
-    val vm = appViewModel(key = listId) { ActivityListViewModel(listId, activityRepository, calendarRepository) }
+    val vm = appViewModel(key = listId) {
+        ActivityListViewModel(
+            listId, activityRepository, calendarRepository,
+            ActivityDeadlines(activityRepository, calendarRepository, notificationRuleRepository, eventNotifier, clock),
+        )
+    }
     val categories by vm.categories.collectAsStateWithLifecycle()
     val list by vm.list.collectAsStateWithLifecycle()
     val ideas by vm.ideas.collectAsStateWithLifecycle()
-    var editingIdea by remember { mutableStateOf<ActivityIdea?>(null) }
+    val deadlines by vm.deadlineDates.collectAsStateWithLifecycle()
+    val dateFormatter = rememberSkeletonFormatter("MMMd")
+    val calendarName = stringResource(R.string.calendar_deadlines)
     var editingList by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var quick by remember { mutableStateOf("") }
@@ -77,24 +86,25 @@ fun ActivityListScreen(listId: String, onBack: () -> Unit) {
             LazyColumn {
                 items(ideas, key = { it.id }) { idea ->
                     ListItem(
+                        overlineContent = deadlines[idea.id]?.let { { Text(it.format(dateFormatter)) } },
                         headlineContent = { Text(idea.title) },
                         supportingContent = idea.ideas.takeIf { it.isNotBlank() }?.let { { Text(it, maxLines = 2) } },
                         trailingContent = {
                             val label = stringResource(R.string.idea_motivation, idea.motivation)
                             Text(idea.motivation.toString(), Modifier.semantics { contentDescription = label })
                         },
-                        modifier = Modifier.clickable { editingIdea = idea },
+                        modifier = Modifier.clickable { vm.edit(idea) },
                     )
                 }
             }
         }
     }
 
-    editingIdea?.let { idea ->
+    vm.editing?.let { draft ->
         IdeaDialog(
-            idea, onDismiss = { editingIdea = null },
-            onSave = { vm.saveIdea(it); editingIdea = null },
-            onDelete = { vm.deleteIdea(idea.id); editingIdea = null },
+            draft, onDismiss = vm::closeEditor,
+            onSave = { vm.save(it, calendarName) },
+            onDelete = { vm.deleteIdea(draft.idea.id) },
         )
     }
     if (editingList && current != null) {

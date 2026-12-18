@@ -1,6 +1,6 @@
 # Handy app
 
-Personal Android assistant: markdown notes, a daily diary with self-defined fields, activity idea lists,
+Personal Android assistant: markdown notes, a daily diary with self-defined fields, activity lists with deadlines,
 a Google-Calendar-style calendar with weekly schedule templates, and one-shot or recurring reminders. All features share
 one Room database so they can cross-reference each other (activity lists fill calendar category slots, etc.).
 Full product spec: [concept.md](concept.md).
@@ -48,9 +48,11 @@ feature/
                          parser, smart edits, live preview + DisplayMap, checklists, toolbar formatting), ui/editor/
                          (one BasicTextField: input/output transformations, drawn overlay, tap handling, toolbar)
   diary/                 field definitions, entries per day, field values
-  activities/            activity lists (linked to calendar categories), ideas with motivation (1-10)
-  calendar/              one implicit own calendar (not user-managed; its visibility filters nothing) plus read-only
-                         device and birthday calendars (toggle, recolour), categories, events, schedule templates,
+  activities/            activity lists (linked to calendar categories), activities with motivation (1-10);
+                         ActivityDeadlines keeps an activity's deadline event ("deadline-<id>", kind DEADLINE, the only
+                         store of the date) in step with the activity and its list's category
+  calendar/              one implicit own calendar (not user-managed; its visibility filters nothing), the built-in
+                         deadlines calendar (toggle, recolour), read-only device and birthday calendars (toggle, recolour), categories, events, schedule templates,
                          week assignments and per-week notes (Weeks screen); a filled category slot is one event carrying its activity (activityTitle);
                          EventEditor also edits template items (template = true); reminder UI (agenda rows, grid
                          markers at the due time, editor, created from the calendar FAB)
