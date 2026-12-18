@@ -82,7 +82,6 @@
     <string name="name">Name</string>
     <string name="today">Today</string>
     <string name="select_date">Select date</string>
-    <string name="search_events">Search</string>
     <string name="calendars">Calendars</string>
     <string name="categories">Categories</string>
     <string name="add_calendar">New calendar</string>

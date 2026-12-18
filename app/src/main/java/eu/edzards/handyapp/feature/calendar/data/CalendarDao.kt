@@ -38,16 +38,6 @@ interface CalendarDao {
 
     @Query(
         """SELECT e.* FROM events e JOIN calendars c ON c.id = e.calendarId
-        WHERE e.deleted = 0 AND c.deleted = 0 AND c.visible = 1
-        AND (e.title LIKE '%' || :query || '%' ESCAPE '\' OR e.description LIKE '%' || :query || '%' ESCAPE '\'
-        OR e.location LIKE '%' || :query || '%' ESCAPE '\' OR e.activityTitle LIKE '%' || :query || '%' ESCAPE '\')
-        ORDER BY e.startAt DESC LIMIT 200""",
-    )
-    /** [query] must escape `\`, `%` and `_` with `\`. */
-    fun searchEvents(query: String): Flow<List<EventEntity>>
-
-    @Query(
-        """SELECT e.* FROM events e JOIN calendars c ON c.id = e.calendarId
         WHERE e.deleted = 0 AND c.deleted = 0 AND e.startAt < :to AND e.endAt > :from""",
     )
     suspend fun getEventsIgnoringVisibility(from: Long, to: Long): List<EventEntity>

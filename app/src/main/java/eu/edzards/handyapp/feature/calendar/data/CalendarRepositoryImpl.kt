@@ -65,13 +65,6 @@ class CalendarRepositoryImpl(
             .map { it.toDomain().let { event -> event.resolveTitle(event.categoryId?.let(categories::get)) } }
     }
 
-    override fun searchEvents(query: String): Flow<List<Event>> {
-        val escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        return combine(dao.searchEvents(escaped), observeCategories()) { list, categories ->
-            list.map { it.toDomain() }.forDisplay(categories)
-        }
-    }
-
     override suspend fun getEvent(id: String) = dao.getEvent(id)?.toDomain()?.let { event ->
         event.resolveTitle(observeCategories().first().firstOrNull { it.id == event.categoryId })
     }

@@ -24,7 +24,6 @@ class FakeCalendarRepository : CalendarRepository {
     override suspend fun deleteCategory(id: String) = Unit
     override fun observeEvents(from: Instant, to: Instant) = events.map { it.values.filter { e -> e.start < to && e.end > from } }
     override suspend fun notifiableEvents(from: Instant, to: Instant) = events.value.values.toList()
-    override fun searchEvents(query: String) = flowOf(emptyList<Event>())
     override suspend fun getEvent(id: String) = events.value[id]
     override suspend fun templateCopies(from: Instant, to: Instant) =
         events.value.values.filter { it.templateItemId != null && it.start >= from && it.start < to }
