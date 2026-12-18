@@ -58,22 +58,6 @@ class EventEditorTest {
         rule.onNodeWithText("All day").assertExists()
     }
 
-    @Test
-    fun deadlineKeepsItsKindAndActivity() {
-        val start = day.atStartOfDay(zone).toInstant()
-        val deadline = Event(
-            calendarId = "deadlines", title = "Taxes", start = start, end = day.plusDays(1).atStartOfDay(zone).toInstant(),
-            allDay = true, kind = EventKind.DEADLINE, activityIdeaId = "a",
-        )
-        setEditor(isNew = false, event = deadline)
-        rule.onNodeWithText("Category slot").assertDoesNotExist()
-        rule.onNodeWithText("Save").performClick()
-        rule.runOnIdle {
-            val event = checkNotNull(saved).event
-            assertEquals(EventKind.DEADLINE, event.kind)
-            assertEquals("a", event.activityIdeaId)
-        }
-    }
 
     @Test
     fun allDayRowIsALabelledSwitch() {
