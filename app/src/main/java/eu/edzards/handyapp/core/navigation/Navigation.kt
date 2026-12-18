@@ -14,31 +14,43 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 
-val NavController.inNotebook: Boolean
-    get() = currentDestination?.hierarchy?.any { it.hasRoute<NotebookGraph>() } == true
+private val sideAreas: List<Any> = listOf(NotesGraph, DiaryGraph, ActivitiesGraph)
+
+private fun areaOf(route: Any): Any = when (route) {
+    NotesRoute -> NotesGraph
+    DiaryRoute -> DiaryGraph
+    ActivitiesRoute -> ActivitiesGraph
+    else -> CalendarGraph
+}
+
+private val NavController.currentArea: Any
+    get() = sideAreas.firstOrNull { area -> currentDestination?.hierarchy?.any { it.hasRoute(area::class) } == true }
+        ?: CalendarGraph
 
 /**
- * Drawer navigation between the calendar and notebook areas, each with its own back stack. The calendar is the home
- * area at the bottom of the stack: leaving the notebook pops and saves its stack, entering restores it, and back
- * from the notebook root returns to the calendar as it was. Inside an area a drawer item replaces the stack up to
- * the area root; Notes while in the notebook resets it to a fresh notes root.
+ * Drawer navigation between areas, each with its own back stack. The calendar is the home area at the bottom of the
+ * stack; at most one other area (notes, diary, activities) sits above it. Switching areas pops and saves the shown
+ * side area's stack and restores the target's, so back from a side area root returns to the calendar as it was.
+ * Inside the calendar a drawer item replaces the stack; a side area's own item resets it to a fresh root.
  */
 fun NavController.navigateToDrawerItem(route: Any) {
-    val toNotebook = drawerSections.first { section -> section.destinations.any { it.route == route } }.graph == NotebookGraph
-    fun isCurrent() = currentDestination?.hasRoute(route::class) == true
-    if (!toNotebook) {
-        if (inNotebook) popBackStack<NotebookGraph>(inclusive = true, saveState = true)
-        if (!isCurrent()) navigate(route) { popUpTo<CalendarGraph>(); launchSingleTop = true }
+    val area = areaOf(route)
+    val current = currentArea
+    if (area == current && area != CalendarGraph) {
+        navigate(route) { popUpTo(route) { inclusive = true } }
         return
     }
-    if (!inNotebook) {
-        navigate(NotebookGraph) { launchSingleTop = true; restoreState = true }
-        if (route == NotesRoute) return
-    } else if (route == NotesRoute) {
-        navigate(NotesRoute) { popUpTo<NotesRoute> { inclusive = true } }
-        return
+    if (current != CalendarGraph) popBackStack(current, inclusive = true, saveState = true)
+    if (area != CalendarGraph) {
+        navigate(area) { launchSingleTop = true; restoreState = true }
+    } else if (currentDestination?.hasRoute(route::class) != true) {
+        navigate(route) { popUpTo<CalendarGraph>(); launchSingleTop = true }
     }
-    if (!isCurrent()) navigate(route) { popUpTo<NotesRoute>(); launchSingleTop = true }
+}
+
+/** [navigateToDrawerItem] only while [entry] is the current entry, so a double tap switches once. */
+fun NavController.navigateToDrawerItemFrom(entry: NavBackStackEntry, route: Any) {
+    if (currentBackStackEntry?.id == entry.id) navigateToDrawerItem(route)
 }
 
 /**

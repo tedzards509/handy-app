@@ -17,8 +17,10 @@ import kotlinx.serialization.Serializable
 /** Nested graph of the calendar area (home, bottom of the back stack). */
 @Serializable data object CalendarGraph
 
-/** Nested graph of the notebook area; its back stack is saved while the calendar is shown. */
-@Serializable data object NotebookGraph
+/** Nested graphs of the areas shown alone above the calendar; each back stack is saved while another area is shown. */
+@Serializable data object NotesGraph
+@Serializable data object DiaryGraph
+@Serializable data object ActivitiesGraph
 
 @Serializable data object ScheduleRoute
 @Serializable data object DailyRoute
@@ -34,13 +36,11 @@ import kotlinx.serialization.Serializable
 
 data class TopLevelDestination(val route: Any, @StringRes val label: Int, val icon: ImageVector)
 
-/** [graph] is the area's nested graph route ([CalendarGraph] or [NotebookGraph]). */
-data class DrawerSection(@StringRes val title: Int, val graph: Any, val destinations: List<TopLevelDestination>)
+data class DrawerSection(@StringRes val title: Int, val destinations: List<TopLevelDestination>)
 
 val drawerSections = listOf(
     DrawerSection(
         R.string.section_calendar,
-        CalendarGraph,
         listOf(
             TopLevelDestination(ScheduleRoute, R.string.nav_schedule, Icons.Outlined.ViewAgenda),
             TopLevelDestination(DailyRoute, R.string.nav_daily, Icons.Outlined.ViewDay),
@@ -51,7 +51,6 @@ val drawerSections = listOf(
     ),
     DrawerSection(
         R.string.section_notebook,
-        NotebookGraph,
         listOf(
             TopLevelDestination(NotesRoute, R.string.nav_notes, Icons.Outlined.Description),
             TopLevelDestination(DiaryRoute, R.string.nav_diary, Icons.AutoMirrored.Outlined.MenuBook),

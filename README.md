@@ -12,7 +12,7 @@ Kotlin, Jetpack Compose, Material 3, Room, Navigation Compose. Single Gradle mod
 MVVM + Clean Architecture, package-by-feature, manual DI.
 
 ```
-MainActivity -> AppShell (drawer + NavHost: CalendarGraph, NotebookGraph)
+MainActivity -> AppShell (drawer + NavHost: CalendarGraph, NotesGraph, DiaryGraph, ActivitiesGraph)
                    |
              XxxScreen (Compose)  -- appViewModel { ... } -->  XxxViewModel
                                                                    |
@@ -59,15 +59,18 @@ Each feature has `data/` (entities, DAO, repository impl), `domain/` (models, re
 
 ## Routes
 
-`core/navigation/Routes.kt`. Two areas, each a nested graph with its own back stack:
+`core/navigation/Routes.kt`. Four areas, each a nested graph with its own back stack:
 
 - `CalendarGraph` (home, bottom of the stack): `ScheduleRoute`, `DailyRoute`, `MultiDayRoute`, `MonthlyRoute`,
   `WeekTemplatesRoute` (drawer, replace each other). Reminders live in the calendar views, not a route.
-- `NotebookGraph`: `NotesRoute` (root), `DiaryRoute`, `DiaryFieldsRoute`, `ActivitiesRoute`, `NoteEditorRoute(noteId)`,
-  `ActivityListRoute(listId)`. Category slots are filled from the slot's event editor (`SlotFillViewModel`).
+- `NotesGraph`: `NotesRoute` (root), `NoteEditorRoute(noteId)`. The pinned Diary/Activities tiles switch areas.
+- `DiaryGraph`: `DiaryRoute` (root), `DiaryFieldsRoute`.
+- `ActivitiesGraph`: `ActivitiesRoute` (root), `ActivityListRoute(listId)`. Category slots are filled from the slot's
+  event editor (`SlotFillViewModel`).
 
-Leaving the notebook saves its stack, returning restores it; Notes in the drawer while in the notebook resets to the
-notes root. Logic and guards in `core/navigation/Navigation.kt`, tested in `NavigationTest`.
+At most one side area sits above the calendar. Switching areas saves the shown side area's stack and restores the
+target's; back from a side area root returns to the calendar; a side area's own drawer item resets it to its root.
+Logic and guards in `core/navigation/Navigation.kt`, tested in `NavigationTest`.
 
 ## Extending
 

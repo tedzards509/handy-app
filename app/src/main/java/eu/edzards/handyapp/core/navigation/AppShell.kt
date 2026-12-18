@@ -88,22 +88,26 @@ fun AppShell() {
                 screen<MonthlyRoute>(navController) { MonthlyScreen(openDrawer) }
                 screen<WeekTemplatesRoute>(navController) { WeekTemplatesScreen(openDrawer) }
             }
-            navigation<NotebookGraph>(startDestination = NotesRoute) {
+            navigation<NotesGraph>(startDestination = NotesRoute) {
                 screen<NotesRoute>(navController) { entry ->
                     NotesScreen(
                         openDrawer,
                         onOpenNote = { navController.navigateFrom(entry, NoteEditorRoute(it)) },
-                        onOpenDiary = { navController.navigateFrom(entry, DiaryRoute) },
-                        onOpenActivities = { navController.navigateFrom(entry, ActivitiesRoute) },
+                        onOpenDiary = { navController.navigateToDrawerItemFrom(entry, DiaryRoute) },
+                        onOpenActivities = { navController.navigateToDrawerItemFrom(entry, ActivitiesRoute) },
                     )
                 }
                 screen<NoteEditorRoute>(navController) { entry ->
                     NoteEditorScreen(entry.toRoute<NoteEditorRoute>().noteId) { navController.popFrom(entry) }
                 }
+            }
+            navigation<DiaryGraph>(startDestination = DiaryRoute) {
                 screen<DiaryRoute>(navController) { entry ->
                     DiaryScreen(openDrawer) { navController.navigateFrom(entry, DiaryFieldsRoute) }
                 }
                 screen<DiaryFieldsRoute>(navController) { entry -> FieldEditorScreen { navController.popFrom(entry) } }
+            }
+            navigation<ActivitiesGraph>(startDestination = ActivitiesRoute) {
                 screen<ActivitiesRoute>(navController) { entry ->
                     ActivitiesScreen(openDrawer) { navController.navigateFrom(entry, ActivityListRoute(it)) }
                 }

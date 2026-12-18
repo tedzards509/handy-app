@@ -47,7 +47,7 @@ Read [concept.md](concept.md) (spec) and [README.md](README.md) (architecture, p
   go back with `popFrom(entry)` (both act only while `entry` is the current entry, so double taps pop/open once).
   Register destinations with `screen<Route>(navController) { }`, not `composable`: a popped screen is drawn above its
   destination while fading out, and `screen` swaps it for a plain background so it cannot swallow taps. The NavHost
-  has an opaque background (no white flash). New routes go into `CalendarGraph` or `NotebookGraph` in `AppShell` and
+  has an opaque background (no white flash). New routes go into their area graph (`CalendarGraph`, `NotesGraph`, ...) in `AppShell` and
   its mirror in `NavigationTest`.
 
 ## Testing

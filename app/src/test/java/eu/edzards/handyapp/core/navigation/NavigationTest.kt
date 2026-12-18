@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
@@ -16,6 +17,7 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -24,12 +26,13 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class NavigationTest {
     @get:Rule val rule = createComposeRule()
+    private val restoration = StateRestorationTester(rule)
     private lateinit var nav: NavHostController
 
     /** Same graph shape as AppShell, with placeholder screens. */
     @Before
     fun setUp() {
-        rule.setContent {
+        restoration.setContent {
             nav = rememberNavController()
             NavHost(nav, startDestination = CalendarGraph) {
                 navigation<CalendarGraph>(startDestination = ScheduleRoute) {
@@ -39,11 +42,15 @@ class NavigationTest {
                     screen<MonthlyRoute>(nav) { Screen("Monthly") }
                     screen<WeekTemplatesRoute>(nav) { Screen("WeekTemplates") }
                 }
-                navigation<NotebookGraph>(startDestination = NotesRoute) {
+                navigation<NotesGraph>(startDestination = NotesRoute) {
                     screen<NotesRoute>(nav) { Screen("Notes") }
                     screen<NoteEditorRoute>(nav) { Screen("NoteEditor") }
+                }
+                navigation<DiaryGraph>(startDestination = DiaryRoute) {
                     screen<DiaryRoute>(nav) { Screen("Diary") }
                     screen<DiaryFieldsRoute>(nav) { Screen("DiaryFields") }
+                }
+                navigation<ActivitiesGraph>(startDestination = ActivitiesRoute) {
                     screen<ActivitiesRoute>(nav) { Screen("Activities") }
                     screen<ActivityListRoute>(nav) { Screen("ActivityList") }
                 }
@@ -76,7 +83,7 @@ class NavigationTest {
     }
 
     @Test
-    fun notebookStackIsRestoredAfterVisitingCalendar() {
+    fun sideAreaStackIsRestoredAfterVisitingCalendar() {
         act { navigateToDrawerItem(DailyRoute) }
         act { navigateToDrawerItem(NotesRoute) }
         openNote()
@@ -90,22 +97,81 @@ class NavigationTest {
     }
 
     @Test
-    fun notesItemInsideNotebookResetsToNotesRoot() {
+    fun switchingBetweenOpenNoteAndDiaryKeepsNoteOpen() {
         act { navigateToDrawerItem(NotesRoute) }
-        act { navigateFrom(currentBackStackEntry!!, DiaryRoute) }
-        assertEquals(listOf("Schedule", "Notes", "Diary"), stack())
+        openNote()
+        act { navigateToDrawerItem(DiaryRoute) }
+        act { navigateFrom(currentBackStackEntry!!, DiaryFieldsRoute) }
+        assertEquals(listOf("Schedule", "Diary", "DiaryFields"), stack())
+
+        act { navigateToDrawerItem(NotesRoute) }
+        assertEquals(listOf("Schedule", "Notes", "NoteEditor"), stack())
+
+        act { navigateToDrawerItem(DiaryRoute) }
+        assertEquals(listOf("Schedule", "Diary", "DiaryFields"), stack())
+    }
+
+    @Test
+    fun pinnedTileSwitchesAreaAndNotesNeverLandsInDiary() {
+        act { navigateToDrawerItem(NotesRoute) }
+        act { navigateToDrawerItemFrom(currentBackStackEntry!!, DiaryRoute) }
+        assertEquals(listOf("Schedule", "Diary"), stack())
 
         act { navigateToDrawerItem(NotesRoute) }
         assertEquals(listOf("Schedule", "Notes"), stack())
     }
 
     @Test
-    fun notebookItemFromCalendarSitsOnNotesRoot() {
+    fun ownItemInsideSideAreaResetsToRoot() {
+        act { navigateToDrawerItem(NotesRoute) }
+        openNote()
+        act { navigateToDrawerItem(NotesRoute) }
+        assertEquals(listOf("Schedule", "Notes"), stack())
+
+        act { navigateToDrawerItem(DiaryRoute) }
+        act { navigateFrom(currentBackStackEntry!!, DiaryFieldsRoute) }
+        act { navigateToDrawerItem(DiaryRoute) }
+        assertEquals(listOf("Schedule", "Diary"), stack())
+    }
+
+    @Test
+    fun backFromSideAreaRootReturnsToCalendar() {
+        act { navigateToDrawerItem(DailyRoute) }
+        act { navigateToDrawerItem(NotesRoute) }
+        act { navigateToDrawerItemFrom(currentBackStackEntry!!, ActivitiesRoute) }
+        act { navigateFrom(currentBackStackEntry!!, ActivityListRoute("l")) }
+        assertEquals(listOf("Daily", "Activities", "ActivityList"), stack())
+        act { popBackStack() }
+        act { popBackStack() }
+        assertEquals(listOf("Daily"), stack())
+
         act { navigateToDrawerItem(ActivitiesRoute) }
-        assertEquals(listOf("Schedule", "Notes", "Activities"), stack())
-        act { popBackStack() }
-        act { popBackStack() }
-        assertEquals(listOf("Schedule"), stack())
+        assertEquals(listOf("Daily", "Activities"), stack())
+    }
+
+    @Test
+    fun doubleTapOnPinnedTileSwitchesOnce() {
+        act { navigateToDrawerItem(NotesRoute) }
+        act {
+            val notes = currentBackStackEntry!!
+            navigateToDrawerItemFrom(notes, DiaryRoute)
+            val diary = currentBackStackEntry!!.id
+            navigateToDrawerItemFrom(notes, DiaryRoute)
+            assertEquals(diary, currentBackStackEntry!!.id)
+            assertNotEquals(notes.id, diary)
+        }
+    }
+
+    @Test
+    fun savedStacksSurviveRecreation() {
+        act { navigateToDrawerItem(NotesRoute) }
+        openNote()
+        act { navigateToDrawerItem(DiaryRoute) }
+        restoration.emulateSavedInstanceStateRestore()
+        assertEquals(listOf("Schedule", "Diary"), stack())
+
+        act { navigateToDrawerItem(NotesRoute) }
+        assertEquals(listOf("Schedule", "Notes", "NoteEditor"), stack())
     }
 
     @Test
