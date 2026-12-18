@@ -14,7 +14,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
+import java.time.ZoneOffset
 
 class CalendarRepositoryImpl(
     db: AppDatabase,
@@ -52,15 +54,18 @@ class CalendarRepositoryImpl(
             .map { list -> list.filter { it.visible && it.source != CalendarSource.LOCAL }.map { it.toDomain() } }
             .distinctUntilChanged()
             .map { shown -> external.events(from, to, shown, clock.zone) }
-        return combine(dao.observeEvents(from.toEpochMilli(), to.toEpochMilli()), observeCategories(), externalEvents) { local, categories, ext ->
-            (local.map { it.toDomain() }.forDisplay(categories) + ext).sortedBy { it.start }
+        val stored = dao.observeEvents((from - ALL_DAY_SLACK).toEpochMilli(), (to + ALL_DAY_SLACK).toEpochMilli())
+        return combine(stored, observeCategories(), externalEvents) { local, categories, ext ->
+            (local.map { it.toDomain() }.overlapping(from, to).forDisplay(categories) + ext).sortedBy { it.start }
         }
     }
 
     override suspend fun notifiableEvents(from: Instant, to: Instant): List<Event> {
         val categories = observeCategories().first().associateBy { it.id }
-        return dao.getEventsIgnoringVisibility(from.toEpochMilli(), to.toEpochMilli())
-            .map { it.toDomain().let { event -> event.resolveTitle(event.categoryId?.let(categories::get)) } }
+        return dao.getEventsIgnoringVisibility((from - ALL_DAY_SLACK).toEpochMilli(), (to + ALL_DAY_SLACK).toEpochMilli())
+            .map { it.toDomain() }
+            .overlapping(from, to)
+            .map { it.resolveTitle(it.categoryId?.let(categories::get)) }
     }
 
     override suspend fun getEvent(id: String) = dao.getEvent(id)?.toDomain()?.let { event ->
@@ -68,7 +73,9 @@ class CalendarRepositoryImpl(
     }
 
     override suspend fun templateCopies(from: Instant, to: Instant) =
-        dao.getTemplateCopies(from.toEpochMilli(), to.toEpochMilli()).map { it.toDomain() }
+        dao.getTemplateCopies((from - ALL_DAY_SLACK).toEpochMilli(), (to + ALL_DAY_SLACK).toEpochMilli())
+            .map { it.toDomain() }
+            .filter { it.start >= from && it.start < to }
 
     override suspend fun saveEvent(event: Event) = with(event) {
         dao.upsertEvent(
@@ -78,8 +85,8 @@ class CalendarRepositoryImpl(
                 title = title,
                 description = description,
                 location = location,
-                startAt = start.toEpochMilli(),
-                endAt = end.toEpochMilli(),
+                startAt = start.stored(allDay),
+                endAt = end.stored(allDay),
                 allDay = allDay,
                 kind = kind,
                 categoryId = categoryId,
@@ -92,7 +99,38 @@ class CalendarRepositoryImpl(
     }
 
     override suspend fun deleteEvent(id: String) = dao.deleteEvent(id, clock.millis())
+
+    // All-day events are dates, stored as UTC midnight (like the device calendar provider) so they keep their day in
+    // any time zone. The domain keeps them at local midnight.
+    private fun Instant.stored(allDay: Boolean) =
+        (if (allDay) atZone(clock.zone).toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant() else this).toEpochMilli()
+
+    private fun Long.loaded(allDay: Boolean): Instant {
+        val instant = Instant.ofEpochMilli(this)
+        return if (allDay) instant.atOffset(ZoneOffset.UTC).toLocalDate().atStartOfDay(clock.zone).toInstant() else instant
+    }
+
+    private fun EventEntity.toDomain() = Event(
+        id = id,
+        calendarId = calendarId,
+        title = title,
+        description = description,
+        location = location,
+        start = startAt.loaded(allDay),
+        end = endAt.loaded(allDay),
+        allDay = allDay,
+        kind = kind,
+        categoryId = categoryId,
+        activityIdeaId = activityIdeaId,
+        activityTitle = activityTitle,
+        templateItemId = templateItemId,
+    )
 }
+
+/** How far a stored all-day time can lie from the local one: more than any UTC offset. */
+private val ALL_DAY_SLACK = Duration.ofDays(1)
+
+private fun List<Event>.overlapping(from: Instant, to: Instant) = filter { it.start < to && it.end > from }
 
 /**
  * Calendars to save and ids to delete so the [stored] external rows match [offered]. Saves keep the user's visibility
@@ -112,19 +150,3 @@ internal fun syncExternalCalendars(stored: List<CalendarEntity>, offered: List<C
 private fun CalendarEntity.toDomain() = Calendar(id, name, color, source, externalId, visible)
 
 private fun CategoryEntity.toDomain() = Category(id, name, color, visible)
-
-private fun EventEntity.toDomain() = Event(
-    id = id,
-    calendarId = calendarId,
-    title = title,
-    description = description,
-    location = location,
-    start = Instant.ofEpochMilli(startAt),
-    end = Instant.ofEpochMilli(endAt),
-    allDay = allDay,
-    kind = kind,
-    categoryId = categoryId,
-    activityIdeaId = activityIdeaId,
-    activityTitle = activityTitle,
-    templateItemId = templateItemId,
-)

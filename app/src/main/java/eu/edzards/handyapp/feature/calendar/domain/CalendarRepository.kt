@@ -32,6 +32,9 @@ interface CalendarRepository {
 /** Where new local events go: the implicit own calendar (the first local one; older data may hold several). */
 fun List<Calendar>.defaultLocal(): Calendar? = firstOrNull { it.source == CalendarSource.LOCAL }
 
+/** Fixed, so two synced devices create the same row. */
+const val OWN_CALENDAR_ID = "local"
+
 /** [defaultLocal], creating a local calendar named [name] when there is none. */
 suspend fun CalendarRepository.defaultLocalCalendarId(name: String, color: Int): String =
-    observeCalendars().first().defaultLocal()?.id ?: Calendar(name = name, color = color).also { saveCalendar(it) }.id
+    observeCalendars().first().defaultLocal()?.id ?: Calendar(id = OWN_CALENDAR_ID, name = name, color = color).also { saveCalendar(it) }.id

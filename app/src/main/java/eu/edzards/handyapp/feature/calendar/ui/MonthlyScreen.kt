@@ -6,13 +6,11 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -92,34 +90,32 @@ internal fun MonthView(vm: CalendarViewModel, listState: LazyListState, month: Y
 
     Column(modifier) {
         WeekdayHeader(weekAt(0))
-        BoxWithConstraints(Modifier.weight(1f)) {
-            val rowHeight = maxHeight / VISIBLE_WEEKS
-            LazyColumn(state = listState, flingBehavior = rememberSnapFlingBehavior(listState)) {
-                items(WEEK_COUNT, key = { it }) { index ->
-                    val start = weekAt(index)
-                    Column(Modifier.height(rowHeight)) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Row(Modifier.weight(1f)) {
-                            (0 until 7).forEach { weekday ->
-                                val date = start.plusDays(weekday.toLong())
-                                DayCell(
-                                    date = date,
-                                    inMonth = YearMonth.from(date) == month,
-                                    isToday = date == today,
-                                    isSelected = dayOpen && date == vm.date,
-                                    events = events.filter { it.occursOn(date, vm.zone) },
-                                    colorOf = colorOf,
-                                    onClick = {
-                                        if (dayOpen && date == vm.date) {
-                                            dayOpen = false
-                                        } else {
-                                            vm.date = date
-                                            dayOpen = true
-                                        }
-                                    },
-                                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                                )
-                            }
+        // Rows are sized in layout, so the day panel's animation resizes them without recomposing the cells.
+        LazyColumn(Modifier.weight(1f), state = listState, flingBehavior = rememberSnapFlingBehavior(listState)) {
+            items(WEEK_COUNT, key = { it }) { index ->
+                val start = weekAt(index)
+                Column(Modifier.fillParentMaxHeight(1f / VISIBLE_WEEKS)) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(Modifier.weight(1f)) {
+                        (0 until 7).forEach { weekday ->
+                            val date = start.plusDays(weekday.toLong())
+                            DayCell(
+                                date = date,
+                                inMonth = YearMonth.from(date) == month,
+                                isToday = date == today,
+                                isSelected = dayOpen && date == vm.date,
+                                events = events.filter { it.occursOn(date, vm.zone) },
+                                colorOf = colorOf,
+                                onClick = {
+                                    if (dayOpen && date == vm.date) {
+                                        dayOpen = false
+                                    } else {
+                                        vm.date = date
+                                        dayOpen = true
+                                    }
+                                },
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                            )
                         }
                     }
                 }
