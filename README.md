@@ -45,8 +45,12 @@ core/
                            (configuration locale, device 24-hour setting), rememberHaptics, theme/
 feature/
   notes/                 folders, notes (one markdown body each; title and preview derived), domain/markdown/ (line
-                         parser, smart edits, live preview + DisplayMap, checklists, toolbar formatting), ui/editor/
-                         (one BasicTextField: input/output transformations, drawn overlay, tap handling, toolbar)
+                         parser, smart edits, live preview hidden ranges + cursor snapping, checklists, toolbar
+                         formatting), ui/editor/ (one BasicTextField: input/output transformations, drawn overlay, tap
+                         handling, toolbar). The displayed text equals the stored text character for character: the
+                         keyboard reads the displayed text, so the output transformation only adds SpanStyles (no
+                         ParagraphStyle, which adds empty lines). Inactive markers shrink to zero width, line spacing
+                         comes from each line's newline size, long URLs hide their tail behind painted dots.
   diary/                 field definitions, entries per day, field values
   activities/            activity lists (linked to calendar categories), activities with motivation (1-10);
                          ActivityDeadlines keeps an activity's deadline event ("deadline-<id>", kind DEADLINE, the only
@@ -111,6 +115,7 @@ build only; debug Compose builds are much slower.
 - Event alarms are armed only for fire times within three days (events up to a year out are checked, so long offsets
   work); a daily refresh alarm, armed first on every reschedule, arms later ones.
 - Applying a schedule template is not one transaction; re-assigning the week repairs a partial copy.
-- The note editor's typing latency on long notes and keyboard (IME) behaviour around smart edits are covered by JVM
-  tests only (parsing and live preview of a 50,000-character note).
+- The note editor's typing latency on long notes is covered by JVM tests only (parsing and live preview of a
+  50,000-character note); keyboard behaviour is tested through a real InputConnection in Robolectric
+  (`MarkdownEditorImeTest`), not with real keyboard apps. Wrapped list lines have no hanging indent.
 - No sync, server or desktop client yet (the schema is shaped for it: UUID ids, `updatedAt`, soft delete).

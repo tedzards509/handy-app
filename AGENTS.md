@@ -37,6 +37,8 @@ Read [concept.md](concept.md) (spec) and [README.md](README.md) (architecture, p
 - Material 3, colors from `MaterialTheme.colorScheme`, all user-visible strings in `res/values/strings.xml`.
 - No filler text, placeholder copy, emoji or explanatory captions. Show data, not descriptions of it.
 - Subtle animations and haptics only where they aid the interaction.
+- Never change the displayed text in an `OutputTransformation` (no `replace`/`insert`/`delete`, no ParagraphStyle):
+  the keyboard reads the displayed text and edits the stored one. Style with SpanStyles only.
 - Check `core/ui` before writing any UI and reuse it (README lists the components). UI needed by a second screen
   moves into `core/ui` with generic parameters (no feature types) and gets a Robolectric test.
 - Option groups (type pickers, toggles, choices) use `SingleChoiceButtonGroup`/`MultiChoiceButtonGroup`:
