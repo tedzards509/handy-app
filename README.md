@@ -90,10 +90,15 @@ Logic and guards in `core/navigation/Navigation.kt`, tested in `NavigationTest`.
 ## Build and run
 
 ```
-./gradlew :app:assembleDebug          # build
-./gradlew :app:installDebug           # install on a connected device
+./gradlew :app:installDebug           # dev build: "Handy app Dev", eu.edzards.handyapp.dev
+./gradlew :app:installRelease         # stable build: "Handy app", eu.edzards.handyapp, optimized
 ./gradlew :app:testDebugUnitTest      # JVM tests, including Robolectric Compose tests
 ```
+
+The two builds install side by side with separate data. The release key is `~/.android/handyapp-release.jks`, its
+password is in `local.properties`. Back up both: without them the stable app cannot be updated, only reinstalled
+(which wipes its data). Raise `versionCode` when you like to tell stable builds apart. Judge performance on the release
+build only; debug Compose builds are much slower.
 
 ## Status / known gaps
 

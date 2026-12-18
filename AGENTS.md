@@ -27,9 +27,10 @@ Read [concept.md](concept.md) (spec) and [README.md](README.md) (architecture, p
 - Times: `Long` epoch millis in entities, `Instant` in domain. Dates: `LocalDate` (ISO string column).
 - Enums are stored by name: never rename or remove a constant.
 - Diary fields are never mutated in meaning: archive and replace (see `DiaryField` KDoc).
-- Schema version stays at 1 until the first release: edit entities freely, commit the regenerated
-  `app/schemas/.../1.json`, reinstall the app on schema change. After release: bump the version, add an
-  `AutoMigration` or `Migration`, never use destructive fallback.
+- Schema version 1 is the first stable release and holds real data. Never edit a shipped schema: bump `version`,
+  add an `AutoMigration` (or a `Migration` with a test), commit the new `app/schemas/.../N.json`, never use
+  destructive fallback. Persisted JSON (widget payloads, diary options) has no Room migration: only add fields with
+  defaults, never rename them.
 
 ## UI
 
@@ -52,7 +53,7 @@ Read [concept.md](concept.md) (spec) and [README.md](README.md) (architecture, p
 
 ## Testing
 
-- Verify with tests only: no manual emulator clicking, never install to a physical device.
+- Verify with tests only: no manual emulator clicking, never install to a physical device unless the user asks. Never `installRelease`: that is the user's app.
 - All tests are JVM tests in `src/test`, run by `testDebugUnitTest`. Pure logic: plain JUnit.
 - Compose UI: Robolectric + compose-ui-test. `@RunWith(AndroidJUnit4::class)`, `@get:Rule val rule =
   createComposeRule()`, `rule.setContent { }`, find nodes by text or content description, `performClick()`,
