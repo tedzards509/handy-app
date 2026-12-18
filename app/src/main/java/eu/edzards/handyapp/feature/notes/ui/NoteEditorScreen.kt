@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.di.appViewModel
+import eu.edzards.handyapp.core.ui.ConfirmDialog
 import eu.edzards.handyapp.core.ui.DragReorderColumn
 import eu.edzards.handyapp.core.ui.SubScreenScaffold
 import eu.edzards.handyapp.core.ui.rememberHaptics
@@ -60,6 +62,15 @@ fun NoteEditorScreen(noteId: String, onBack: () -> Unit) {
     val state by vm.state.collectAsState()
     val haptics = rememberHaptics()
     var addMenu by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    if (confirmDelete) {
+        ConfirmDialog(
+            stringResource(R.string.delete_named, state.title.ifBlank { stringResource(R.string.untitled_note) }),
+            onDismiss = { confirmDelete = false },
+            onConfirm = { confirmDelete = false; vm.delete(); onBack() },
+        )
+    }
 
     SubScreenScaffold(
         title = {
@@ -76,6 +87,9 @@ fun NoteEditorScreen(noteId: String, onBack: () -> Unit) {
             )
         },
         onBack = onBack,
+        actions = {
+            IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete)) }
+        },
         floatingActionButton = {
             Box {
                 ExtendedFloatingActionButton(

@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class EditorState(
     val loaded: Boolean = false,
@@ -37,6 +39,8 @@ class NoteEditorViewModel(
     private val noteId: String = checkNotNull(handle["noteId"])
     private var note: Note? = null
     private var saved = EditorState()
+    private var deleted = false
+    private val writes = Mutex()
 
     private val _state = MutableStateFlow(EditorState())
     val state: StateFlow<EditorState> = _state
@@ -51,9 +55,10 @@ class NoteEditorViewModel(
         }
     }
 
-    private suspend fun persist(state: EditorState) {
+    /** Serialized with [delete], so a save in flight cannot upsert the note back after deletion. */
+    private suspend fun persist(state: EditorState) = writes.withLock {
         val current = note ?: return
-        if (!state.loaded || state == saved) return
+        if (deleted || !state.loaded || state == saved) return
         if (state.title != saved.title) repository.saveNote(current.copy(title = state.title).also { note = it })
         if (state.widgets != saved.widgets) repository.saveWidgets(noteId, state.widgets)
         saved = state
@@ -62,6 +67,11 @@ class NoteEditorViewModel(
     override fun onCleared() {
         val pending = _state.value
         CoroutineScope(Dispatchers.IO + NonCancellable).launch { persist(pending) }
+    }
+
+    fun delete() {
+        deleted = true
+        CoroutineScope(Dispatchers.IO + NonCancellable).launch { writes.withLock { repository.deleteNote(noteId) } }
     }
 
     fun setTitle(title: String) = _state.update { it.copy(title = title) }

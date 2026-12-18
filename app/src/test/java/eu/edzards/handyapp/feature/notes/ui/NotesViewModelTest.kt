@@ -12,6 +12,7 @@ import eu.edzards.handyapp.feature.notes.domain.NoteWidget
 import eu.edzards.handyapp.feature.notes.domain.WidgetContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -115,5 +116,25 @@ class NotesViewModelTest {
         vm.setTitle("pending")
         store.clear()
         withContext(Dispatchers.Default) { withTimeout(5_000) { repo.notes.first { it.single().title == "pending" } } }
+    }
+
+    @Test
+    fun editorDeleteIsNotUndoneByPendingEdits() = runTest {
+        val note = Note(createdAt = Instant.EPOCH)
+        repo.notes.value = listOf(note)
+        val store = ViewModelStore()
+        val vm = ViewModelProvider(
+            store,
+            viewModelFactory { initializer { NoteEditorViewModel(repo, SavedStateHandle(mapOf("noteId" to note.id)), debounceMillis = 60_000) } },
+        )[NoteEditorViewModel::class.java]
+        vm.setTitle("pending")
+        vm.delete()
+        store.clear()
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { repo.notes.first { it.isEmpty() } }
+            delay(200)
+        }
+        assertTrue(repo.notes.value.isEmpty())
+        assertTrue(repo.widgets.value.isEmpty())
     }
 }
