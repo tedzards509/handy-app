@@ -8,20 +8,19 @@ import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import eu.edzards.handyapp.feature.notes.domain.markdown.InlineType
 import eu.edzards.handyapp.feature.notes.domain.markdown.LineKind
 import eu.edzards.handyapp.feature.notes.domain.markdown.Selection
 import eu.edzards.handyapp.feature.notes.domain.markdown.TextEdit
+import eu.edzards.handyapp.feature.notes.domain.markdown.ellipsisAt
+import eu.edzards.handyapp.feature.notes.domain.markdown.hiddenRanges
 import eu.edzards.handyapp.feature.notes.domain.markdown.isActive
 import eu.edzards.handyapp.feature.notes.domain.markdown.renumber
 import eu.edzards.handyapp.feature.notes.domain.markdown.smartEdit
@@ -62,11 +61,14 @@ class SmartInputTransformation(private val controller: EditorController) : Input
     }
 }
 
-/** Span and paragraph styles of the live preview, built once per theme. */
+/** Span styles of the live preview, built once per theme. No ParagraphStyle: it adds an empty line at each '\n'. */
 class MarkdownStyles(colors: ColorScheme) {
     val dim = SpanStyle(color = colors.onSurfaceVariant.copy(alpha = 0.4f))
     val marker = SpanStyle(color = colors.onSurfaceVariant)
-    val hidden = SpanStyle(color = Color.Transparent)
+    val transparent = SpanStyle(color = Color.Transparent)
+
+    /** Drawn at (nearly) zero width: the characters stay in the text the keyboard reads, but take no room. */
+    val hidden = SpanStyle(color = Color.Transparent, fontSize = 0.01.sp, letterSpacing = 0.sp)
     val muted = SpanStyle(color = colors.onSurfaceVariant)
     val checked = SpanStyle(color = colors.onSurfaceVariant, textDecoration = TextDecoration.LineThrough)
     val title = SpanStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold)
@@ -78,78 +80,62 @@ class MarkdownStyles(colors: ColorScheme) {
     val codeBlock = SpanStyle(fontFamily = FontFamily.Monospace)
     val link = SpanStyle(color = colors.primary, textDecoration = TextDecoration.Underline)
 
-    /** Space above and below a heading, by its number of '#' (the extra line height is split evenly). */
-    val headingSpacing = listOf(44, 38, 32).map {
-        ParagraphStyle(lineHeight = it.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
-    }
+    /**
+     * Line spacing comes from the size of each line's '\n' (a line is as tall as its largest character; about two
+     * thirds of the extra room lands above the text): a little for every hard line break, more for headings by their
+     * number of '#', and for the title.
+     */
+    val lineBreak = spacing(17)
+    val headingBreaks = listOf(31, 27, 23).map(::spacing)
+    val titleBreak = spacing(31)
 
-    /** Small space below the title; nothing sits above it. */
-    val titleSpacing = ParagraphStyle(lineHeight = 44.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Top, LineHeightStyle.Trim.None))
+    private fun spacing(size: Int) = SpanStyle(color = Color.Transparent, fontSize = size.sp)
 }
 
-/** Displayed in place of a '\n' next to a paragraph-styled line (see [LivePreviewTransformation]). */
-const val LINE_BREAK = '\u200B'
-
-/** Live preview: hides markers on inactive lines (see [livePreview]) and styles every line. */
+/**
+ * Live preview by styles only: the displayed text is the stored text, character for character, because the keyboard
+ * reads the displayed text and edits the stored one. Inactive lines shrink their markers (see [hiddenRanges]).
+ */
 class LivePreviewTransformation(private val controller: EditorController, private val styles: MarkdownStyles) : OutputTransformation {
     override fun TextFieldBuffer.transformOutput() {
-        val text = asCharSequence().toString()
+        val text = asCharSequence()
         val cursor = if (controller.editing) Selection(selection.start, selection.end) else null
         val lines = controller.parse(text)
-        val map = controller.displayMap(text, cursor)
-        map.replacements.asReversed().forEach { replace(it.start, it.end, it.text) }
-        // A paragraph style turns each '\n' at its edges into an extra empty line, so those '\n' are displayed as a
-        // zero-width space (same length: offsets and the DisplayMap stay valid) and the paragraph break is the newline.
         val titleLine = lines.firstOrNull { it.kind != LineKind.Blank }?.takeIf { it.kind == LineKind.Paragraph || it.kind is LineKind.Heading }
-        val spaced = lines.mapNotNull { line ->
-            val kind = line.kind
-            when {
-                line == titleLine -> line to styles.titleSpacing
-                kind is LineKind.Heading -> line to styles.headingSpacing[kind.level - 1]
-                else -> null
-            }
-        }
-        for ((line) in spaced) {
-            for (newline in listOf(line.start - 1, line.end)) {
-                if (newline in text.indices && text[newline] == '\n') {
-                    val at = map.toDisplayed(newline)
-                    replace(at, at + 1, LINE_BREAK.toString())
-                }
-            }
-        }
 
         fun style(style: SpanStyle, start: Int, end: Int) {
-            val from = map.toDisplayed(start)
-            val to = map.toDisplayed(end)
-            if (to > from) addStyle(style, from, to)
-        }
-        for ((line, spacing) in spaced) {
-            val from = map.toDisplayed(line.start)
-            val to = map.toDisplayed(line.end) + if (line.end < text.length) 1 else 0
-            addStyle(spacing, from, to)
+            if (end > start) addStyle(style, start, end)
         }
         for (line in lines) {
             val active = line.isActive(cursor)
-            when (val kind = line.kind) {
+            val kind = line.kind
+            when (kind) {
                 is LineKind.Heading -> if (active) style(styles.dim, line.markerStart, line.contentStart)
                 is LineKind.Bullet, is LineKind.Ordered -> style(styles.marker, line.markerStart, line.contentStart)
                 is LineKind.Task -> {
-                    style(styles.hidden, line.markerStart, line.contentStart)
+                    style(styles.transparent, line.markerStart, line.contentStart)
                     if (kind.checked) style(styles.checked, line.contentStart, line.end)
                 }
                 LineKind.Quote -> {
-                    style(styles.hidden, line.markerStart, line.contentStart)
+                    style(styles.transparent, line.markerStart, line.contentStart)
                     style(styles.muted, line.contentStart, line.end)
                 }
-                LineKind.Rule -> style(if (active) styles.dim else styles.hidden, line.start, line.end)
+                LineKind.Rule -> style(if (active) styles.dim else styles.transparent, line.start, line.end)
                 LineKind.FenceOpen, LineKind.FenceClose -> style(styles.dim, line.start, line.end)
                 LineKind.CodeLine -> style(styles.codeBlock, line.start, line.end)
                 else -> Unit
             }
-            if (line == titleLine) {
-                style(styles.title, line.contentStart, line.end)
-            } else if (line.kind is LineKind.Heading) {
-                style(styles.headings[(line.kind as LineKind.Heading).level - 1], line.contentStart, line.end)
+            when {
+                line == titleLine -> style(styles.title, line.contentStart, line.end)
+                kind is LineKind.Heading -> style(styles.headings[kind.level - 1], line.contentStart, line.end)
+            }
+            if (line.end < text.length) {
+                val spacing = when {
+                    line == titleLine -> styles.titleBreak
+                    kind is LineKind.Heading -> styles.headingBreaks[kind.level - 1]
+                    else -> styles.lineBreak
+                }
+                addStyle(spacing, line.end, line.end + 1)
             }
             for (span in line.spans) {
                 when (span.type) {
@@ -164,6 +150,10 @@ class LivePreviewTransformation(private val controller: EditorController, privat
                     style(styles.dim, span.start, span.contentStart)
                     style(styles.dim, span.contentEnd, span.end)
                 }
+            }
+            if (!active) {
+                hiddenRanges(line, text).forEach { style(styles.hidden, it.start, it.end) }
+                line.spans.forEach { span -> ellipsisAt(span, text)?.let { style(styles.transparent, it, it + 1) } }
             }
         }
     }

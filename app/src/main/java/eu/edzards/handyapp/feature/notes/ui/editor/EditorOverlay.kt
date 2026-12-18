@@ -14,13 +14,13 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import eu.edzards.handyapp.feature.notes.domain.markdown.DisplayMap
 import eu.edzards.handyapp.feature.notes.domain.markdown.InlineSpan
 import eu.edzards.handyapp.feature.notes.domain.markdown.LineKind
 import eu.edzards.handyapp.feature.notes.domain.markdown.MarkdownLine
 import eu.edzards.handyapp.feature.notes.domain.markdown.Selection
 import eu.edzards.handyapp.feature.notes.domain.markdown.checklistAt
 import eu.edzards.handyapp.feature.notes.domain.markdown.checklistStarts
+import eu.edzards.handyapp.feature.notes.domain.markdown.ellipsisAt
 import eu.edzards.handyapp.feature.notes.domain.markdown.isActive
 import eu.edzards.handyapp.feature.notes.domain.markdown.isCode
 import eu.edzards.handyapp.feature.notes.domain.markdown.isLink
@@ -34,17 +34,17 @@ internal val Gutter = 40.dp
 
 internal class OverlayColors(val outline: Color, val primary: Color, val onPrimary: Color, val muted: Color, val codeBackground: Color)
 
-/** Where a stored line sits in the layout: displayed offsets are clamped to the (possibly one frame old) layout. */
-private class Geometry(val layout: TextLayoutResult, val map: DisplayMap) {
+/** Where a line sits in the layout; offsets are clamped to the (possibly one frame old) layout. */
+private class Geometry(val layout: TextLayoutResult) {
     private val length = layout.layoutInput.text.length
-    fun displayed(stored: Int) = map.toDisplayed(stored).coerceIn(0, length)
-    fun firstLayoutLine(line: MarkdownLine) = layout.getLineForOffset(displayed(line.start))
-    fun lastLayoutLine(line: MarkdownLine) = layout.getLineForOffset(displayed(line.end))
-    fun x(stored: Int) = layout.getHorizontalPosition(displayed(stored), true)
+    private fun clamp(offset: Int) = offset.coerceIn(0, length)
+    fun firstLayoutLine(line: MarkdownLine) = layout.getLineForOffset(clamp(line.start))
+    fun lastLayoutLine(line: MarkdownLine) = layout.getLineForOffset(clamp(line.end))
+    fun x(offset: Int) = layout.getHorizontalPosition(clamp(offset), true)
 }
 
-internal fun DrawScope.drawBackgrounds(layout: TextLayoutResult, map: DisplayMap, lines: List<MarkdownLine>, colors: OverlayColors) {
-    val g = Geometry(layout, map)
+internal fun DrawScope.drawBackgrounds(layout: TextLayoutResult, lines: List<MarkdownLine>, colors: OverlayColors) {
+    val g = Geometry(layout)
     val origin = Offset(TextStart.toPx(), TextTop.toPx())
     var i = 0
     while (i < lines.size) {
@@ -69,17 +69,18 @@ internal fun DrawScope.drawBackgrounds(layout: TextLayoutResult, map: DisplayMap
 
 internal fun DrawScope.drawMarkers(
     layout: TextLayoutResult,
-    map: DisplayMap,
     lines: List<MarkdownLine>,
+    text: CharSequence,
     cursor: Selection?,
     colors: OverlayColors,
     more: Painter,
 ) {
-    val g = Geometry(layout, map)
+    val g = Geometry(layout)
     val origin = Offset(TextStart.toPx(), TextTop.toPx())
     val starts = checklistStarts(lines).toHashSet()
     lines.forEachIndexed { index, line ->
         val kind = line.kind
+        if (!line.isActive(cursor)) line.spans.forEach { span -> ellipsisAt(span, text)?.let { drawEllipsis(layout, it, colors.primary) } }
         if (kind !is LineKind.Task && kind != LineKind.Quote && kind != LineKind.Rule) return@forEachIndexed
         val first = g.firstLayoutLine(line)
         val top = layout.getLineTop(first)
@@ -120,23 +121,30 @@ internal fun DrawScope.drawMarkers(
     }
 }
 
+/** Three dots across the transparent character at [offset] that stands in for a long URL's tail. */
+private fun DrawScope.drawEllipsis(layout: TextLayoutResult, offset: Int, color: Color) {
+    if (offset >= layout.layoutInput.text.length) return
+    val box = layout.getBoundingBox(offset)
+    val y = TextTop.toPx() + layout.getLineBaseline(layout.getLineForOffset(offset))
+    val radius = 1.2.dp.toPx()
+    val step = box.width / 3
+    repeat(3) { drawCircle(color, radius, Offset(TextStart.toPx() + box.left + step * (it + 0.5f), y - radius)) }
+}
+
 internal sealed interface EditorHit {
     data class Checkbox(val line: Int) : EditorHit
     data class ChecklistMenu(val line: Int, val anchor: Offset) : EditorHit
     data class Link(val span: InlineSpan, val stored: Int) : EditorHit
-
-    /** A tap past the end of a line whose newline is displayed as [LINE_BREAK]; [stored] is that line's end. */
-    data class LineEnd(val stored: Int) : EditorHit
 }
 
 /** What a touch at [position] (in the editor box) hits: a checkbox, a checklist's ⋮ button, a link, or nothing. */
-internal fun Density.hitTest(layout: TextLayoutResult, map: DisplayMap, lines: List<MarkdownLine>, position: Offset): EditorHit? {
-    val g = Geometry(layout, map)
+internal fun Density.hitTest(layout: TextLayoutResult, lines: List<MarkdownLine>, position: Offset): EditorHit? {
+    val g = Geometry(layout)
     val origin = Offset(TextStart.toPx(), TextTop.toPx())
     val pos = position - origin
     if (pos.y < 0 || pos.y > layout.size.height || lines.isEmpty()) return null
     val layoutLine = layout.getLineForVerticalPosition(pos.y)
-    val index = lines.lineIndexAt(map.toStored(layout.getLineStart(layoutLine)))
+    val index = lines.lineIndexAt(layout.getLineStart(layoutLine))
     val line = lines[index]
     if (line.kind is LineKind.Task && g.firstLayoutLine(line) == layoutLine) {
         val x0 = g.x(line.markerStart)
@@ -147,14 +155,10 @@ internal fun Density.hitTest(layout: TextLayoutResult, map: DisplayMap, lines: L
         }
     }
     val near = layout.getOffsetForPosition(pos)
-    for (displayed in listOf(near, near - 1)) {
-        if (displayed !in 0 until layout.layoutInput.text.length || !layout.getBoundingBox(displayed).contains(pos)) continue
-        val stored = map.toStored(displayed)
-        val span = lines[lines.lineIndexAt(stored)].spans.firstOrNull { it.type.isLink && stored >= it.start && stored < it.end }
-        if (span != null) return EditorHit.Link(span, stored)
+    for (offset in listOf(near, near - 1)) {
+        if (offset !in 0 until layout.layoutInput.text.length || !layout.getBoundingBox(offset).contains(pos)) continue
+        val span = lines[lines.lineIndexAt(offset)].spans.firstOrNull { it.type.isLink && offset >= it.start && offset < it.end }
+        if (span != null) return EditorHit.Link(span, offset)
     }
-    // The field would place the cursor after the zero-width break, which is the start of the next line.
-    val end = layout.getLineEnd(layoutLine)
-    if (near == end && end > 0 && layout.layoutInput.text[end - 1] == LINE_BREAK) return EditorHit.LineEnd(map.toStored(end - 1))
     return null
 }

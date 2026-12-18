@@ -16,12 +16,14 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
@@ -46,6 +48,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import eu.edzards.handyapp.R
 import eu.edzards.handyapp.core.ui.rememberHaptics
@@ -105,11 +108,11 @@ fun MarkdownEditor(
                 controller.editing -> controller.state.edit { selection = TextRange(hit.stored) }
                 else -> uriHandler.openUri(hit.span.url!!)
             }
-            is EditorHit.LineEnd -> {
-                controller.state.edit { selection = TextRange(hit.stored) }
-                focusRequester.requestFocus()
-            }
         }
+    }
+
+    LaunchedEffect(controller) {
+        snapshotFlow { Triple(controller.editing, controller.state.text, controller.state.selection) }.collect { controller.onCursorChanged() }
     }
 
     Box(
@@ -120,17 +123,17 @@ fun MarkdownEditor(
                     drawContent()
                     return@drawWithContent
                 }
-                val map = controller.currentMap()
                 val lines = controller.lines
-                drawBackgrounds(layout, map, lines, overlayColors)
+                val text = controller.state.text
+                drawBackgrounds(layout, lines, overlayColors)
                 drawContent()
-                drawMarkers(layout, map, lines, if (controller.editing) controller.selection else null, overlayColors, more)
+                drawMarkers(layout, lines, text, if (controller.editing) controller.selection else null, overlayColors, more)
             }
             .pointerInput(controller) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     val layout = controller.layout?.invoke() ?: return@awaitEachGesture
-                    val hit = hitTest(layout, controller.currentMap(), controller.lines, down.position) ?: return@awaitEachGesture
+                    val hit = hitTest(layout, controller.lines, down.position) ?: return@awaitEachGesture
                     down.consume()
                     when (awaitGesture(down)) {
                         Gesture.Tap -> onHit(hit, false, down.position)
@@ -163,7 +166,8 @@ fun MarkdownEditor(
                 },
             inputTransformation = input,
             outputTransformation = output,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+            // line heights come from the characters (see MarkdownStyles), so no fixed line height
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface, lineHeight = TextUnit.Unspecified),
             cursorBrush = SolidColor(colors.primary),
             onTextLayout = { getResult -> if (controller.layout == null) controller.layout = getResult },
         )
@@ -223,8 +227,7 @@ private fun OpenLinkChip(controller: EditorController, onOpen: (String) -> Unit)
     val cursor = controller.selection.start
     val lines = controller.lines
     val span = lines[lines.lineIndexAt(cursor)].spans.firstOrNull { it.type.isLink && cursor > it.start && cursor < it.end } ?: return
-    val displayed = controller.currentMap().toDisplayed(cursor).coerceIn(0, layout.layoutInput.text.length)
-    val rect = layout.getCursorRect(displayed)
+    val rect = layout.getCursorRect(cursor.coerceIn(0, layout.layoutInput.text.length))
     AssistChip(
         onClick = { onOpen(span.url!!) },
         label = { Text(stringResource(R.string.open)) },

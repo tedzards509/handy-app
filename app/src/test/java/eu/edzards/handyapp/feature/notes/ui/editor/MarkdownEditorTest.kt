@@ -59,10 +59,10 @@ class MarkdownEditorTest {
         }
     }
 
-    /** Root position of the stored character [stored] (no toolbar above the editor). */
-    private fun positionOf(stored: Int): Offset {
+    /** Root position of the character at [offset] (no toolbar above the editor). */
+    private fun positionOf(offset: Int): Offset {
         val layout = controller.layout!!()!!
-        val box = layout.getBoundingBox(controller.currentMap().toDisplayed(stored))
+        val box = layout.getBoundingBox(offset)
         return with(density) { Offset(TextStart.toPx(), TextTop.toPx()) } + box.center
     }
 
@@ -116,33 +116,5 @@ class MarkdownEditorTest {
         rule.onNodeWithContentDescription("Checklist").assertIsOff()
         rule.onNodeWithContentDescription("Text style").performScrollTo().performClick()
         rule.runOnIdle { assertEquals("# **word**", controller.state.text.toString()) }
-    }
-
-    @Test
-    fun listAndQuoteLinesRenderWithoutExtraBlankLines() {
-        show("- a\n- b\n> c\n> d\nend")
-        rule.runOnIdle { assertEquals(5, controller.layout!!.invoke()!!.lineCount) }
-    }
-
-    @Test
-    fun headingsGetSpacingByLevelWithoutExtraLines() {
-        show("# A\nbody\n## B\n### C\nend")
-        rule.runOnIdle {
-            val layout = controller.layout!!.invoke()!!
-            assertEquals(5, layout.lineCount)
-            val heights = (0 until 5).map { layout.getLineBottom(it) - layout.getLineTop(it) }
-            assertTrue(heights.toString(), heights[0] > heights[2] && heights[2] > heights[3] && heights[3] > heights[1])
-        }
-    }
-
-    @Test
-    fun tappingPastTheEndOfLinesAroundAHeadingPlacesCursorAtThatLineEnd() {
-        show("Title\nbefore\n## Head\nafter")
-        for ((lastChar, lineEnd) in listOf(11 to 12, 19 to 20)) { // "before", "## Head"
-            val position = rule.runOnIdle { positionOf(lastChar) }.let { it.copy(x = it.x + 200f) }
-            rule.onRoot().performTouchInput { click(position) }
-            rule.runOnIdle { assertEquals(TextRange(lineEnd), controller.state.selection) }
-        }
-        field().assertIsFocused()
     }
 }

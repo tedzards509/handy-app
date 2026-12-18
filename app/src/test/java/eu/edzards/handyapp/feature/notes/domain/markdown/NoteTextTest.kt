@@ -19,13 +19,15 @@ class NoteTextTest {
         assertTrue(noteHeading(body).preview.length <= 200)
     }
 
+    private fun preview(text: String) = parseMarkdown(text).sumOf { hiddenRanges(it, text).size }
+
     @Test
     fun parsingAndPreviewOfA50kNoteIsFast() {
         val line = "- [ ] **bold** and *italic* with https://example.com/some/long/path and `code` text\n"
         val text = buildString { while (length < 50_000) append(line) }
-        repeat(5) { livePreview(parseMarkdown(text), text, Selection(100)) }
+        repeat(5) { preview(text) }
         val start = System.nanoTime()
-        repeat(10) { livePreview(parseMarkdown(text), text, Selection(100)) }
+        repeat(10) { preview(text) }
         val millis = (System.nanoTime() - start) / 10 / 1_000_000
         assertTrue("took $millis ms", millis < 30)
     }

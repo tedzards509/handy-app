@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
-import eu.edzards.handyapp.feature.notes.domain.markdown.DisplayMap
 import eu.edzards.handyapp.feature.notes.domain.markdown.EditResult
 import eu.edzards.handyapp.feature.notes.domain.markdown.MarkdownCache
 import eu.edzards.handyapp.feature.notes.domain.markdown.MarkdownLine
@@ -15,9 +14,9 @@ import eu.edzards.handyapp.feature.notes.domain.markdown.Selection
 import eu.edzards.handyapp.feature.notes.domain.markdown.TextEdit
 import eu.edzards.handyapp.feature.notes.domain.markdown.checklistAt
 import eu.edzards.handyapp.feature.notes.domain.markdown.lineIndexAt
-import eu.edzards.handyapp.feature.notes.domain.markdown.livePreview
 import eu.edzards.handyapp.feature.notes.domain.markdown.mapOffset
 import eu.edzards.handyapp.feature.notes.domain.markdown.renumber
+import eu.edzards.handyapp.feature.notes.domain.markdown.snapOutOfHidden
 import eu.edzards.handyapp.feature.notes.domain.markdown.sortChecklist
 import eu.edzards.handyapp.feature.notes.domain.markdown.toggleTask
 import kotlinx.coroutines.CoroutineScope
@@ -26,8 +25,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Shared state of one note editor: the text, the parsed lines and live-preview map of the current text version
- * (each computed once), editing vs reading state, and checklist sorting after toggles.
+ * Shared state of one note editor: the text, the parsed lines of the current text version (computed once), editing
+ * vs reading state, and checklist sorting after toggles.
  */
 @Stable
 class EditorController(
@@ -37,10 +36,9 @@ class EditorController(
     private val settleMillis: Long = 600,
 ) {
     private val cache = MarkdownCache()
-    private var mapLines: List<MarkdownLine>? = null
-    private var mapSelection: Selection? = null
-    private var map = DisplayMap(emptyList())
     private val pendingSorts = HashMap<Int, Job>()
+    private var shownText: CharSequence = ""
+    private var shownSelection: Selection? = null
 
     /** True while the field is focused. */
     var editing by mutableStateOf(false)
@@ -54,18 +52,20 @@ class EditorController(
 
     fun parse(text: CharSequence) = cache.parse(text)
 
-    /** The live-preview map for [text] with the cursor at [selection], null in the reading state. */
-    fun displayMap(text: CharSequence, selection: Selection?): DisplayMap {
-        val lines = cache.parse(text)
-        if (lines !== mapLines || selection != mapSelection) {
-            map = livePreview(lines, text, selection)
-            mapLines = lines
-            mapSelection = selection
+    /**
+     * Called on every change of text, selection or editing state. When only the cursor moved (a tap or a vertical
+     * move), moves it out of markers that were hidden where it landed (see [snapOutOfHidden]).
+     */
+    fun onCursorChanged() {
+        val text = state.text
+        val current = if (editing) selection else null
+        if (current != null && current.collapsed && shownText.contentEquals(text) && current != shownSelection) {
+            val snapped = snapOutOfHidden(lines, text, current.start, shownSelection)
+            if (snapped != current.start) state.edit { selection = TextRange(snapped) }
         }
-        return map
+        shownText = state.text
+        shownSelection = if (editing) selection else null
     }
-
-    fun currentMap(): DisplayMap = displayMap(state.text, if (editing) selection else null)
 
     fun apply(result: EditResult?) {
         result ?: return
